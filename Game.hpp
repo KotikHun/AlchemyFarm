@@ -24,6 +24,7 @@
 #include "InventoryController.hpp"
 #include "PlayerInteractionController.hpp"
 #include "CameraSystem.hpp"
+#include "MapUI.hpp"
 #include <vector>
 
 // InventoryTab is in Inventory.hpp
@@ -89,6 +90,7 @@ struct Game {
     WeatherSystem weather;
     QuestManager quests;
     PlacementSystem placement;
+    MapUI mapUI;
 
     // Активный слот хотбара (0-8)
     int activeSlot = 0;

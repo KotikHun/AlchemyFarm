@@ -222,6 +222,7 @@ void Game::startNewGame()
     // 8. Сброс окон и слота
     activeSlot = 0;
     isInventoryOpen = false;
+    mapUI.isFullMapOpen = false;
     isDragging = false;
     nearbyChest = nullptr;
     nearbyFurnitureIdx = -1;
@@ -232,6 +233,7 @@ void Game::startNewGame()
 
     lastIsInside = house.isInside;
     camera.snapTo(player.shape.getPosition(), house.isInside, static_cast<float>(World::WIDTH), static_cast<float>(World::HEIGHT));
+    mapUI.forceRefresh(world, house, chests, furniture);
 }
 
 // ============================================
@@ -708,8 +710,10 @@ void Game::loadGameFromSlot(int slot)
     SaveManager::loadGame(slot, player, inv, timeSystem, world, house, chests, furniture, alchemy);
     triggerActiveSlotNotification();
 
+    mapUI.isFullMapOpen = false;
     lastIsInside = house.isInside;
     camera.snapTo(player.shape.getPosition(), house.isInside, static_cast<float>(World::WIDTH), static_cast<float>(World::HEIGHT));
+    mapUI.forceRefresh(world, house, chests, furniture);
 }
 
 void Game::deleteGameSlot(int slot)
@@ -742,6 +746,7 @@ void Game::wakeUpFromSleep()
 {
     DayNightCycle::wakeUpFromSleep(sleepReport, timeSystem, world, house, player, quests, inv, chests, furniture, alchemy, floatingTexts, currentSaveSlot, cachedSaveSlots);
     gameState = GameState::Playing;
+    mapUI.forceRefresh(world, house, chests, furniture);
 }
 
 void Game::handleSleepingEvents(const sf::Event& event)
@@ -861,6 +866,7 @@ void Game::handleEvents()
             if (keyPressed->code == sf::Keyboard::Key::Escape)
             {
                 if (isOrdersBoardOpen) isOrdersBoardOpen = false;
+                else if (mapUI.isFullMapOpen) mapUI.isFullMapOpen = false;
                 else if (alchemy.showRecipes) alchemy.showRecipes = false;
                 else if (alchemy.isCauldronOpen) alchemy.isCauldronOpen = false;
                 else if (alchemy.isTableOpen) alchemy.isTableOpen = false;
@@ -884,6 +890,31 @@ void Game::handleEvents()
                 return;
             }
 
+            // Открытие / закрытие большой карты мира на M
+            if (keyPressed->code == sf::Keyboard::Key::M)
+            {
+                if (!alchemy.isCauldronOpen && !alchemy.isTableOpen)
+                {
+                    mapUI.isFullMapOpen = !mapUI.isFullMapOpen;
+                    if (mapUI.isFullMapOpen)
+                    {
+                        isInventoryOpen = false;
+                        if (nearbyChest != nullptr) nearbyChest->isOpen = false;
+                        mapUI.forceRefresh(world, house, chests, furniture);
+                    }
+                    sound.playClick();
+                }
+                return;
+            }
+
+            // Свернуть / развернуть мини-карту (радар) на N
+            if (keyPressed->code == sf::Keyboard::Key::N)
+            {
+                mapUI.showMinimap = !mapUI.showMinimap;
+                sound.playClick();
+                return;
+            }
+
             // Открытие / закрытие рецептов в котле на R
             if (keyPressed->code == sf::Keyboard::Key::R)
             {
@@ -899,6 +930,7 @@ void Game::handleEvents()
             {
                 if (!alchemy.isCauldronOpen && !alchemy.isTableOpen)
                 {
+                    mapUI.isFullMapOpen = false;
                     isInventoryOpen = !isInventoryOpen;
                     if (isInventoryOpen && nearbyChest != nullptr)
                     {
@@ -924,6 +956,11 @@ void Game::handleEvents()
                 if (isOrdersBoardOpen)
                 {
                     isOrdersBoardOpen = false;
+                    return;
+                }
+                if (mapUI.isFullMapOpen)
+                {
+                    mapUI.isFullMapOpen = false;
                     return;
                 }
                 if (alchemy.isCauldronOpen)
@@ -981,6 +1018,17 @@ void Game::handleEvents()
                 float mx = static_cast<float>(mousePixel.x);
                 float my = static_cast<float>(mousePixel.y);
 
+                // 0. Большая карта мира [M]
+                if (mapUI.isFullMapOpen)
+                {
+                    if (MapUI::getFullMapCloseButtonRect().contains({ mx, my }))
+                    {
+                        mapUI.isFullMapOpen = false;
+                        sound.playClick();
+                    }
+                    return;
+                }
+
                 // 1. Интерактивный котел
                 if (alchemy.isCauldronOpen)
                 {
@@ -1022,6 +1070,21 @@ void Game::handleEvents()
                 }
                 else if (!alchemy.isCauldronOpen && !alchemy.isTableOpen)
                 {
+                    // Клик по мини-карте (свернуть [—] или открыть полную карту)
+                    if (MapUI::getMinimapCollapseRect(mapUI.showMinimap).contains({ mx, my }))
+                    {
+                        mapUI.showMinimap = !mapUI.showMinimap;
+                        sound.playClick();
+                        return;
+                    }
+                    if (mapUI.showMinimap && MapUI::getMinimapOpenFullRect().contains({ mx, my }))
+                    {
+                        mapUI.isFullMapOpen = true;
+                        mapUI.forceRefresh(world, house, chests, furniture);
+                        sound.playClick();
+                        return;
+                    }
+
                     // Клик мыши по ячейке хотбара делает её активной (всегда в виртуальных координатах)
                     float totalHotbarWidth = UI::HOTBAR_SLOTS * UI::SLOT_SIZE + (UI::HOTBAR_SLOTS + 1) * UI::SLOT_PADDING;
                     float hotbarX = (VIRTUAL_WIDTH - totalHotbarWidth) / 2.f;
@@ -1082,6 +1145,10 @@ void Game::handleEvents()
             // ПКМ: Подробный осмотр предмета или употребление зелий/ягод
             else if (mousePressed->button == sf::Mouse::Button::Right)
             {
+                if (mapUI.isFullMapOpen)
+                {
+                    return;
+                }
                 sf::Vector2i mousePixel = getMouseVirtualPixel();
                 float mx = static_cast<float>(mousePixel.x);
                 float my = static_cast<float>(mousePixel.y);
@@ -1161,6 +1228,7 @@ void Game::handleEvents()
         {
             bool anyModalOpen = isInventoryOpen || (nearbyChest && nearbyChest->isOpen) ||
                                 alchemy.isCauldronOpen || alchemy.isTableOpen || isOrdersBoardOpen ||
+                                mapUI.isFullMapOpen ||
                                 gameState == GameState::MainMenu || gameState == GameState::PauseMenu;
             if (!anyModalOpen && gameState == GameState::Playing)
             {
@@ -1352,7 +1420,9 @@ void Game::update(float dt)
     }
 
     // 5. Перемещение игрока
-    if (!isInventoryOpen && !alchemy.isCauldronOpen && !alchemy.isTableOpen && !(nearbyChest && nearbyChest->isOpen) && !isTransitioningSleep && !isTransitioningWake)
+    if (!isInventoryOpen && !alchemy.isCauldronOpen && !alchemy.isTableOpen &&
+        !(nearbyChest && nearbyChest->isOpen) && !mapUI.isFullMapOpen && !isOrdersBoardOpen &&
+        !isTransitioningSleep && !isTransitioningWake)
     {
         std::vector<sf::FloatRect> obstacles;
         if (house.isInside)
@@ -1582,6 +1652,9 @@ void Game::update(float dt)
 
     // Обновление камеры (следование за игроком / комната дома, зум)
     camera.update(dt, player.shape.getPosition(), house.isInside, static_cast<float>(World::WIDTH), static_cast<float>(World::HEIGHT));
+
+    // Обновление пиксельной текстуры карты мира и радара
+    mapUI.update(dt, world, house, chests, furniture);
 }
 
 // ============================================
@@ -1947,7 +2020,8 @@ void Game::render()
 
     // Сетка и зона установки предметов при удержании мебели в руках
     bool anyModalOpen = isInventoryOpen || (nearbyChest != nullptr && nearbyChest->isOpen) ||
-                        alchemy.isCauldronOpen || alchemy.isTableOpen || isOrdersBoardOpen;
+                        alchemy.isCauldronOpen || alchemy.isTableOpen || isOrdersBoardOpen ||
+                        mapUI.isFullMapOpen;
     if (!anyModalOpen)
     {
         drawPlacementGrid(window);
@@ -2012,11 +2086,12 @@ void Game::render()
     // 6. Шкала выносливости (энергия)
     ui.drawEnergyBar(window, player.energy, player.maxEnergy);
 
-    // 7. Хотбар
+    // 7. Хотбар и мини-карта (радар)
     bool chestOpen = (nearbyChest != nullptr && nearbyChest->isOpen);
-    if (!isInventoryOpen && !chestOpen && !alchemy.isCauldronOpen && !alchemy.isTableOpen && !isOrdersBoardOpen)
+    if (!isInventoryOpen && !chestOpen && !alchemy.isCauldronOpen && !alchemy.isTableOpen && !isOrdersBoardOpen && !mapUI.isFullMapOpen)
     {
         ui.drawHotbar(window, inv, activeSlot, itemDB);
+        mapUI.drawMinimap(window, ui.font, player, house, getMouseVirtualCoords());
     }
 
     // 8. Окно инвентаря
@@ -2045,6 +2120,12 @@ void Game::render()
     if (isOrdersBoardOpen)
     {
         ui.drawOrdersBoardModal(window, ordersBoardTab, dailyQuests, shopCatalog, inv, player.gold, itemDB, getMouseVirtualCoords());
+    }
+
+    // 12.5. Большая карта фермы [M]
+    if (mapUI.isFullMapOpen)
+    {
+        mapUI.drawFullMap(window, ui.font, world, player, house, chests, furniture, getMouseVirtualCoords());
     }
 
     // 12. Перетаскиваемый предмет
