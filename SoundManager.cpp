@@ -59,6 +59,51 @@ void SoundManager::stopMusic()
     {
         bgMusic->stop();
     }
+    if (rainAmbience)
+    {
+        rainAmbience->stop();
+    }
+}
+
+void SoundManager::updateAmbience(float dt, bool isPlaying, bool isRaining, bool isInside, int hour)
+{
+    // 1. Фоновый шум дождя (приглушается внутри дома)
+    if (isPlaying && isRaining && volume > 0.1f)
+    {
+        if (!rainAmbience)
+        {
+            rainAmbience = std::make_unique<sf::Sound>(rainLoopBuffer);
+            rainAmbience->setLooping(true);
+        }
+        float targetVol = isInside ? (volume * 0.10f) : (volume * 0.28f);
+        rainAmbience->setVolume(targetVol);
+        if (rainAmbience->getStatus() != sf::Sound::Status::Playing)
+        {
+            rainAmbience->play();
+        }
+    }
+    else
+    {
+        if (rainAmbience && rainAmbience->getStatus() == sf::Sound::Status::Playing)
+        {
+            rainAmbience->stop();
+        }
+    }
+
+    // 2. Ночные сверчки (снаружи после 20:00 или до 05:00 в ясную погоду)
+    if (isPlaying && !isInside && !isRaining && (hour >= 20 || hour < 5))
+    {
+        cricketTimer -= dt;
+        if (cricketTimer <= 0.f)
+        {
+            playCricket();
+            cricketTimer = 3.5f + static_cast<float>(rand() % 55) * 0.1f; // 3.5 - 9.0 сек
+        }
+    }
+    else
+    {
+        cricketTimer = 2.0f;
+    }
 }
 
 void SoundManager::playBuffer(const sf::SoundBuffer& buffer, float pitch, float relVol)
@@ -120,6 +165,52 @@ void SoundManager::playCoin()
 void SoundManager::playSleep()
 {
     playBuffer(sleepBuffer, 1.0f, 1.0f);
+}
+
+void SoundManager::playStepGrass()
+{
+    playBuffer(stepGrassBuffer, 0.90f + ((rand() % 20) - 10) * 0.015f, 0.32f);
+}
+
+void SoundManager::playStepDirt()
+{
+    playBuffer(stepDirtBuffer, 0.90f + ((rand() % 18) - 9) * 0.015f, 0.36f);
+}
+
+void SoundManager::playStepWood()
+{
+    playBuffer(stepWoodBuffer, 0.92f + ((rand() % 14) - 7) * 0.015f, 0.42f);
+}
+
+void SoundManager::playFootstep(bool isInside, int tileType)
+{
+    if (isInside)
+    {
+        playStepWood();
+    }
+    else if (tileType == 1)
+    {
+        playStepDirt();
+    }
+    else
+    {
+        playStepGrass();
+    }
+}
+
+void SoundManager::playRustle()
+{
+    playBuffer(rustleBuffer, 0.92f + ((rand() % 16) - 8) * 0.015f, 0.65f);
+}
+
+void SoundManager::playDoor()
+{
+    playBuffer(doorBuffer, 0.96f + ((rand() % 8) - 4) * 0.01f, 0.75f);
+}
+
+void SoundManager::playCricket()
+{
+    playBuffer(cricketBuffer, 0.95f + ((rand() % 10) - 5) * 0.015f, 0.25f);
 }
 
 void SoundManager::generateSounds()
@@ -343,5 +434,130 @@ void SoundManager::generateSounds()
         }
 
         (void)musicBuffer.loadFromSamples(samples.data(), samples.size(), 1, SAMPLE_RATE, monoMap);
+    }
+
+    // 11. Шаг по траве (мягкий шорох) - 0.065 сек
+    {
+        unsigned int total = static_cast<unsigned int>(SAMPLE_RATE * 0.065);
+        std::vector<std::int16_t> samples(total);
+        double lp = 0.0;
+        for (unsigned int i = 0; i < total; i++)
+        {
+            double t = static_cast<double>(i) / SAMPLE_RATE;
+            double env = std::sin((t / 0.065) * PI) * std::exp(-t * 20.0);
+            double white = ((rand() % 2000) / 1000.0 - 1.0);
+            lp = lp * 0.72 + white * 0.28;
+            double s = lp * env;
+            samples[i] = static_cast<std::int16_t>(std::clamp(s * 18000.0, -32767.0, 32767.0));
+        }
+        (void)stepGrassBuffer.loadFromSamples(samples.data(), samples.size(), 1, SAMPLE_RATE, monoMap);
+    }
+
+    // 12. Шаг по земле / грядке - 0.065 сек
+    {
+        unsigned int total = static_cast<unsigned int>(SAMPLE_RATE * 0.065);
+        std::vector<std::int16_t> samples(total);
+        double lp = 0.0;
+        for (unsigned int i = 0; i < total; i++)
+        {
+            double t = static_cast<double>(i) / SAMPLE_RATE;
+            double env = std::exp(-t * 42.0);
+            double thump = std::sin(2.0 * PI * 92.0 * t) * 0.55;
+            double grit = ((rand() % 2000) / 1000.0 - 1.0);
+            lp = lp * 0.55 + grit * 0.45;
+            double s = (thump + lp * 0.45) * env;
+            samples[i] = static_cast<std::int16_t>(std::clamp(s * 20000.0, -32767.0, 32767.0));
+        }
+        (void)stepDirtBuffer.loadFromSamples(samples.data(), samples.size(), 1, SAMPLE_RATE, monoMap);
+    }
+
+    // 13. Шаг по деревянному полу дома - 0.075 сек
+    {
+        unsigned int total = static_cast<unsigned int>(SAMPLE_RATE * 0.075);
+        std::vector<std::int16_t> samples(total);
+        for (unsigned int i = 0; i < total; i++)
+        {
+            double t = static_cast<double>(i) / SAMPLE_RATE;
+            double env = std::exp(-t * 48.0);
+            double wood1 = std::sin(2.0 * PI * 155.0 * t) * 0.65;
+            double wood2 = std::sin(2.0 * PI * 320.0 * t) * 0.30 * std::exp(-t * 85.0);
+            double s = (wood1 + wood2) * env;
+            samples[i] = static_cast<std::int16_t>(std::clamp(s * 21000.0, -32767.0, 32767.0));
+        }
+        (void)stepWoodBuffer.loadFromSamples(samples.data(), samples.size(), 1, SAMPLE_RATE, monoMap);
+    }
+
+    // 14. Шелест листвы / сбор урожая и посадка (Rustle) - 0.11 сек
+    {
+        unsigned int total = static_cast<unsigned int>(SAMPLE_RATE * 0.11);
+        std::vector<std::int16_t> samples(total);
+        double lp = 0.0;
+        for (unsigned int i = 0; i < total; i++)
+        {
+            double t = static_cast<double>(i) / SAMPLE_RATE;
+            double env = std::sin((t / 0.11) * PI);
+            double pulse = 0.65 + 0.35 * std::sin(2.0 * PI * 28.0 * t);
+            double white = ((rand() % 2000) / 1000.0 - 1.0);
+            lp = lp * 0.58 + white * 0.42;
+            double s = lp * env * pulse;
+            samples[i] = static_cast<std::int16_t>(std::clamp(s * 20000.0, -32767.0, 32767.0));
+        }
+        (void)rustleBuffer.loadFromSamples(samples.data(), samples.size(), 1, SAMPLE_RATE, monoMap);
+    }
+
+    // 15. Деревянная дверь дома (Door) - 0.16 сек
+    {
+        unsigned int total = static_cast<unsigned int>(SAMPLE_RATE * 0.16);
+        std::vector<std::int16_t> samples(total);
+        for (unsigned int i = 0; i < total; i++)
+        {
+            double t = static_cast<double>(i) / SAMPLE_RATE;
+            double latch = (t < 0.03) ? (std::sin(2.0 * PI * 680.0 * t) * std::exp(-t * 140.0) * 0.45) : 0.0;
+            double creakFreq = 180.0 + 70.0 * (t / 0.16);
+            double creakEnv = std::sin((t / 0.16) * PI) * std::exp(-t * 10.0);
+            double creak = (std::sin(2.0 * PI * creakFreq * t) * 0.5 +
+                            std::sin(2.0 * PI * creakFreq * 2.02 * t) * 0.25) * creakEnv;
+            double s = latch + creak;
+            samples[i] = static_cast<std::int16_t>(std::clamp(s * 21000.0, -32767.0, 32767.0));
+        }
+        (void)doorBuffer.loadFromSamples(samples.data(), samples.size(), 1, SAMPLE_RATE, monoMap);
+    }
+
+    // 16. Ночной сверчок (Cricket) - 0.28 сек
+    {
+        unsigned int total = static_cast<unsigned int>(SAMPLE_RATE * 0.28);
+        std::vector<std::int16_t> samples(total);
+        for (unsigned int i = 0; i < total; i++)
+        {
+            double t = static_cast<double>(i) / SAMPLE_RATE;
+            double chirpEnv = std::max(0.0, std::sin(2.0 * PI * 14.0 * t)) * std::sin((t / 0.28) * PI);
+            double tone = std::sin(2.0 * PI * 4250.0 * t) * 0.65 + std::sin(2.0 * PI * 4320.0 * t) * 0.35;
+            double s = tone * chirpEnv;
+            samples[i] = static_cast<std::int16_t>(std::clamp(s * 12000.0, -32767.0, 32767.0));
+        }
+        (void)cricketBuffer.loadFromSamples(samples.data(), samples.size(), 1, SAMPLE_RATE, monoMap);
+    }
+
+    // 17. Фоновый шум дождя (бесшовный цикл 3.0 сек)
+    {
+        unsigned int total = static_cast<unsigned int>(SAMPLE_RATE * 3.0);
+        std::vector<std::int16_t> samples(total);
+        double lp1 = 0.0;
+        double lp2 = 0.0;
+        for (unsigned int i = 0; i < total; i++)
+        {
+            double t = static_cast<double>(i) / SAMPLE_RATE;
+            double white = ((rand() % 2000) / 1000.0 - 1.0);
+            // Мягкий двойной фильтр нижних частот для естественного шороха дождя
+            lp1 = lp1 * 0.80 + white * 0.20;
+            lp2 = lp2 * 0.65 + lp1 * 0.35;
+            double droplet = ((rand() % 1000) < 2) ? (((rand() % 2000) / 1000.0 - 1.0) * 0.22) : 0.0;
+            double loopEnv = 1.0;
+            if (t < 0.08) loopEnv = t / 0.08;
+            else if (t > 2.92) loopEnv = (3.0 - t) / 0.08;
+            double s = (lp2 * 0.9 + droplet) * loopEnv;
+            samples[i] = static_cast<std::int16_t>(std::clamp(s * 14000.0, -32767.0, 32767.0));
+        }
+        (void)rainLoopBuffer.loadFromSamples(samples.data(), samples.size(), 1, SAMPLE_RATE, monoMap);
     }
 }

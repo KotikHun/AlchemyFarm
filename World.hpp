@@ -11,6 +11,8 @@
 #include "Tree.hpp"
 #include "DroppedItem.hpp"
 
+class SoundManager;
+
 // ============================================
 // ИГРОВОЙ МИР (КАРТА)
 // ============================================
@@ -73,7 +75,7 @@ struct World {
 
     std::vector<sf::FloatRect> getObstacles() const;
 
-    void interact(Player& player, const std::string& itemId, Inventory& inv, std::vector<DroppedItem>& droppedItems, bool isRaining = false);
+    void interact(Player& player, const std::string& itemId, Inventory& inv, std::vector<DroppedItem>& droppedItems, bool isRaining = false, SoundManager* sound = nullptr);
 
     sf::IntRect getFarmlandRect(int x, int y) const;
     sf::IntRect getWaterRect(int x, int y) const;

@@ -162,6 +162,7 @@ struct Game {
     }
 
     sf::Clock clock;
+    float footstepTimer = 0.05f;
 
     Game();
     void run();

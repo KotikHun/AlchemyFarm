@@ -1279,9 +1279,11 @@ void Game::triggerActiveSlotNotification()
 // ============================================
 void Game::update(float dt)
 {
-    // Синхронизация громкости музыки и аудио-системы
+    // Синхронизация громкости музыки, эффектов и аудио-системы
     sound.update();
+    sound.setVolume(static_cast<float>(settings.soundVolume));
     sound.setMusicVolume(static_cast<float>(settings.musicVolume));
+    sound.updateAmbience(dt, gameState == GameState::Playing, timeSystem.isRaining, house.isInside, timeSystem.getHour());
 
     // Обновление плавного перехода экрана (Fade in / Fade out)
     if (fadeAlpha < fadeTarget)
@@ -1468,6 +1470,33 @@ void Game::update(float dt)
         float boundsW = house.isInside ? (House::ROOM_X + House::ROOM_W + 50.f) : (World::WIDTH * World::TILE_SIZE);
         float boundsH = house.isInside ? (House::ROOM_Y + House::ROOM_H + 50.f) : (World::HEIGHT * World::TILE_SIZE);
         player.update(dt, boundsW, boundsH, obstacles);
+
+        // Звуки шагов под ногами (трава / грядка / деревянный пол дома)
+        if (player.isMoving && !player.isActing)
+        {
+            footstepTimer -= dt;
+            if (footstepTimer <= 0.f)
+            {
+                int tileType = 0;
+                if (!house.isInside)
+                {
+                    sf::Vector2i tc = player.getTileCoords();
+                    int tx = std::clamp(tc.x, 0, World::WIDTH - 1);
+                    int ty = std::clamp(tc.y, 0, World::HEIGHT - 1);
+                    tileType = world.map[ty][tx].type;
+                }
+                sound.playFootstep(house.isInside, tileType);
+                footstepTimer = (player.speedBuffTimer > 0.f) ? 0.22f : 0.34f;
+            }
+        }
+        else
+        {
+            footstepTimer = 0.05f;
+        }
+    }
+    else
+    {
+        footstepTimer = 0.05f;
     }
 
     // 6. Всплывающие уведомления и тексты

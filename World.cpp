@@ -1,4 +1,5 @@
 #include "World.hpp"
+#include "SoundManager.hpp"
 #include <iostream>
 #include <cstdlib>
 #include <cmath>
@@ -675,7 +676,7 @@ std::vector<sf::FloatRect> World::getObstacles() const
 // ============================================
 // ВЗАИМОДЕЙСТВИЕ
 // ============================================
-void World::interact(Player& player, const std::string& itemId, Inventory& inv, std::vector<DroppedItem>& droppedItems, bool isRaining)
+void World::interact(Player& player, const std::string& itemId, Inventory& inv, std::vector<DroppedItem>& droppedItems, bool isRaining, SoundManager* sound)
 {
     sf::Vector2i tc = player.getTileCoords();
     int tileX = tc.x;
@@ -775,6 +776,7 @@ void World::interact(Player& player, const std::string& itemId, Inventory& inv, 
                 {
                     removeObjectAt(targetX, targetY);
                     droppedItems.push_back(DroppedItem{ Item{ "fiber", 1 }, dropPos, 0.f });
+                    if (sound) sound->playRustle();
                 }
             }
             return;
@@ -827,6 +829,7 @@ void World::interact(Player& player, const std::string& itemId, Inventory& inv, 
             t.cropType = 0;
             t.watered = false;
             t.daysGrown = 0;
+            if (sound) sound->playRustle();
         }
     }
     else if (itemId == "seeds")
@@ -838,6 +841,7 @@ void World::interact(Player& player, const std::string& itemId, Inventory& inv, 
             t.daysGrown = 0;
             inv.removeItem("seeds", 1);
             player.useEnergy(1.f);
+            if (sound) sound->playRustle();
         }
     }
     else if (itemId == "chamomile_seeds")
@@ -849,6 +853,7 @@ void World::interact(Player& player, const std::string& itemId, Inventory& inv, 
             t.daysGrown = 0;
             inv.removeItem("chamomile_seeds", 1);
             player.useEnergy(1.f);
+            if (sound) sound->playRustle();
         }
     }
     else if (itemId == "acorn")
@@ -870,6 +875,7 @@ void World::interact(Player& player, const std::string& itemId, Inventory& inv, 
                 trees.push_back(sapling);
                 inv.removeItem("acorn", 1);
                 player.useEnergy(1.f);
+                if (sound) sound->playRustle();
             }
         }
     }
@@ -907,6 +913,7 @@ void World::interact(Player& player, const std::string& itemId, Inventory& inv, 
             t.cropType = 0;
             t.watered = false;
             t.daysGrown = 0;
+            if (sound) sound->playRustle();
         }
     }
 }

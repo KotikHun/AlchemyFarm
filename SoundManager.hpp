@@ -27,11 +27,22 @@ public:
     sf::SoundBuffer sleepBuffer;
     sf::SoundBuffer musicBuffer;
 
+    // Новые звуки шагов, природы и быта (v2.1.0)
+    sf::SoundBuffer stepGrassBuffer;
+    sf::SoundBuffer stepDirtBuffer;
+    sf::SoundBuffer stepWoodBuffer;
+    sf::SoundBuffer rustleBuffer;
+    sf::SoundBuffer doorBuffer;
+    sf::SoundBuffer cricketBuffer;
+    sf::SoundBuffer rainLoopBuffer;
+
     float volume = 80.f;       // 0 - 100 (звуковые эффекты)
     float musicVolume = 60.f;  // 0 - 100 (фоновая музыка)
 
     std::vector<std::unique_ptr<sf::Sound>> activeSounds;
     std::unique_ptr<sf::Sound> bgMusic;
+    std::unique_ptr<sf::Sound> rainAmbience;
+    float cricketTimer = 4.0f;
 
     SoundManager();
 
@@ -54,6 +65,16 @@ public:
     void playBrew();
     void playCoin();
     void playSleep();
+
+    void playStepGrass();
+    void playStepDirt();
+    void playStepWood();
+    void playFootstep(bool isInside, int tileType);
+    void playRustle();
+    void playDoor();
+    void playCricket();
+
+    void updateAmbience(float dt, bool isPlaying, bool isRaining, bool isInside, int hour);
 
 private:
     void playBuffer(const sf::SoundBuffer& buffer, float pitch = 1.0f, float relVol = 1.0f);

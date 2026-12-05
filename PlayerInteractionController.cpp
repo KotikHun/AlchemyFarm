@@ -31,11 +31,13 @@ bool PlayerInteractionController::handleUseAction(Player& player,
     if (house.isInside && house.isNearExitDoor(ppos) && player.dirY > 0)
     {
         house.exit(player);
+        sound.playDoor();
         return true;
     }
     if (!house.isInside && house.isNearExteriorDoor(ppos) && player.dirY < 0)
     {
         house.enter(player);
+        sound.playDoor();
         return true;
     }
 
@@ -43,6 +45,7 @@ bool PlayerInteractionController::handleUseAction(Player& player,
     if (nearbyChest != nullptr)
     {
         nearbyChest->isOpen = !nearbyChest->isOpen;
+        sound.playClick();
         return true;
     }
 
@@ -58,11 +61,13 @@ bool PlayerInteractionController::handleUseAction(Player& player,
         if (f.id == "cauldron")
         {
             alchemy.isCauldronOpen = !alchemy.isCauldronOpen;
+            sound.playClick();
             return true;
         }
         if (f.id == "alchemist_table")
         {
             alchemy.isTableOpen = !alchemy.isTableOpen;
+            sound.playClick();
             return true;
         }
     }
@@ -120,7 +125,7 @@ bool PlayerInteractionController::handleUseAction(Player& player,
     // Взаимодействие с миром (грядки, сорняки, деревья)
     if (!house.isInside)
     {
-        world.interact(player, activeItem.id, inv, droppedItems, isRaining);
+        world.interact(player, activeItem.id, inv, droppedItems, isRaining, &sound);
     }
     return true;
 }
