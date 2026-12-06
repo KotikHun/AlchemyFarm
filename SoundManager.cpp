@@ -76,7 +76,10 @@ void SoundManager::updateAmbience(float dt, bool isPlaying, bool isRaining, bool
             rainAmbience->setLooping(true);
         }
         float targetVol = isInside ? (volume * 0.10f) : (volume * 0.28f);
-        rainAmbience->setVolume(targetVol);
+        if (std::abs(rainAmbience->getVolume() - targetVol) > 0.1f)
+        {
+            rainAmbience->setVolume(targetVol);
+        }
         if (rainAmbience->getStatus() != sf::Sound::Status::Playing)
         {
             rainAmbience->play();
@@ -538,25 +541,38 @@ void SoundManager::generateSounds()
         (void)cricketBuffer.loadFromSamples(samples.data(), samples.size(), 1, SAMPLE_RATE, monoMap);
     }
 
-    // 17. Фоновый шум дождя (бесшовный цикл 3.0 сек)
+    // 17. Фоновый шум дождя (равномерный бесшовный цикл 4.0 сек без падений громкости)
     {
-        unsigned int total = static_cast<unsigned int>(SAMPLE_RATE * 3.0);
-        std::vector<std::int16_t> samples(total);
+        unsigned int total = static_cast<unsigned int>(SAMPLE_RATE * 4.0);
+        unsigned int fadeLen = static_cast<unsigned int>(SAMPLE_RATE * 0.35);
+        std::vector<double> raw(total + fadeLen, 0.0);
+
         double lp1 = 0.0;
         double lp2 = 0.0;
+        double lp3 = 0.0;
+        for (unsigned int i = 0; i < total + fadeLen; i++)
+        {
+            double white = ((rand() % 2000) / 1000.0 - 1.0);
+            // Мягкий трехступенчатый фильтр дает ровный шелест дождя без резких щелчков
+            lp1 = lp1 * 0.78 + white * 0.22;
+            lp2 = lp2 * 0.65 + lp1 * 0.35;
+            lp3 = lp3 * 0.88 + lp2 * 0.12;
+            raw[i] = lp2 * 0.65 + lp3 * 0.35;
+        }
+
+        // Равномощностный кроссфейд хвоста в начало: громкость постоянна на стыке цикла
+        std::vector<std::int16_t> samples(total);
         for (unsigned int i = 0; i < total; i++)
         {
-            double t = static_cast<double>(i) / SAMPLE_RATE;
-            double white = ((rand() % 2000) / 1000.0 - 1.0);
-            // Мягкий двойной фильтр нижних частот для естественного шороха дождя
-            lp1 = lp1 * 0.80 + white * 0.20;
-            lp2 = lp2 * 0.65 + lp1 * 0.35;
-            double droplet = ((rand() % 1000) < 2) ? (((rand() % 2000) / 1000.0 - 1.0) * 0.22) : 0.0;
-            double loopEnv = 1.0;
-            if (t < 0.08) loopEnv = t / 0.08;
-            else if (t > 2.92) loopEnv = (3.0 - t) / 0.08;
-            double s = (lp2 * 0.9 + droplet) * loopEnv;
-            samples[i] = static_cast<std::int16_t>(std::clamp(s * 14000.0, -32767.0, 32767.0));
+            double s = raw[i];
+            if (i < fadeLen)
+            {
+                double alpha = static_cast<double>(i) / static_cast<double>(fadeLen);
+                double wIn = std::sin(alpha * PI * 0.5);
+                double wOut = std::cos(alpha * PI * 0.5);
+                s = raw[i] * wIn + raw[total + i] * wOut;
+            }
+            samples[i] = static_cast<std::int16_t>(std::clamp(s * 13500.0, -32767.0, 32767.0));
         }
         (void)rainLoopBuffer.loadFromSamples(samples.data(), samples.size(), 1, SAMPLE_RATE, monoMap);
     }
