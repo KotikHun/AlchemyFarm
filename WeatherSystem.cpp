@@ -9,10 +9,10 @@ WeatherSystem::WeatherSystem()
 void WeatherSystem::init()
 {
     rainDrops.clear();
-    for (int i = 0; i < 110; i++)
+    for (int i = 0; i < 160; i++)
     {
         RainDrop d;
-        d.pos = { static_cast<float>(rand() % 980), static_cast<float>(rand() % 560) };
+        d.pos = { static_cast<float>(rand() % 1160), static_cast<float>(rand() % 820) };
         d.speed = 460.f + (rand() % 160);
         d.length = 12.f + (rand() % 8);
         rainDrops.push_back(d);
@@ -28,10 +28,10 @@ void WeatherSystem::update(float dt, bool isRaining)
         d.pos.y += d.speed * dt;
         d.pos.x -= d.speed * 0.22f * dt;
 
-        if (d.pos.y > 550.f || d.pos.x < -20.f)
+        if (d.pos.y > 815.f || d.pos.x < -25.f)
         {
-            d.pos.y = -15.f - (rand() % 30);
-            d.pos.x = static_cast<float>(rand() % 1020);
+            d.pos.y = -15.f - (rand() % 40);
+            d.pos.x = static_cast<float>(rand() % 1180);
             d.speed = 460.f + (rand() % 160);
             d.length = 12.f + (rand() % 8);
         }

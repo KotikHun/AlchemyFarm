@@ -2056,9 +2056,6 @@ void Game::render()
         drawPlacementGrid(window);
     }
 
-    // Погода (дождь на открытом воздухе)
-    weather.draw(window, timeSystem.isRaining, house.isInside, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
-
     // 2. Ночное освещение и источники света
     std::vector<std::pair<sf::Vector2f, float>> lights;
     // Фонарь игрока
