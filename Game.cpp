@@ -6,7 +6,7 @@
 // КОНСТРУКТОР
 // ============================================
 Game::Game()
-    : window(sf::VideoMode({ 960, 800 }), toUtf8("Alchemy Farm")),
+    : window(sf::VideoMode({ 1080, 900 }), toUtf8("Alchemy Farm")),
       player(),
       weather(),
       quests(),
@@ -148,6 +148,7 @@ void Game::startNewGame()
     // 1. Сброс игрока
     player.energy = player.maxEnergy;
     player.isExhausted = false;
+    player.waterLevel = Player::MAX_WATER;
     player.isActing = false;
     player.actionTimer = 0.f;
     player.dirX = 0;
@@ -214,7 +215,8 @@ void Game::startNewGame()
     carpetObj.isInside = true;
     furniture.push_back(carpetObj);
 
-    // 7. Сброс алхимии
+    // 7. Сброс алхимии и навыков
+    skills.reset();
     alchemy.isCauldronOpen = false;
     alchemy.isTableOpen = false;
     alchemy.showRecipes = false;
@@ -224,10 +226,19 @@ void Game::startNewGame()
     isInventoryOpen = false;
     mapUI.isFullMapOpen = false;
     isDragging = false;
+    isStickyDrag = false;
+    rmbInspectPending = false;
+    draggedItem = Item{};
+    draggedFromSlot = -1;
+    draggedFromChest = false;
+    selectedInvSlot = -1;
+    selectedChestSlot = -1;
+    lastClickSlot = -1;
     nearbyChest = nullptr;
     nearbyFurnitureIdx = -1;
     playerPrompt.clear();
     inspectedItemId.clear();
+    inspectedItemQuality = ItemQuality::Normal;
 
     triggerActiveSlotNotification();
 
@@ -261,13 +272,20 @@ void Game::updateMenu(float dt)
 
     if (currentModal == MenuModal::None)
     {
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < 6; i++)
         {
             if (UI::getMainMenuButtonRect(i).contains(static_cast<sf::Vector2f>(mpos)))
             {
                 hoveredMenuButton = i;
                 break;
             }
+        }
+    }
+    else if (currentModal == MenuModal::Controls)
+    {
+        if (UI::getControlsBackButtonRect().contains(static_cast<sf::Vector2f>(mpos)))
+        {
+            hoveredMenuButton = 0;
         }
     }
     else if (currentModal == MenuModal::About)
@@ -326,7 +344,7 @@ void Game::handleMenuEvents(const sf::Event& event)
         {
             if (currentModal == MenuModal::None)
             {
-                for (int i = 0; i < 5; i++)
+                for (int i = 0; i < 6; i++)
                 {
                     if (UI::getMainMenuButtonRect(i).contains(static_cast<sf::Vector2f>(mpos)))
                     {
@@ -345,11 +363,15 @@ void Game::handleMenuEvents(const sf::Event& event)
                         {
                             currentModal = MenuModal::Settings;
                         }
-                        else if (i == 3) // Об игре
+                        else if (i == 3) // Управление
+                        {
+                            currentModal = MenuModal::Controls;
+                        }
+                        else if (i == 4) // Об игре
                         {
                             currentModal = MenuModal::About;
                         }
-                        else if (i == 4) // Выход
+                        else if (i == 5) // Выход
                         {
                             window.close();
                         }
@@ -381,6 +403,13 @@ void Game::handleMenuEvents(const sf::Event& event)
                 }
                 // Кнопка Назад
                 else if (UI::getSettingsBackButtonRect().contains(static_cast<sf::Vector2f>(mpos)))
+                {
+                    currentModal = MenuModal::None;
+                }
+            }
+            else if (currentModal == MenuModal::Controls)
+            {
+                if (UI::getControlsBackButtonRect().contains(static_cast<sf::Vector2f>(mpos)))
                 {
                     currentModal = MenuModal::None;
                 }
@@ -451,6 +480,13 @@ void Game::handleMenuEvents(const sf::Event& event)
                 else if (!handled)
                 {
                     pendingDeleteSlot = -1;
+                }
+            }
+            else if (currentModal == MenuModal::Controls)
+            {
+                if (UI::getControlsBackButtonRect().contains(static_cast<sf::Vector2f>(mpos)))
+                {
+                    currentModal = MenuModal::None;
                 }
             }
             else if (currentModal == MenuModal::About)
@@ -515,7 +551,7 @@ void Game::handlePauseEvents(const sf::Event& event)
         {
             if (currentModal == MenuModal::None)
             {
-                for (int i = 0; i < 6; i++)
+                for (int i = 0; i < 7; i++)
                 {
                     if (UI::getPauseMenuButtonRect(i).contains(static_cast<sf::Vector2f>(mpos)))
                     {
@@ -542,13 +578,17 @@ void Game::handlePauseEvents(const sf::Event& event)
                         {
                             currentModal = MenuModal::Settings;
                         }
-                        else if (i == 4) // В главное меню
+                        else if (i == 4) // Управление
+                        {
+                            currentModal = MenuModal::Controls;
+                        }
+                        else if (i == 5) // В главное меню
                         {
                             gameState = GameState::MainMenu;
                             currentModal = MenuModal::None;
                             refreshSaveSlots();
                         }
-                        else if (i == 5) // Выйти из игры
+                        else if (i == 6) // Выйти из игры
                         {
                             window.close();
                         }
@@ -652,6 +692,13 @@ void Game::handlePauseEvents(const sf::Event& event)
                     currentModal = MenuModal::None;
                 }
             }
+            else if (currentModal == MenuModal::Controls)
+            {
+                if (UI::getControlsBackButtonRect().contains(static_cast<sf::Vector2f>(mpos)))
+                {
+                    currentModal = MenuModal::None;
+                }
+            }
         }
     }
     else if (const auto* keyPressed = event.getIf<sf::Event::KeyPressed>())
@@ -681,7 +728,7 @@ void Game::refreshSaveSlots()
 void Game::saveCurrentGame(int slot)
 {
     currentSaveSlot = slot;
-    bool ok = SaveManager::saveGame(slot, player, inv, timeSystem, world, house, chests, furniture, alchemy);
+    bool ok = SaveManager::saveGame(slot, player, inv, timeSystem, world, house, chests, furniture, alchemy, &skills);
     if (ok)
     {
         sound.playCoin();
@@ -707,10 +754,21 @@ void Game::loadGameFromSlot(int slot)
     currentTipIndex = rand() % 5;
     loadingStageText = "Загрузка сохраненных данных мира...";
 
-    SaveManager::loadGame(slot, player, inv, timeSystem, world, house, chests, furniture, alchemy);
+    skills.reset();
+    SaveManager::loadGame(slot, player, inv, timeSystem, world, house, chests, furniture, alchemy, &skills);
     triggerActiveSlotNotification();
 
     mapUI.isFullMapOpen = false;
+    isInventoryOpen = false;
+    isDragging = false;
+    isStickyDrag = false;
+    rmbInspectPending = false;
+    draggedItem = Item{};
+    draggedFromSlot = -1;
+    draggedFromChest = false;
+    selectedInvSlot = -1;
+    selectedChestSlot = -1;
+    lastClickSlot = -1;
     lastIsInside = house.isInside;
     camera.snapTo(player.shape.getPosition(), house.isInside, static_cast<float>(World::WIDTH), static_cast<float>(World::HEIGHT));
     mapUI.forceRefresh(world, house, chests, furniture);
@@ -738,13 +796,13 @@ void Game::sleepInBed(bool fullRest)
 
 void Game::triggerSleep(bool fullRest)
 {
-    DayNightCycle::triggerSleep(fullRest, sleepReport, timeSystem, player, chests, itemDB, isInventoryOpen, alchemy, nearbyChest, isSleepNextHovered);
+    DayNightCycle::triggerSleep(fullRest, sleepReport, timeSystem, player, chests, itemDB, isInventoryOpen, alchemy, nearbyChest, isSleepNextHovered, &skills);
     gameState = GameState::Sleeping;
 }
 
 void Game::wakeUpFromSleep()
 {
-    DayNightCycle::wakeUpFromSleep(sleepReport, timeSystem, world, house, player, quests, inv, chests, furniture, alchemy, floatingTexts, currentSaveSlot, cachedSaveSlots);
+    DayNightCycle::wakeUpFromSleep(sleepReport, timeSystem, world, house, player, quests, inv, chests, furniture, alchemy, floatingTexts, currentSaveSlot, cachedSaveSlots, &skills);
     gameState = GameState::Playing;
     mapUI.forceRefresh(world, house, chests, furniture);
 }
@@ -870,8 +928,8 @@ void Game::handleEvents()
                 else if (alchemy.showRecipes) alchemy.showRecipes = false;
                 else if (alchemy.isCauldronOpen) alchemy.isCauldronOpen = false;
                 else if (alchemy.isTableOpen) alchemy.isTableOpen = false;
-                else if (nearbyChest && nearbyChest->isOpen) nearbyChest->isOpen = false;
-                else if (isInventoryOpen) isInventoryOpen = false;
+                else if (nearbyChest && nearbyChest->isOpen) { cancelInventoryDrag(); nearbyChest->isOpen = false; selectedChestSlot = -1; selectedInvSlot = -1; }
+                else if (isInventoryOpen) { cancelInventoryDrag(); isInventoryOpen = false; selectedInvSlot = -1; }
                 else
                 {
                     gameState = GameState::PauseMenu;
@@ -898,8 +956,11 @@ void Game::handleEvents()
                     mapUI.isFullMapOpen = !mapUI.isFullMapOpen;
                     if (mapUI.isFullMapOpen)
                     {
+                        cancelInventoryDrag();
                         isInventoryOpen = false;
                         if (nearbyChest != nullptr) nearbyChest->isOpen = false;
+                        selectedInvSlot = -1;
+                        selectedChestSlot = -1;
                         mapUI.forceRefresh(world, house, chests, furniture);
                     }
                     sound.playClick();
@@ -931,6 +992,12 @@ void Game::handleEvents()
                 if (!alchemy.isCauldronOpen && !alchemy.isTableOpen)
                 {
                     mapUI.isFullMapOpen = false;
+                    if (isInventoryOpen)
+                    {
+                        cancelInventoryDrag();
+                        selectedInvSlot = -1;
+                        selectedChestSlot = -1;
+                    }
                     isInventoryOpen = !isInventoryOpen;
                     if (isInventoryOpen && nearbyChest != nullptr)
                     {
@@ -980,12 +1047,17 @@ void Game::handleEvents()
                 }
                 if (nearbyChest != nullptr && nearbyChest->isOpen)
                 {
+                    cancelInventoryDrag();
                     nearbyChest->isOpen = false;
+                    selectedChestSlot = -1;
+                    selectedInvSlot = -1;
                     return;
                 }
                 if (isInventoryOpen)
                 {
+                    cancelInventoryDrag();
                     isInventoryOpen = false;
+                    selectedInvSlot = -1;
                     return;
                 }
 
@@ -997,7 +1069,7 @@ void Game::handleEvents()
                     return;
                 }
 
-                PlayerInteractionController::handleUseAction(player, inv, activeSlot, world, house, chests, furniture, nearbyChest, nearbyFurnitureIdx, alchemy, placement, sound, itemDB, floatingTexts, droppedItems, isTransitioningSleep, isTransitioningWake, fadeTarget, sleepReport, timeSystem.isRaining);
+                PlayerInteractionController::handleUseAction(player, inv, activeSlot, world, house, chests, furniture, nearbyChest, nearbyFurnitureIdx, alchemy, placement, sound, itemDB, floatingTexts, droppedItems, isTransitioningSleep, isTransitioningWake, fadeTarget, sleepReport, timeSystem.isRaining, &skills);
                 return;
             }
 
@@ -1047,8 +1119,16 @@ void Game::handleEvents()
                 bool chestOpen = (nearbyChest != nullptr && nearbyChest->isOpen);
                 if (isInventoryOpen && !chestOpen)
                 {
-                    if (InventoryController::handleTabClicks(mx, my, currentTab, journalCategory, sound))
+                    int totalPotionPages = std::max(1, static_cast<int>((alchemy.getRecipes().size() + 2) / 3));
+                    if (InventoryController::handleTabClicks(mx, my, currentTab, journalCategory, journalPage, totalPotionPages, sound))
+                    {
+                        if (currentTab != InventoryTab::Backpack)
+                        {
+                            cancelInventoryDrag();
+                            selectedInvSlot = -1;
+                        }
                         return;
+                    }
                     if (currentTab == InventoryTab::Crafting)
                     {
                         if (InventoryController::handleCraftingClick(mx, my, inv, player, sound, floatingTexts))
@@ -1056,9 +1136,130 @@ void Game::handleEvents()
                     }
                 }
 
-                // 4. Перетаскивание предметов (Drag & Drop) и быстрый перенос (Shift + LMB)
-                if (isInventoryOpen || chestOpen)
+                // 4. Выделение ячеек, разделение стопок, двойной клик (быстрый перенос) и Drag & Drop
+                // Доступно ТОЛЬКО когда открыт сундук ИЛИ открыта вкладка «Рюкзак»
+                if (chestOpen || (isInventoryOpen && currentTab == InventoryTab::Backpack))
                 {
+                    if (isDragging && isStickyDrag)
+                    {
+                        int dstChest = chestOpen ? getChestSlotUnderMouse(mousePixel) : -1;
+                        int dstInv = getSlotUnderMouse(mousePixel);
+                        InventoryController::handleDragRelease(mx, my, mousePixel, isDragging, draggedItem, draggedFromSlot,
+                            draggedFromChest, nearbyChest, inv, itemDB, sound, floatingTexts, player.shape.getPosition());
+                        isStickyDrag = false;
+                        lastClickSlot = -1;
+                        sound.playPop();
+
+                        if (dstChest != -1)
+                        {
+                            selectedChestSlot = dstChest;
+                            selectedInvSlot = -1;
+                        }
+                        else if (dstInv != -1)
+                        {
+                            selectedInvSlot = dstInv;
+                            selectedChestSlot = -1;
+                            if (dstInv < UI::HOTBAR_SLOTS)
+                            {
+                                activeSlot = dstInv;
+                                triggerActiveSlotNotification();
+                            }
+                        }
+                        return;
+                    }
+
+                    if (chestOpen && nearbyChest != nullptr && nearbyChest->type != "shipping_bin" &&
+                        UI::getChestDepositSimilarRect().contains(static_cast<sf::Vector2f>(mousePixel)))
+                    {
+                        cancelInventoryDrag();
+                        lastClickSlot = -1;
+                        int moved = StorageSystem::transferMatchingToChest(inv, *nearbyChest, itemDB);
+                        if (moved > 0)
+                        {
+                            sound.playPop();
+                            activeItemNotification = "Сложено похожее: +" + std::to_string(moved) + " шт.";
+                        }
+                        else
+                        {
+                            sound.playClick();
+                            activeItemNotification = "Нет подходящих предметов (или сундук полон)";
+                        }
+                        activeNotificationTimer = 2.0f;
+                        return;
+                    }
+
+                    bool isCtrl = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::LControl) ||
+                                  sf::Keyboard::isKeyPressed(sf::Keyboard::Key::RControl);
+                    int cslot = chestOpen ? getChestSlotUnderMouse(mousePixel) : -1;
+                    int slot = getSlotUnderMouse(mousePixel);
+
+                    if (isCtrl && InventoryController::trySplitStack(mousePixel, isInventoryOpen, nearbyChest, inv,
+                                    isDragging, isStickyDrag, draggedItem, draggedFromSlot, draggedFromChest, draggedFromHotbar))
+                    {
+                        lastClickSlot = -1;
+                        if (cslot != -1) { selectedChestSlot = cslot; selectedInvSlot = -1; }
+                        else if (slot != -1) { selectedInvSlot = slot; selectedChestSlot = -1; }
+                        sound.playPop();
+                        return;
+                    }
+
+                    if (cslot != -1)
+                    {
+                        selectedChestSlot = cslot;
+                        selectedInvSlot = -1;
+                        bool isDouble = (lastClickSlot == cslot && lastClickWasChest &&
+                                         doubleClickClock.getElapsedTime().asSeconds() <= 0.35f);
+                        if (isDouble && nearbyChest != nullptr)
+                        {
+                            cancelInventoryDrag();
+                            lastClickSlot = -1;
+                            if (StorageSystem::transferToPlayer(*nearbyChest, cslot, inv, itemDB))
+                            {
+                                sound.playPop();
+                            }
+                            return;
+                        }
+                        lastClickSlot = cslot;
+                        lastClickWasChest = true;
+                        doubleClickClock.restart();
+                    }
+                    else if (slot != -1)
+                    {
+                        selectedInvSlot = slot;
+                        selectedChestSlot = -1;
+                        if (slot < UI::HOTBAR_SLOTS)
+                        {
+                            activeSlot = slot;
+                            triggerActiveSlotNotification();
+                        }
+
+                        bool isDouble = (lastClickSlot == slot && !lastClickWasChest &&
+                                         doubleClickClock.getElapsedTime().asSeconds() <= 0.35f);
+                        if (isDouble)
+                        {
+                            cancelInventoryDrag();
+                            lastClickSlot = -1;
+                            bool moved = false;
+                            if (chestOpen && nearbyChest != nullptr)
+                            {
+                                moved = StorageSystem::transferToChest(inv, slot, *nearbyChest, itemDB, floatingTexts, player.shape.getPosition());
+                            }
+                            else
+                            {
+                                moved = StorageSystem::transferBetweenHotbarAndBackpack(inv, slot, itemDB);
+                            }
+                            if (moved) sound.playPop();
+                            return;
+                        }
+                        lastClickSlot = slot;
+                        lastClickWasChest = false;
+                        doubleClickClock.restart();
+                    }
+                    else
+                    {
+                        lastClickSlot = -1;
+                    }
+
                     bool isShift = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::LShift) ||
                                    sf::Keyboard::isKeyPressed(sf::Keyboard::Key::RShift);
                     if (InventoryController::handleDragStart(mx, my, mousePixel, isShift, isInventoryOpen, nearbyChest,
@@ -1068,7 +1269,7 @@ void Game::handleEvents()
                         return;
                     }
                 }
-                else if (!alchemy.isCauldronOpen && !alchemy.isTableOpen)
+                else if (!isInventoryOpen && !alchemy.isCauldronOpen && !alchemy.isTableOpen)
                 {
                     // Клик по мини-карте (свернуть [—] или открыть полную карту)
                     if (MapUI::getMinimapCollapseRect(mapUI.showMinimap).contains({ mx, my }))
@@ -1156,28 +1357,72 @@ void Game::handleEvents()
                 // 1. Проверяем клик ПКМ по предмету в котле или на столе алхимика
                 if (alchemy.isCauldronOpen || alchemy.isTableOpen)
                 {
-                    if (AlchemyController::handleRightClick(mx, my, alchemy, inv, inspectedItemId))
+                    if (AlchemyController::handleRightClick(mx, my, alchemy, inv, inspectedItemId, &inspectedItemQuality))
                         return;
                 }
 
                 // 3. Проверяем клик ПКМ по предмету в инвентаре или сундуке
-                if (isInventoryOpen || (nearbyChest && nearbyChest->isOpen))
+                if ((nearbyChest && nearbyChest->isOpen) || (isInventoryOpen && currentTab == InventoryTab::Backpack))
                 {
+                    if (isDragging)
+                    {
+                        if (InventoryController::tryPlaceOneFromDragged(mousePixel, isDragging, isStickyDrag, draggedItem,
+                                draggedFromSlot, draggedFromChest, nearbyChest, inv, itemDB, floatingTexts, player.shape.getPosition()))
+                        {
+                            sound.playPop();
+                        }
+                        return;
+                    }
+
                     if (nearbyChest && nearbyChest->isOpen)
                     {
                         int cslot = getChestSlotUnderMouse(mousePixel);
                         if (cslot != -1 && !nearbyChest->inventory.getSlot(cslot).isEmpty())
                         {
-                            inspectedItemId = nearbyChest->inventory.getSlot(cslot).id;
+                            const Item& cItm = nearbyChest->inventory.getSlot(cslot);
+                            selectedChestSlot = cslot;
+                            selectedInvSlot = -1;
+                            if (cItm.count <= 1)
+                            {
+                                rmbInspectPending = false;
+                                inspectedItemId = cItm.id;
+                                inspectedItemQuality = cItm.quality;
+                            }
+                            else
+                            {
+                                rmbInspectPending = true;
+                                rmbPressSlot = cslot;
+                                rmbPressFromChest = true;
+                                rmbHoldClock.restart();
+                            }
                             return;
                         }
                     }
                     int slot = getSlotUnderMouse(mousePixel);
                     if (slot != -1 && !inv.getSlot(slot).isEmpty())
                     {
-                        inspectedItemId = inv.getSlot(slot).id;
+                        const Item& sItm = inv.getSlot(slot);
+                        selectedInvSlot = slot;
+                        selectedChestSlot = -1;
+                        if (sItm.count <= 1)
+                        {
+                            rmbInspectPending = false;
+                            inspectedItemId = sItm.id;
+                            inspectedItemQuality = sItm.quality;
+                        }
+                        else
+                        {
+                            rmbInspectPending = true;
+                            rmbPressSlot = slot;
+                            rmbPressFromChest = false;
+                            rmbHoldClock.restart();
+                        }
                         return;
                     }
+                    return;
+                }
+                if (isInventoryOpen)
+                {
                     return;
                 }
 
@@ -1195,6 +1440,7 @@ void Game::handleEvents()
                         if (!sItem.isEmpty())
                         {
                             inspectedItemId = sItem.id;
+                            inspectedItemQuality = sItem.quality;
                             return;
                         }
                     }
@@ -1202,7 +1448,7 @@ void Game::handleEvents()
 
                 // 5. Если клик ПКМ совершен в мире — употребление зелья/ягоды или установка мебели
                 PlayerInteractionController::handleConsumeOrUseItem(player, inv, activeSlot, world, house,
-                    chests, furniture, placement, itemDB, floatingTexts);
+                    chests, furniture, placement, itemDB, floatingTexts, &skills);
             }
         }
 
@@ -1211,15 +1457,52 @@ void Game::handleEvents()
         {
             if (mouseReleased->button == sf::Mouse::Button::Right)
             {
+                bool wasPending = rmbInspectPending;
+                rmbInspectPending = false;
                 inspectedItemId.clear();
+                inspectedItemQuality = ItemQuality::Normal;
+
+                if (wasPending && !isDragging && rmbHoldClock.getElapsedTime().asSeconds() < 0.20f)
+                {
+                    sf::Vector2i mousePixel = getMouseVirtualPixel();
+                    bool chestOpenNow = (nearbyChest != nullptr && nearbyChest->isOpen);
+                    bool sameSlot = rmbPressFromChest
+                        ? (chestOpenNow && getChestSlotUnderMouse(mousePixel) == rmbPressSlot)
+                        : (getSlotUnderMouse(mousePixel) == rmbPressSlot);
+                    if (sameSlot && InventoryController::trySplitStack(mousePixel, isInventoryOpen, nearbyChest, inv,
+                                        isDragging, isStickyDrag, draggedItem, draggedFromSlot, draggedFromChest, draggedFromHotbar))
+                    {
+                        sound.playPop();
+                    }
+                }
             }
-            if (mouseReleased->button == sf::Mouse::Button::Left && isDragging)
+            if (mouseReleased->button == sf::Mouse::Button::Left && isDragging && !isStickyDrag)
             {
                 sf::Vector2i mousePixel = getMouseVirtualPixel();
                 float mx = static_cast<float>(mousePixel.x);
                 float my = static_cast<float>(mousePixel.y);
+                bool chestOpenNow = (nearbyChest != nullptr && nearbyChest->isOpen);
+                int dstChest = chestOpenNow ? getChestSlotUnderMouse(mousePixel) : -1;
+                int dstInv = getSlotUnderMouse(mousePixel);
+
                 InventoryController::handleDragRelease(mx, my, mousePixel, isDragging, draggedItem, draggedFromSlot,
                     draggedFromChest, nearbyChest, inv, itemDB, sound, floatingTexts, player.shape.getPosition());
+
+                if (dstChest != -1)
+                {
+                    selectedChestSlot = dstChest;
+                    selectedInvSlot = -1;
+                }
+                else if (dstInv != -1)
+                {
+                    selectedInvSlot = dstInv;
+                    selectedChestSlot = -1;
+                    if (dstInv < UI::HOTBAR_SLOTS)
+                    {
+                        activeSlot = dstInv;
+                        triggerActiveSlotNotification();
+                    }
+                }
             }
         }
 
@@ -1255,6 +1538,31 @@ int Game::getSlotUnderMouse(sf::Vector2i mousePos)
     return InventoryController::getSlotUnderMouse(mousePos, chestOpen);
 }
 
+void Game::cancelInventoryDrag()
+{
+    if (!isDragging) return;
+    if (draggedFromChest && nearbyChest != nullptr && draggedFromSlot >= 0 && draggedFromSlot < nearbyChest->slotCount)
+    {
+        if (nearbyChest->inventory.getSlot(draggedFromSlot).isEmpty())
+            nearbyChest->inventory.setSlot(draggedFromSlot, draggedItem);
+        else
+            nearbyChest->inventory.addItem(draggedItem.id, draggedItem.count, 99, draggedItem.quality);
+    }
+    else if (draggedFromSlot >= 0 && draggedFromSlot < Inventory::SIZE)
+    {
+        if (inv.getSlot(draggedFromSlot).isEmpty())
+            inv.setSlot(draggedFromSlot, draggedItem);
+        else
+            inv.addItem(draggedItem.id, draggedItem.count, 99, draggedItem.quality);
+    }
+    isDragging = false;
+    isStickyDrag = false;
+    rmbInspectPending = false;
+    draggedItem = Item{};
+    draggedFromSlot = -1;
+    draggedFromChest = false;
+}
+
 // ============================================
 // УВЕДОМЛЕНИЕ О ПРЕДМЕТЕ В РУКЕ
 // ============================================
@@ -1264,7 +1572,12 @@ void Game::triggerActiveSlotNotification()
     if (!itm.isEmpty())
     {
         const ItemData* d = itemDB.find(itm.id);
-        activeItemNotification = d ? d->name : itm.id;
+        std::string label = (d ? d->name : itm.id) + getQualityTag(itm.quality);
+        if (itm.id == "watering_can")
+        {
+            label += " (" + std::to_string(player.waterLevel) + "/" + std::to_string(Player::MAX_WATER) + ")";
+        }
+        activeItemNotification = label;
         activeNotificationTimer = 1.5f;
     }
     else
@@ -1324,12 +1637,22 @@ void Game::update(float dt)
     {
         sf::Vector2i mpos = getMouseVirtualPixel();
         hoveredPauseButton = -1;
-        for (int i = 0; i < 6; i++)
+        if (currentModal == MenuModal::None)
         {
-            if (UI::getPauseMenuButtonRect(i).contains(static_cast<sf::Vector2f>(mpos)))
+            for (int i = 0; i < 7; i++)
             {
-                hoveredPauseButton = i;
-                break;
+                if (UI::getPauseMenuButtonRect(i).contains(static_cast<sf::Vector2f>(mpos)))
+                {
+                    hoveredPauseButton = i;
+                    break;
+                }
+            }
+        }
+        else if (currentModal == MenuModal::Controls)
+        {
+            if (UI::getControlsBackButtonRect().contains(static_cast<sf::Vector2f>(mpos)))
+            {
+                hoveredPauseButton = 0;
             }
         }
         return;
@@ -1374,14 +1697,42 @@ void Game::update(float dt)
         alchemy.brewTimer += dt;
         if (alchemy.brewTimer >= AlchemySystem::BREW_DURATION)
         {
-            BrewResult res = alchemy.finishBrewing();
+            BrewResult res = alchemy.finishBrewing(skills.getDoubleBrewChance(), skills.getPotionUpgradeChance());
             sound.playBrew();
             FloatingText ft;
             ft.text = res.message;
             ft.position = { 500.f, 250.f };
-            ft.color = res.success ? sf::Color(140, 255, 140) : sf::Color(255, 120, 120);
-            ft.timer = 2.0f;
+            if (!res.success)
+                ft.color = sf::Color(255, 120, 120);
+            else if (res.resultCount > 1)
+                ft.color = sf::Color(235, 185, 255);
+            else if (res.resultQuality == ItemQuality::Gold)
+                ft.color = sf::Color(255, 220, 75);
+            else if (res.resultQuality == ItemQuality::Silver)
+                ft.color = sf::Color(195, 228, 255);
+            else
+                ft.color = sf::Color(140, 255, 140);
+            ft.timer = (res.resultCount > 1 || res.resultQuality != ItemQuality::Normal) ? 2.4f : 2.0f;
             floatingTexts.push_back(ft);
+
+            if (res.success)
+            {
+                skills.stats.potionsBrewed += res.resultCount;
+                if (res.resultQuality == ItemQuality::Silver) skills.stats.silverItemsFound += res.resultCount;
+                else if (res.resultQuality == ItemQuality::Gold) skills.stats.goldItemsFound += res.resultCount;
+
+                int newLvl = 0;
+                if (skills.addXp(SkillType::Alchemy, 14, newLvl))
+                {
+                    sound.playLevelUp();
+                    FloatingText lvlFt;
+                    lvlFt.text = "Навык: " + SkillSystem::getSkillName(SkillType::Alchemy) + " ур. " + std::to_string(newLvl) + "!";
+                    lvlFt.position = { 340.f, 210.f };
+                    lvlFt.color = sf::Color(255, 225, 90);
+                    lvlFt.timer = 2.8f;
+                    floatingTexts.push_back(lvlFt);
+                }
+            }
         }
     }
 
@@ -1391,13 +1742,33 @@ void Game::update(float dt)
         alchemy.grindTimer += dt;
         if (alchemy.grindTimer >= AlchemySystem::GRIND_DURATION)
         {
-            alchemy.finishGrinding();
-            FloatingText ft;
-            ft.text = "+1 Порошок получен!";
-            ft.position = { 550.f, 250.f };
-            ft.color = sf::Color(255, 215, 100);
-            ft.timer = 1.3f;
-            floatingTexts.push_back(ft);
+            if (alchemy.finishGrinding())
+            {
+                skills.stats.powdersGround++;
+                FloatingText ft;
+                ft.text = "+1 Порошок получен!" + getQualityTag(alchemy.mortarOutput.quality);
+                ft.position = { 550.f, 250.f };
+                if (alchemy.mortarOutput.quality == ItemQuality::Gold)
+                    ft.color = sf::Color(255, 220, 75);
+                else if (alchemy.mortarOutput.quality == ItemQuality::Silver)
+                    ft.color = sf::Color(195, 228, 255);
+                else
+                    ft.color = sf::Color(255, 215, 100);
+                ft.timer = 1.5f;
+                floatingTexts.push_back(ft);
+
+                int newLvl = 0;
+                if (skills.addXp(SkillType::Alchemy, 6, newLvl))
+                {
+                    sound.playLevelUp();
+                    FloatingText lvlFt;
+                    lvlFt.text = "Навык: " + SkillSystem::getSkillName(SkillType::Alchemy) + " ур. " + std::to_string(newLvl) + "!";
+                    lvlFt.position = { 340.f, 210.f };
+                    lvlFt.color = sf::Color(255, 225, 90);
+                    lvlFt.timer = 2.8f;
+                    floatingTexts.push_back(lvlFt);
+                }
+            }
         }
     }
 
@@ -1415,10 +1786,34 @@ void Game::update(float dt)
         }
     }
 
-    // Сброс осмотра предмета, если ПКМ не зажата
+    // Показ или сброс карточки осмотра предмета при удержании ПКМ
     if (!sf::Mouse::isButtonPressed(sf::Mouse::Button::Right))
     {
         inspectedItemId.clear();
+        inspectedItemQuality = ItemQuality::Normal;
+        rmbInspectPending = false;
+    }
+    else if (rmbInspectPending && inspectedItemId.empty() && rmbHoldClock.getElapsedTime().asSeconds() >= 0.20f)
+    {
+        if (rmbPressFromChest && nearbyChest != nullptr && nearbyChest->isOpen &&
+            rmbPressSlot >= 0 && rmbPressSlot < nearbyChest->slotCount)
+        {
+            const Item& itm = nearbyChest->inventory.getSlot(rmbPressSlot);
+            if (!itm.isEmpty())
+            {
+                inspectedItemId = itm.id;
+                inspectedItemQuality = itm.quality;
+            }
+        }
+        else if (!rmbPressFromChest && rmbPressSlot >= 0 && rmbPressSlot < Inventory::SIZE)
+        {
+            const Item& itm = inv.getSlot(rmbPressSlot);
+            if (!itm.isEmpty())
+            {
+                inspectedItemId = itm.id;
+                inspectedItemQuality = itm.quality;
+            }
+        }
     }
 
     // 5. Перемещение игрока
@@ -1530,14 +1925,27 @@ void Game::update(float dt)
             float dy = ppos.y - it->position.y;
             if (dx * dx + dy * dy < 28.f * 28.f && it->age > 0.4f)
             {
-                inv.addItem(it->item.id, it->item.count, 99);
+                inv.addItem(it->item.id, it->item.count, 99, it->item.quality);
 
                 FloatingText ft;
                 const ItemData* d = itemDB.find(it->item.id);
-                ft.text = "+" + std::to_string(it->item.count) + " " + (d ? d->name : it->item.id);
+                ft.text = "+" + std::to_string(it->item.count) + " " + (d ? d->name : it->item.id) + getQualityTag(it->item.quality);
                 ft.position = it->position;
-                ft.color = sf::Color(255, 255, 150);
-                ft.timer = 1.2f;
+                if (it->item.quality == ItemQuality::Gold)
+                {
+                    ft.color = sf::Color(255, 218, 70);
+                    ft.timer = 1.6f;
+                }
+                else if (it->item.quality == ItemQuality::Silver)
+                {
+                    ft.color = sf::Color(195, 228, 255);
+                    ft.timer = 1.5f;
+                }
+                else
+                {
+                    ft.color = sf::Color(255, 255, 150);
+                    ft.timer = 1.2f;
+                }
                 floatingTexts.push_back(ft);
 
                 sound.playPop();
@@ -1666,9 +2074,29 @@ void Game::update(float dt)
             playerPrompt = "[E] Войти в дом";
         }
         else if (activeItem.id == "chest" || activeItem.id == "bed" || activeItem.id == "alchemist_table" ||
-                 activeItem.id == "cauldron" || activeItem.id == "carpet")
+                 activeItem.id == "cauldron" || activeItem.id == "carpet" || activeItem.id == "window")
         {
             playerPrompt = "[E] Установить перед собой | [ЛКМ] По сетке";
+        }
+        else if (!house.isInside && (activeItem.id == "watering_can" || activeItem.id == "empty_flask"))
+        {
+            sf::Vector2i wt = player.getTargetTileCoords();
+            if (wt.x >= 0 && wt.x < World::WIDTH && wt.y >= 0 && wt.y < World::HEIGHT &&
+                world.map[wt.y][wt.x].type == 2)
+            {
+                if (activeItem.id == "empty_flask")
+                {
+                    playerPrompt = "[E] Набрать воду во флакон";
+                }
+                else if (player.waterLevel < Player::MAX_WATER)
+                {
+                    playerPrompt = "[E] Набрать воду (" + std::to_string(player.waterLevel) + "/" + std::to_string(Player::MAX_WATER) + ")";
+                }
+                else
+                {
+                    playerPrompt = "Лейка полна (" + std::to_string(Player::MAX_WATER) + "/" + std::to_string(Player::MAX_WATER) + ")";
+                }
+            }
         }
     }
 
@@ -1706,11 +2134,11 @@ void Game::render()
         window.clear(sf::Color::Black);
         window.setView(camera.uiView);
         const std::vector<std::string> loadingTips = {
-            "Зажмите ПКМ на любом предмете в инвентаре для просмотра подробного описания и свойств.",
-            "Внутри дома можно свободно расставлять и переносить мебель с помощью сетки на 3 клетки.",
+            "Удерживайте ПКМ на предмете в рюкзаке, чтобы узнать его цену, качество и эффекты.",
+            "Внутри дома можно свободно расставлять мебель (сундуки, кровать, ковёр, котёл).",
             "Нажмите [R] возле котла, чтобы открыть алхимическую книгу рецептов зелий.",
-            "Зажимайте Shift + ЛКМ при открытом сундуке для быстрого перемещения предметов в сундук.",
-            "Ложитесь спать до 02:00 ночи, чтобы утром полностью восстановить энергию (100%)."
+            "Клик ПКМ или Ctrl+ЛКМ делит стопку пополам, а ПКМ с предметом кладёт по 1 штуке.",
+            "Пополняйте лейку у пруда клавишей [E] и ложитесь спать до 02:00 для 100% энергии!"
         };
         std::string tip = loadingTips[currentTipIndex % loadingTips.size()];
         ui.drawLoadingScreen(window, loadingProgress, loadingStageText, tip, menuAnimTime);
@@ -1774,9 +2202,10 @@ void Game::render()
             }
         }
 
-        // Игрок и предмет в руках
+        // Игрок и предмет в руках (при взгляде вверх предмет рисуется за персонажем)
+        if (player.dirY < 0) ui.drawHeldItem(window, player, inv.getSlot(activeSlot));
         player.draw(window);
-        ui.drawHeldItem(window, player, inv.getSlot(activeSlot));
+        if (player.dirY >= 0) ui.drawHeldItem(window, player, inv.getSlot(activeSlot));
 
         // Сундуки и мебель спереди игрока (ниже по Y)
         for (const auto& c : chests)
@@ -1943,15 +2372,17 @@ void Game::render()
         // Физика и глубина (Y-sorting) дома и игрока
         if (player.shape.getPosition().y + Player::SIZE < house.exteriorPos.y - 40.f)
         {
+            if (player.dirY < 0) ui.drawHeldItem(window, player, inv.getSlot(activeSlot));
             player.draw(window);
-            ui.drawHeldItem(window, player, inv.getSlot(activeSlot));
+            if (player.dirY >= 0) ui.drawHeldItem(window, player, inv.getSlot(activeSlot));
             house.drawExterior(window);
         }
         else
         {
             house.drawExterior(window);
+            if (player.dirY < 0) ui.drawHeldItem(window, player, inv.getSlot(activeSlot));
             player.draw(window);
-            ui.drawHeldItem(window, player, inv.getSlot(activeSlot));
+            if (player.dirY >= 0) ui.drawHeldItem(window, player, inv.getSlot(activeSlot));
         }
 
         // 2. Сундуки и мебель спереди игрока (ниже по Y)
@@ -2112,6 +2543,8 @@ void Game::render()
     // 6. Шкала выносливости (энергия)
     ui.drawEnergyBar(window, player.energy, player.maxEnergy);
 
+    ui.setWaterDisplay(player.waterLevel, Player::MAX_WATER);
+
     // 7. Хотбар и мини-карта (радар)
     bool chestOpen = (nearbyChest != nullptr && nearbyChest->isOpen);
     if (!isInventoryOpen && !chestOpen && !alchemy.isCauldronOpen && !alchemy.isTableOpen && !isOrdersBoardOpen && !mapUI.isFullMapOpen)
@@ -2121,7 +2554,7 @@ void Game::render()
     }
 
     // 8. Окно инвентаря
-    ui.drawInventory(window, inv, activeSlot, isInventoryOpen || chestOpen, isDragging, chestOpen, itemDB, static_cast<int>(currentTab), journalCategory, &alchemy, &quests.dailyQuests);
+    ui.drawInventory(window, inv, activeSlot, isInventoryOpen || chestOpen, isDragging, chestOpen, itemDB, static_cast<int>(currentTab), journalCategory, &alchemy, &quests.dailyQuests, &skills, selectedInvSlot, timeSystem.currentDay, journalPage);
 
     // 9. Интерактивный котел
     if (alchemy.isCauldronOpen)
@@ -2139,7 +2572,7 @@ void Game::render()
     if (chestOpen)
     {
         std::string cTitle = (nearbyChest->type == "shipping_bin") ? "Ящик сбыта товаров (продажа во время сна)" : "Сундук";
-        ui.drawChest(window, nearbyChest->inventory, nearbyChest->slotCount, true, itemDB, cTitle);
+        ui.drawChest(window, nearbyChest->inventory, nearbyChest->slotCount, true, itemDB, cTitle, selectedChestSlot);
     }
 
     // 12. Доска объявлений и лавка припасов
@@ -2154,8 +2587,8 @@ void Game::render()
         mapUI.drawFullMap(window, ui.font, world, player, house, chests, furniture, getMouseVirtualCoords());
     }
 
-    // 12. Перетаскиваемый предмет
-    if (isDragging)
+    // 12. Перетаскиваемый предмет (только при открытом сундуке или вкладке Рюкзак)
+    if (isDragging && (chestOpen || (isInventoryOpen && currentTab == InventoryTab::Backpack)))
     {
         sf::Vector2i mousePixel = getMouseVirtualPixel();
         ui.drawItemIcon(window,
@@ -2183,7 +2616,7 @@ void Game::render()
         const ItemData* d = itemDB.find(inspectedItemId);
         if (d)
         {
-            ui.drawDetailedItemCard(window, getMouseVirtualPixel(), *d);
+            ui.drawDetailedItemCard(window, getMouseVirtualPixel(), *d, inspectedItemQuality);
         }
     }
 

@@ -25,6 +25,7 @@
 #include "PlayerInteractionController.hpp"
 #include "CameraSystem.hpp"
 #include "MapUI.hpp"
+#include "SkillSystem.hpp"
 #include <vector>
 
 // InventoryTab is in Inventory.hpp
@@ -91,19 +92,32 @@ struct Game {
     QuestManager quests;
     PlacementSystem placement;
     MapUI mapUI;
+    SkillSystem skills;
 
     // Активный слот хотбара (0-8)
     int activeSlot = 0;
     bool isInventoryOpen = false;
     InventoryTab currentTab = InventoryTab::Backpack;
-    int journalCategory = 0; // 0 = Зелья, 1 = Растения, 2 = Ремесло
+    int journalCategory = 0; // 0 = Задания, 1 = Зелья, 2 = Растения, 3 = Ремесло
+    int journalPage = 0;     // Страница рецептов зелий в дневнике
 
-    // Состояние перетаскивания
+    // Состояние перетаскивания, разделения стопок, выделения слотов и двойного клика
     bool isDragging = false;
+    bool isStickyDrag = false;
     Item draggedItem;
     int draggedFromSlot = -1;
     bool draggedFromHotbar = false;
     bool draggedFromChest = false;
+    int selectedInvSlot = -1;
+    int selectedChestSlot = -1;
+    sf::Clock doubleClickClock;
+    int lastClickSlot = -1;
+    bool lastClickWasChest = false;
+
+    bool rmbInspectPending = false;
+    sf::Clock rmbHoldClock;
+    int rmbPressSlot = -1;
+    bool rmbPressFromChest = false;
 
     // Объекты и мебель на карте (улица и дом)
     std::vector<DroppedItem> droppedItems;
@@ -126,6 +140,7 @@ struct Game {
 
     // Подробный осмотр предмета при зажатии ПКМ
     std::string inspectedItemId;
+    ItemQuality inspectedItemQuality = ItemQuality::Normal;
 
     // Всплывающие уведомления о предмете в руке и подборе
     std::string activeItemNotification;
@@ -158,7 +173,7 @@ struct Game {
     void initDailyQuests(int day) { quests.initDailyQuests(day); }
     void initShopCatalog() { quests.initShopCatalog(); }
     void handleOrdersBoardEvents(const sf::Event& event) {
-        quests.handleEvents(event, getMouseVirtualCoords(), inv, player, sound, floatingTexts);
+        quests.handleEvents(event, getMouseVirtualCoords(), inv, player, sound, floatingTexts, &skills);
     }
 
     sf::Clock clock;
@@ -173,6 +188,7 @@ private:
     void render();
     int getSlotUnderMouse(sf::Vector2i mousePos);
     int getChestSlotUnderMouse(sf::Vector2i mousePos);
+    void cancelInventoryDrag();
     void triggerActiveSlotNotification();
     void sleepInBed(bool fullRest);
     bool isPlacementValid(const std::string& itemId, int tx, int ty, std::string* outReason = nullptr) const {

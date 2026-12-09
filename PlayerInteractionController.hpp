@@ -10,6 +10,7 @@
 #include "ItemDatabase.hpp"
 #include "FloatingText.hpp"
 #include "PlacementSystem.hpp"
+#include "SkillSystem.hpp"
 #include <SFML/Graphics.hpp>
 #include <vector>
 #include <string>
@@ -36,7 +37,8 @@ public:
                                 bool isTransitioningWake,
                                 float& fadeTarget,
                                 struct SleepReport& sleepReport,
-                                bool isRaining = false);
+                                bool isRaining = false,
+                                SkillSystem* skills = nullptr);
 
     static bool handleDropItem(Player& player,
                                Inventory& inv,
@@ -52,5 +54,6 @@ public:
                                        std::vector<Furniture>& furniture,
                                        PlacementSystem& placement,
                                        const ItemDatabase& itemDB,
-                                       std::vector<FloatingText>& floatingTexts);
+                                       std::vector<FloatingText>& floatingTexts,
+                                       SkillSystem* skills = nullptr);
 };

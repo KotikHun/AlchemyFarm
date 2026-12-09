@@ -28,5 +28,6 @@ public:
     static bool handleRightClick(float mx, float my,
                                  const AlchemySystem& alchemy,
                                  const Inventory& inv,
-                                 std::string& inspectedItemId);
+                                 std::string& inspectedItemId,
+                                 ItemQuality* inspectedQuality = nullptr);
 };

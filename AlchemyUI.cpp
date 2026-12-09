@@ -19,31 +19,39 @@ void AlchemyUI::drawInteractiveCauldron(sf::RenderWindow& window,
     bool isBrewing = alchemy.isBrewing;
     float brewTimer = alchemy.brewTimer;
 
-    float winX = 60.f;
-    float winY = 60.f;
+    float winX = 140.f;
+    float winY = 95.f;
     float winW = 680.f;
     float winH = 480.f;
 
-    // Рамка окна
+    // Фиолетово-магическая рамка окна котла с золотым ободком
     sf::RectangleShape winBg({ winW, winH });
     winBg.setPosition({ winX, winY });
-    winBg.setFillColor(sf::Color(20, 22, 28, 250));
-    winBg.setOutlineColor(sf::Color(180, 140, 70));
+    winBg.setFillColor(sf::Color(36, 20, 56, 250));
+    winBg.setOutlineColor(sf::Color(225, 180, 95));
     winBg.setOutlineThickness(2.5f);
     window.draw(winBg);
+
+    sf::RectangleShape innerFrame({ winW - 10.f, winH - 10.f });
+    innerFrame.setPosition({ winX + 5.f, winY + 5.f });
+    innerFrame.setFillColor(sf::Color::Transparent);
+    innerFrame.setOutlineColor(sf::Color(155, 95, 220, 145));
+    innerFrame.setOutlineThickness(1.2f);
+    window.draw(innerFrame);
 
     // Заголовок
     sf::Text title(font);
     title.setString(toUtf8("Котел алхимика"));
     title.setCharacterSize(20);
-    title.setFillColor(sf::Color(255, 225, 125));
+    title.setStyle(sf::Text::Bold);
+    title.setFillColor(sf::Color(240, 210, 255));
     title.setPosition({ winX + 25.f, winY + 15.f });
     window.draw(title);
 
     sf::Text sub(font);
     sub.setString(toUtf8("Кликайте на предметы слева, чтобы добавить в котел [E/ESC - закрыть]"));
     sub.setCharacterSize(13);
-    sub.setFillColor(sf::Color(170, 175, 190));
+    sub.setFillColor(sf::Color(195, 175, 225));
     sub.setPosition({ winX + 25.f, winY + 45.f });
     window.draw(sub);
 
@@ -52,24 +60,44 @@ void AlchemyUI::drawInteractiveCauldron(sf::RenderWindow& window,
     float my = static_cast<float>(mpos.y);
 
     // Кнопка рецептов
-    float recBtnX = winX + 510.f;
+    float recBtnX = winX + 476.f;
     float recBtnY = winY + 16.f;
     float recBtnW = 145.f;
     float recBtnH = 34.f;
     bool hovRec = isInsideRect(mx, my, recBtnX, recBtnY, recBtnW, recBtnH);
     sf::RectangleShape recBtn({ recBtnW, recBtnH });
     recBtn.setPosition({ recBtnX, recBtnY });
-    recBtn.setFillColor(hovRec ? sf::Color(75, 55, 105) : sf::Color(50, 36, 75));
-    recBtn.setOutlineColor(hovRec ? sf::Color(255, 215, 110) : sf::Color(180, 140, 70));
-    recBtn.setOutlineThickness(1.5f);
+    recBtn.setFillColor(hovRec ? sf::Color(102, 62, 145) : sf::Color(68, 40, 102));
+    recBtn.setOutlineColor(hovRec ? sf::Color(255, 225, 120) : sf::Color(210, 165, 90));
+    recBtn.setOutlineThickness(1.6f);
     window.draw(recBtn);
 
     sf::Text recTxt(font);
     recTxt.setString(toUtf8("Рецепты [R]"));
     recTxt.setCharacterSize(14);
-    recTxt.setFillColor(sf::Color(255, 235, 150));
-    recTxt.setPosition({ recBtnX + 28.f, recBtnY + 8.f });
+    recTxt.setStyle(sf::Text::Bold);
+    recTxt.setFillColor(sf::Color(255, 235, 165));
+    recTxt.setPosition({ recBtnX + 26.f, recBtnY + 8.f });
     window.draw(recTxt);
+
+    // Кнопка закрытия [X]
+    float closeX = winX + winW - 48.f;
+    float closeY = winY + 16.f;
+    bool hovClose = isInsideRect(mx, my, closeX, closeY, 32.f, 34.f);
+    sf::RectangleShape closeBtn({ 32.f, 34.f });
+    closeBtn.setPosition({ closeX, closeY });
+    closeBtn.setFillColor(hovClose ? sf::Color(145, 45, 58) : sf::Color(86, 36, 54));
+    closeBtn.setOutlineColor(hovClose ? sf::Color(255, 130, 130) : sf::Color(195, 110, 125));
+    closeBtn.setOutlineThickness(1.6f);
+    window.draw(closeBtn);
+
+    sf::Text closeTxt(font);
+    closeTxt.setString("X");
+    closeTxt.setCharacterSize(16);
+    closeTxt.setStyle(sf::Text::Bold);
+    closeTxt.setFillColor(sf::Color::White);
+    closeTxt.setPosition({ closeX + 10.f, closeY + 6.f });
+    window.draw(closeTxt);
 
     // === ЛЕВАЯ ЧАСТЬ: ИНВЕНТАРЬ (4x9 слотов) ===
     float invX = winX + 20.f;
@@ -91,14 +119,14 @@ void AlchemyUI::drawInteractiveCauldron(sf::RenderWindow& window,
             if (hov && !item.isEmpty())
             {
                 const ItemData* d = itemDB.find(item.id);
-                if (d) ui.hoveredItemName = d->name + " (Кликните, чтобы положить в котел)";
+                if (d) ui.hoveredItemName = d->name + getQualityTag(item.quality) + " (Клик — в котел)";
             }
 
             sf::RectangleShape s({ slotSize, slotSize });
             s.setPosition({ sx, sy });
-            s.setFillColor(hov ? sf::Color(60, 65, 80) : sf::Color(38, 38, 45));
-            s.setOutlineColor(hov ? sf::Color(140, 200, 255) : sf::Color(70, 70, 80));
-            s.setOutlineThickness(1.f);
+            s.setFillColor(hov ? sf::Color(88, 56, 124) : sf::Color(58, 36, 86));
+            s.setOutlineColor(hov ? sf::Color(225, 175, 255) : sf::Color(125, 86, 168));
+            s.setOutlineThickness(1.2f);
             window.draw(s);
 
             if (!item.isEmpty())
@@ -111,20 +139,37 @@ void AlchemyUI::drawInteractiveCauldron(sf::RenderWindow& window,
     // Разделитель
     sf::RectangleShape sep({ 2.f, 360.f });
     sep.setPosition({ winX + 430.f, winY + 80.f });
-    sep.setFillColor(sf::Color(80, 75, 70));
+    sep.setFillColor(sf::Color(155, 105, 210, 145));
     window.draw(sep);
 
     // === ПРАВАЯ ЧАСТЬ: КОТЕЛ И КРУГ СЛОТОВ ===
     float cauldronCenterX = winX + 555.f;
     float cauldronCenterY = winY + 235.f;
 
+    // Внешний рунический круг под колбами
+    sf::CircleShape runeRing(85.f);
+    runeRing.setOrigin({ 85.f, 85.f });
+    runeRing.setPosition({ cauldronCenterX, cauldronCenterY });
+    runeRing.setFillColor(sf::Color(70, 32, 110, 45));
+    runeRing.setOutlineColor(sf::Color(180, 125, 255, 110));
+    runeRing.setOutlineThickness(1.8f);
+    window.draw(runeRing);
+
+    sf::CircleShape innerRing(56.f);
+    innerRing.setOrigin({ 56.f, 56.f });
+    innerRing.setPosition({ cauldronCenterX, cauldronCenterY });
+    innerRing.setFillColor(sf::Color::Transparent);
+    innerRing.setOutlineColor(sf::Color(225, 175, 100, 90));
+    innerRing.setOutlineThickness(1.2f);
+    window.draw(innerRing);
+
     // Большой котел в центре
     sf::CircleShape cauldronBody(44.f);
     cauldronBody.setOrigin({ 44.f, 44.f });
     cauldronBody.setPosition({ cauldronCenterX, cauldronCenterY + 10.f });
-    cauldronBody.setFillColor(sf::Color(45, 45, 55));
-    cauldronBody.setOutlineColor(sf::Color(75, 80, 95));
-    cauldronBody.setOutlineThickness(4.f);
+    cauldronBody.setFillColor(sf::Color(55, 36, 78));
+    cauldronBody.setOutlineColor(sf::Color(175, 130, 225));
+    cauldronBody.setOutlineThickness(3.5f);
     window.draw(cauldronBody);
 
     // Бурлящая жидкость внутри котла
@@ -326,33 +371,34 @@ void AlchemyUI::drawInteractiveCauldron(sf::RenderWindow& window,
 // ============================================
 void AlchemyUI::drawCauldronRecipeBook(sf::RenderWindow& window, const sf::Font& font, UI& ui, float winX, float winY, const AlchemySystem& alchemy, const ItemDatabase& itemDB)
 {
-    float bookW = 460.f;
-    float bookH = 410.f;
-    float bx = winX + 110.f;
-    float by = winY + 35.f;
+    float bookW = 580.f;
+    float bookH = 446.f;
+    float bx = winX + 50.f;
+    float by = winY + 17.f;
 
-    // Фоновая подложка
+    // Фоновая подложка (фиолетово-золотая алхимическая книга)
     sf::RectangleShape bookBg({ bookW, bookH });
     bookBg.setPosition({ bx, by });
-    bookBg.setFillColor(sf::Color(22, 24, 32, 252));
-    bookBg.setOutlineColor(sf::Color(225, 185, 80));
+    bookBg.setFillColor(sf::Color(44, 24, 68, 252));
+    bookBg.setOutlineColor(sf::Color(225, 185, 85));
     bookBg.setOutlineThickness(3.f);
     window.draw(bookBg);
 
     // Декоративная внутренняя рамка
-    sf::RectangleShape inner({ bookW - 8.f, bookH - 8.f });
-    inner.setPosition({ bx + 4.f, by + 4.f });
+    sf::RectangleShape inner({ bookW - 10.f, bookH - 10.f });
+    inner.setPosition({ bx + 5.f, by + 5.f });
     inner.setFillColor(sf::Color::Transparent);
-    inner.setOutlineColor(sf::Color(70, 60, 45, 180));
-    inner.setOutlineThickness(1.f);
+    inner.setOutlineColor(sf::Color(165, 105, 225, 165));
+    inner.setOutlineThickness(1.2f);
     window.draw(inner);
 
     // Заголовок
     sf::Text title(font);
     title.setString(toUtf8("Рецепты алхимического котла"));
-    title.setCharacterSize(18);
-    title.setFillColor(sf::Color(255, 230, 130));
-    title.setPosition({ bx + 22.f, by + 14.f });
+    title.setCharacterSize(19);
+    title.setStyle(sf::Text::Bold);
+    title.setFillColor(sf::Color(255, 230, 135));
+    title.setPosition({ bx + 22.f, by + 13.f });
     window.draw(title);
 
     // Кнопка [X]
@@ -360,22 +406,23 @@ void AlchemyUI::drawCauldronRecipeBook(sf::RenderWindow& window, const sf::Font&
     float mx = static_cast<float>(mpos.x);
     float my = static_cast<float>(mpos.y);
 
-    float cx = bx + bookW - 36.f;
+    float cx = bx + bookW - 42.f;
     float cy = by + 12.f;
-    bool hovClose = isInside(mx, my, cx, cy, 26.f);
+    bool hovClose = isInside(mx, my, cx, cy, 30.f);
 
-    sf::RectangleShape closeBtn({ 26.f, 26.f });
+    sf::RectangleShape closeBtn({ 30.f, 30.f });
     closeBtn.setPosition({ cx, cy });
-    closeBtn.setFillColor(hovClose ? sf::Color(220, 50, 50) : sf::Color(170, 40, 40));
-    closeBtn.setOutlineColor(sf::Color(255, 100, 100));
+    closeBtn.setFillColor(hovClose ? sf::Color(150, 45, 58) : sf::Color(92, 36, 54));
+    closeBtn.setOutlineColor(hovClose ? sf::Color(255, 130, 130) : sf::Color(200, 110, 125));
     closeBtn.setOutlineThickness(1.5f);
     window.draw(closeBtn);
 
     sf::Text closeTxt(font);
     closeTxt.setString("X");
-    closeTxt.setCharacterSize(14);
+    closeTxt.setCharacterSize(15);
+    closeTxt.setStyle(sf::Text::Bold);
     closeTxt.setFillColor(sf::Color::White);
-    closeTxt.setPosition({ cx + 7.f, cy + 4.f });
+    closeTxt.setPosition({ cx + 9.f, cy + 5.f });
     window.draw(closeTxt);
 
     // Список только открытых (разгаданных) рецептов
@@ -392,16 +439,22 @@ void AlchemyUI::drawCauldronRecipeBook(sf::RenderWindow& window, const sf::Font&
     {
         sf::Text emptyTitle(font);
         emptyTitle.setString(toUtf8("Нет открытых рецептов"));
-        emptyTitle.setCharacterSize(16);
-        emptyTitle.setFillColor(sf::Color(220, 190, 120));
-        emptyTitle.setPosition({ bx + 120.f, by + 120.f });
+        emptyTitle.setCharacterSize(18);
+        emptyTitle.setStyle(sf::Text::Bold);
+        emptyTitle.setFillColor(sf::Color(245, 215, 135));
+        sf::FloatRect eb = emptyTitle.getLocalBounds();
+        emptyTitle.setPosition({ bx + (bookW - eb.size.x) / 2.f - eb.position.x, by + 125.f });
         window.draw(emptyTitle);
 
         sf::Text emptyDesc(font);
-        emptyDesc.setString(toUtf8("Рецепты пока не разгаданы.\n\nЭкспериментируйте у котла:\nналивайте в центр чистую воду,\nпробуйте класть травы, ягоды, семена\nили порошки в ячейки вокруг!\n\nУспешная варка навсегда запишет\nновый рецепт в эту книгу."));
-        emptyDesc.setCharacterSize(13);
-        emptyDesc.setFillColor(sf::Color(160, 160, 175));
-        emptyDesc.setPosition({ bx + 70.f, by + 160.f });
+        emptyDesc.setString(toUtf8(
+            "Рецепты пока не разгаданы.\n\n"
+            "Экспериментируйте у котла: наливайте в центр чистую воду,\n"
+            "кладите травы, ягоды, семена или порошки в ячейки вокруг!\n\n"
+            "Успешная варка навсегда запишет новый рецепт в эту книгу."));
+        emptyDesc.setCharacterSize(14);
+        emptyDesc.setFillColor(sf::Color(210, 195, 225));
+        emptyDesc.setPosition({ bx + 55.f, by + 175.f });
         window.draw(emptyDesc);
     }
     else
@@ -410,86 +463,101 @@ void AlchemyUI::drawCauldronRecipeBook(sf::RenderWindow& window, const sf::Font&
         int curPage = std::clamp(alchemy.recipePage, 0, totalPages - 1);
         size_t startIdx = static_cast<size_t>(curPage * 3);
 
-        float rowY = by + 46.f;
+        float rowY = by + 50.f;
         for (size_t i = startIdx; i < discoveredList.size() && i < startIdx + 3; i++)
         {
             const auto& r = *discoveredList[i];
-            sf::RectangleShape rowBox({ bookW - 30.f, 100.f });
-            rowBox.setPosition({ bx + 15.f, rowY });
-            rowBox.setFillColor(sf::Color(32, 36, 46, 230));
-            rowBox.setOutlineColor(sf::Color(90, 130, 105));
+            sf::RectangleShape rowBox({ bookW - 32.f, 108.f });
+            rowBox.setPosition({ bx + 16.f, rowY });
+            rowBox.setFillColor(sf::Color(62, 38, 88, 235));
+            rowBox.setOutlineColor(sf::Color(175, 125, 230));
             rowBox.setOutlineThickness(1.5f);
             window.draw(rowBox);
 
-            // Иконка получаемого зелья
-            ui.drawItemIcon(window, bx + 24.f, rowY + 16.f, Item{ r.resultId, 1 });
+            // Подложка под иконку + крупная иконка
+            sf::RectangleShape iconBox({ 58.f, 58.f });
+            iconBox.setPosition({ bx + 26.f, rowY + 25.f });
+            iconBox.setFillColor(sf::Color(44, 25, 65));
+            iconBox.setOutlineColor(sf::Color(215, 175, 95, 190));
+            iconBox.setOutlineThickness(1.3f);
+            window.draw(iconBox);
+
+            ui.drawItemIcon(window, bx + 29.f, rowY + 28.f, Item{ r.resultId, 1 });
 
             // Название зелья
             sf::Text rName(font);
             rName.setString(toUtf8(r.name));
-            rName.setCharacterSize(15);
-            rName.setFillColor(sf::Color(255, 230, 130));
-            rName.setPosition({ bx + 68.f, rowY + 8.f });
+            rName.setCharacterSize(16);
+            rName.setStyle(sf::Text::Bold);
+            rName.setFillColor(sf::Color(255, 230, 135));
+            rName.setPosition({ bx + 98.f, rowY + 8.f });
             window.draw(rName);
 
             // Формула варки
             sf::Text rForm(font);
-            rForm.setString(toUtf8("Основа: Флакон с водой\nИнгредиенты: " + r.formulaText));
-            rForm.setCharacterSize(11);
-            rForm.setFillColor(sf::Color(150, 220, 255));
-            rForm.setPosition({ bx + 68.f, rowY + 30.f });
+            rForm.setString(toUtf8("Основа: Флакон с водой  •  Ингредиенты: " + r.formulaText));
+            rForm.setCharacterSize(13);
+            rForm.setFillColor(sf::Color(165, 225, 255));
+            rForm.setPosition({ bx + 98.f, rowY + 33.f });
             window.draw(rForm);
 
-            // Эффект
+            // Эффект с переносом строк
             sf::Text rEff(font);
-            rEff.setString(toUtf8("Эффект: " + r.effectText));
-            rEff.setCharacterSize(11);
-            rEff.setFillColor(sf::Color(140, 255, 160));
-            rEff.setPosition({ bx + 68.f, rowY + 70.f });
+            rEff.setString(toUtf8(wrapString(font, "Эффект: " + r.effectText, 12, bookW - 126.f)));
+            rEff.setCharacterSize(12);
+            rEff.setFillColor(sf::Color(160, 245, 175));
+            rEff.setPosition({ bx + 98.f, rowY + 56.f });
             window.draw(rEff);
 
-            rowY += 105.f;
+            rowY += 113.f;
         }
 
         // Панель перелистывания страниц (внизу книги)
         if (totalPages > 1)
         {
+            bool hPrev = isInsideRect(mx, my, bx + 185.f, by + 402.f, 38.f, 28.f);
+            bool hNext = isInsideRect(mx, my, bx + 357.f, by + 402.f, 38.f, 28.f);
+
             // Кнопка [ < ]
-            sf::RectangleShape prevBtn({ 34.f, 26.f });
-            prevBtn.setPosition({ bx + 140.f, by + 368.f });
-            prevBtn.setFillColor((curPage > 0) ? sf::Color(55, 60, 75) : sf::Color(35, 38, 48));
-            prevBtn.setOutlineColor(sf::Color(140, 150, 170));
-            prevBtn.setOutlineThickness(1.f);
+            sf::RectangleShape prevBtn({ 38.f, 28.f });
+            prevBtn.setPosition({ bx + 185.f, by + 402.f });
+            prevBtn.setFillColor((curPage > 0 && hPrev) ? sf::Color(102, 62, 145) : sf::Color(68, 40, 102));
+            prevBtn.setOutlineColor(curPage > 0 ? sf::Color(225, 185, 95) : sf::Color(120, 88, 150));
+            prevBtn.setOutlineThickness(1.4f);
             window.draw(prevBtn);
 
             sf::Text prevTxt(font);
             prevTxt.setString("<");
-            prevTxt.setCharacterSize(14);
-            prevTxt.setFillColor(sf::Color::White);
-            prevTxt.setPosition({ bx + 152.f, by + 371.f });
+            prevTxt.setCharacterSize(15);
+            prevTxt.setStyle(sf::Text::Bold);
+            prevTxt.setFillColor(curPage > 0 ? sf::Color::White : sf::Color(150, 135, 165));
+            prevTxt.setPosition({ bx + 199.f, by + 405.f });
             window.draw(prevTxt);
 
             // Номер страницы
             sf::Text pageTxt(font);
             pageTxt.setString(toUtf8("Стр. " + std::to_string(curPage + 1) + " / " + std::to_string(totalPages)));
-            pageTxt.setCharacterSize(13);
-            pageTxt.setFillColor(sf::Color(220, 205, 150));
-            pageTxt.setPosition({ bx + 190.f, by + 373.f });
+            pageTxt.setCharacterSize(14);
+            pageTxt.setStyle(sf::Text::Bold);
+            pageTxt.setFillColor(sf::Color(255, 228, 145));
+            sf::FloatRect ptb = pageTxt.getLocalBounds();
+            pageTxt.setPosition({ bx + (bookW - ptb.size.x) / 2.f - ptb.position.x, by + 406.f });
             window.draw(pageTxt);
 
             // Кнопка [ > ]
-            sf::RectangleShape nextBtn({ 34.f, 26.f });
-            nextBtn.setPosition({ bx + 286.f, by + 368.f });
-            nextBtn.setFillColor((curPage < totalPages - 1) ? sf::Color(55, 60, 75) : sf::Color(35, 38, 48));
-            nextBtn.setOutlineColor(sf::Color(140, 150, 170));
-            nextBtn.setOutlineThickness(1.f);
+            sf::RectangleShape nextBtn({ 38.f, 28.f });
+            nextBtn.setPosition({ bx + 357.f, by + 402.f });
+            nextBtn.setFillColor((curPage < totalPages - 1 && hNext) ? sf::Color(102, 62, 145) : sf::Color(68, 40, 102));
+            nextBtn.setOutlineColor(curPage < totalPages - 1 ? sf::Color(225, 185, 95) : sf::Color(120, 88, 150));
+            nextBtn.setOutlineThickness(1.4f);
             window.draw(nextBtn);
 
             sf::Text nextTxt(font);
             nextTxt.setString(">");
-            nextTxt.setCharacterSize(14);
-            nextTxt.setFillColor(sf::Color::White);
-            nextTxt.setPosition({ bx + 298.f, by + 371.f });
+            nextTxt.setCharacterSize(15);
+            nextTxt.setStyle(sf::Text::Bold);
+            nextTxt.setFillColor(curPage < totalPages - 1 ? sf::Color::White : sf::Color(150, 135, 165));
+            nextTxt.setPosition({ bx + 371.f, by + 405.f });
             window.draw(nextTxt);
         }
     }
@@ -505,40 +573,53 @@ void AlchemyUI::drawMortarStation(sf::RenderWindow& window,
     const AlchemySystem& alchemy,
     const ItemDatabase& itemDB)
 {
-    float winX = 60.f;
-    float winY = 60.f;
+    float winX = 90.f;
+    float winY = 95.f;
     float winW = 780.f;
     float winH = 480.f;
 
-    // Фон станции
+    // Тёплый светло-коричневый стол алхимика с золотой рамкой
     sf::RectangleShape bg({ winW, winH });
     bg.setPosition({ winX, winY });
-    bg.setFillColor(sf::Color(22, 22, 28, 250));
-    bg.setOutlineColor(sf::Color(165, 125, 65));
+    bg.setFillColor(sf::Color(68, 48, 34, 250));
+    bg.setOutlineColor(sf::Color(225, 180, 90));
     bg.setOutlineThickness(3.f);
     window.draw(bg);
+
+    sf::RectangleShape inner({ winW - 10.f, winH - 10.f });
+    inner.setPosition({ winX + 5.f, winY + 5.f });
+    inner.setFillColor(sf::Color::Transparent);
+    inner.setOutlineColor(sf::Color(150, 112, 68, 160));
+    inner.setOutlineThickness(1.2f);
+    window.draw(inner);
 
     // Заголовок
     sf::Text title(font);
     title.setString(toUtf8("Стол алхимика: Каменная ступка"));
     title.setCharacterSize(20);
-    title.setFillColor(sf::Color(255, 220, 110));
+    title.setStyle(sf::Text::Bold);
+    title.setFillColor(sf::Color(255, 228, 130));
     title.setPosition({ winX + 25.f, winY + 20.f });
     window.draw(title);
 
     // Подзаголовок
     sf::Text subtitle(font);
-    subtitle.setString(toUtf8("Перетирайте ягоды и растения в порошки для зелий"));
+    subtitle.setString(toUtf8("Перетирайте ягоды и растения в порошки для зелий [E/ESC - закрыть]"));
     subtitle.setCharacterSize(13);
-    subtitle.setFillColor(sf::Color(180, 180, 195));
+    subtitle.setFillColor(sf::Color(220, 200, 175));
     subtitle.setPosition({ winX + 25.f, winY + 48.f });
     window.draw(subtitle);
 
     // Кнопка закрытия [X]
+    sf::Vector2i mpos = getMousePos(window);
+    float mx = static_cast<float>(mpos.x);
+    float my = static_cast<float>(mpos.y);
+
+    bool hovClose = isInsideRect(mx, my, winX + winW - 45.f, winY + 20.f, 32.f, 32.f);
     sf::RectangleShape closeBtn({ 32.f, 32.f });
     closeBtn.setPosition({ winX + winW - 45.f, winY + 20.f });
-    closeBtn.setFillColor(sf::Color(65, 30, 30));
-    closeBtn.setOutlineColor(sf::Color(180, 80, 80));
+    closeBtn.setFillColor(hovClose ? sf::Color(150, 42, 45) : sf::Color(96, 38, 38));
+    closeBtn.setOutlineColor(sf::Color(220, 110, 100));
     closeBtn.setOutlineThickness(1.5f);
     window.draw(closeBtn);
 
@@ -555,10 +636,6 @@ void AlchemyUI::drawMortarStation(sf::RenderWindow& window,
     float slotSize = 40.f;
     float slotPad = 4.f;
 
-    sf::Vector2i mpos = getMousePos(window);
-    float mx = static_cast<float>(mpos.x);
-    float my = static_cast<float>(mpos.y);
-
     for (int row = 0; row < 4; row++)
     {
         for (int col = 0; col < 9; col++)
@@ -573,14 +650,14 @@ void AlchemyUI::drawMortarStation(sf::RenderWindow& window,
             if (hov && !item.isEmpty())
             {
                 const ItemData* d = itemDB.find(item.id);
-                if (d) ui.hoveredItemName = d->name + " (Кликните для ступки)";
+                if (d) ui.hoveredItemName = d->name + getQualityTag(item.quality) + " (Клик — для ступки)";
             }
 
             sf::RectangleShape s({ slotSize, slotSize });
             s.setPosition({ sx, sy });
-            s.setFillColor(hov ? sf::Color(60, 65, 80) : sf::Color(38, 38, 45));
-            s.setOutlineColor(hov ? sf::Color(140, 200, 255) : sf::Color(70, 70, 80));
-            s.setOutlineThickness(1.f);
+            s.setFillColor(hov ? sf::Color(115, 84, 56) : sf::Color(88, 64, 45));
+            s.setOutlineColor(hov ? sf::Color(245, 205, 115) : sf::Color(150, 114, 74));
+            s.setOutlineThickness(1.2f);
             window.draw(s);
 
             if (!item.isEmpty())
@@ -593,7 +670,7 @@ void AlchemyUI::drawMortarStation(sf::RenderWindow& window,
     // Разделитель
     sf::RectangleShape sep({ 2.f, 340.f });
     sep.setPosition({ winX + 430.f, winY + 90.f });
-    sep.setFillColor(sf::Color(80, 75, 70));
+    sep.setFillColor(sf::Color(155, 118, 76, 175));
     window.draw(sep);
 
     // Правая часть: Ступка и слоты
@@ -604,15 +681,15 @@ void AlchemyUI::drawMortarStation(sf::RenderWindow& window,
     float inY = winY + 180.f;
     sf::RectangleShape inSlot({ 50.f, 50.f });
     inSlot.setPosition({ inX, inY });
-    inSlot.setFillColor(sf::Color(45, 42, 50));
-    inSlot.setOutlineColor(sf::Color(180, 150, 90));
+    inSlot.setFillColor(sf::Color(92, 66, 46));
+    inSlot.setOutlineColor(sf::Color(225, 180, 95));
     inSlot.setOutlineThickness(2.f);
     window.draw(inSlot);
 
     sf::Text inLabel(font);
     inLabel.setString(toUtf8("Сырье"));
     inLabel.setCharacterSize(12);
-    inLabel.setFillColor(sf::Color(200, 200, 200));
+    inLabel.setFillColor(sf::Color(245, 225, 185));
     inLabel.setPosition({ inX + 8.f, inY - 20.f });
     window.draw(inLabel);
 
@@ -625,7 +702,7 @@ void AlchemyUI::drawMortarStation(sf::RenderWindow& window,
     sf::Text arrow(font);
     arrow.setString("==>");
     arrow.setCharacterSize(20);
-    arrow.setFillColor(sf::Color(220, 190, 120));
+    arrow.setFillColor(sf::Color(255, 215, 115));
     arrow.setPosition({ rightCenterX - 25.f, inY + 12.f });
     window.draw(arrow);
 
@@ -634,8 +711,8 @@ void AlchemyUI::drawMortarStation(sf::RenderWindow& window,
     float outY = winY + 180.f;
     sf::RectangleShape outSlot({ 50.f, 50.f });
     outSlot.setPosition({ outX, outY });
-    outSlot.setFillColor(sf::Color(38, 48, 40));
-    outSlot.setOutlineColor(sf::Color(100, 200, 120));
+    outSlot.setFillColor(sf::Color(62, 82, 54));
+    outSlot.setOutlineColor(sf::Color(135, 220, 125));
     outSlot.setOutlineThickness(2.f);
     window.draw(outSlot);
 
@@ -661,9 +738,9 @@ void AlchemyUI::drawMortarStation(sf::RenderWindow& window,
 
         sf::RectangleShape barBg({ barW, barH });
         barBg.setPosition({ barX, barY });
-        barBg.setFillColor(sf::Color(30, 30, 35));
-        barBg.setOutlineColor(sf::Color(100, 100, 110));
-        barBg.setOutlineThickness(1.f);
+        barBg.setFillColor(sf::Color(38, 27, 20));
+        barBg.setOutlineColor(sf::Color(150, 112, 70));
+        barBg.setOutlineThickness(1.2f);
         window.draw(barBg);
 
         float progress = alchemy.grindTimer / AlchemySystem::GRIND_DURATION;
@@ -684,15 +761,15 @@ void AlchemyUI::drawMortarStation(sf::RenderWindow& window,
 
     sf::RectangleShape grindBtn({ btnW, btnH });
     grindBtn.setPosition({ btnX, btnY });
-    grindBtn.setFillColor(canDo ? (hovBtn ? sf::Color(160, 100, 45) : sf::Color(130, 80, 35)) : sf::Color(55, 55, 60));
-    grindBtn.setOutlineColor(canDo ? sf::Color(255, 200, 100) : sf::Color(80, 80, 85));
+    grindBtn.setFillColor(canDo ? (hovBtn ? sf::Color(160, 100, 45) : sf::Color(130, 80, 35)) : sf::Color(78, 56, 40));
+    grindBtn.setOutlineColor(canDo ? sf::Color(255, 200, 100) : sf::Color(135, 102, 68));
     grindBtn.setOutlineThickness(2.f);
     window.draw(grindBtn);
 
     sf::Text grindTxt(font);
     grindTxt.setString(toUtf8(alchemy.isGrinding ? "Измельчение..." : "Перетереть в порошок"));
     grindTxt.setCharacterSize(14);
-    grindTxt.setFillColor(canDo ? sf::Color::White : sf::Color(140, 140, 140));
+    grindTxt.setFillColor(canDo ? sf::Color::White : sf::Color(185, 165, 145));
     sf::FloatRect gb = grindTxt.getLocalBounds();
     grindTxt.setPosition({ btnX + (btnW - gb.size.x) / 2.f, btnY + 12.f });
     window.draw(grindTxt);

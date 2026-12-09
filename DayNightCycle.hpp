@@ -13,6 +13,7 @@
 #include "SleepReportUI.hpp"
 #include "QuestManager.hpp"
 #include "SaveManager.hpp"
+#include "SkillSystem.hpp"
 #include <vector>
 
 class DayNightCycle
@@ -34,7 +35,8 @@ public:
                              bool& isInventoryOpen,
                              AlchemySystem& alchemy,
                              Chest* nearbyChest,
-                             bool& isSleepNextHovered);
+                             bool& isSleepNextHovered,
+                             SkillSystem* skills = nullptr);
 
     static void wakeUpFromSleep(SleepReport& sleepReport,
                                 TimeSystem& timeSystem,
@@ -48,5 +50,6 @@ public:
                                 AlchemySystem& alchemy,
                                 std::vector<FloatingText>& floatingTexts,
                                 int currentSaveSlot,
-                                std::vector<SaveSlotInfo>& cachedSaveSlots);
+                                std::vector<SaveSlotInfo>& cachedSaveSlots,
+                                SkillSystem* skills = nullptr);
 };

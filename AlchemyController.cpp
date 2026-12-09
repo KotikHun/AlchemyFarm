@@ -11,19 +11,21 @@ bool AlchemyController::handleCauldronClick(float mx, float my,
 {
     if (!alchemy.isCauldronOpen) return false;
 
-    float winX = 60.f;
-    float winY = 60.f;
+    float winX = 140.f;
+    float winY = 95.f;
 
     // Если открыта книга рецептов: пагинация, клик по [X] или вне закрывает её
     if (alchemy.showRecipes)
     {
-        float bx = winX + 110.f;
-        float by = winY + 35.f;
-        float cx = bx + 460.f - 36.f;
+        float bookW = 580.f;
+        float bookH = 446.f;
+        float bx = winX + 50.f;
+        float by = winY + 17.f;
+        float cx = bx + bookW - 42.f;
         float cy = by + 12.f;
 
         // Кнопка [ < ] предыдущая страница
-        if (isInsideRect(mx, my, bx + 140.f, by + 368.f, 34.f, 26.f))
+        if (isInsideRect(mx, my, bx + 185.f, by + 402.f, 38.f, 28.f))
         {
             if (alchemy.recipePage > 0)
             {
@@ -34,7 +36,7 @@ bool AlchemyController::handleCauldronClick(float mx, float my,
         }
 
         // Кнопка [ > ] следующая страница
-        if (isInsideRect(mx, my, bx + 286.f, by + 368.f, 34.f, 26.f))
+        if (isInsideRect(mx, my, bx + 357.f, by + 402.f, 38.f, 28.f))
         {
             int discoveredCount = 0;
             for (const auto& r : alchemy.getRecipes()) { if (r.discovered) discoveredCount++; }
@@ -47,7 +49,7 @@ bool AlchemyController::handleCauldronClick(float mx, float my,
             return true;
         }
 
-        if (isInside(mx, my, cx, cy, 26.f) || !isInsideRect(mx, my, bx, by, 460.f, 410.f))
+        if (isInside(mx, my, cx, cy, 30.f) || !isInsideRect(mx, my, bx, by, bookW, bookH))
         {
             alchemy.showRecipes = false;
             return true;
@@ -56,7 +58,7 @@ bool AlchemyController::handleCauldronClick(float mx, float my,
     }
 
     // Кнопка [X] закрытия котла
-    if (isInside(mx, my, winX + 735.f, winY + 20.f, 32.f))
+    if (isInsideRect(mx, my, winX + 680.f - 48.f, winY + 16.f, 32.f, 34.f))
     {
         alchemy.isCauldronOpen = false;
         alchemy.showRecipes = false;
@@ -64,7 +66,7 @@ bool AlchemyController::handleCauldronClick(float mx, float my,
     }
 
     // Кнопка "Рецепты [R]"
-    float recBtnX = winX + 510.f;
+    float recBtnX = winX + 476.f;
     float recBtnY = winY + 16.f;
     if (isInsideRect(mx, my, recBtnX, recBtnY, 145.f, 34.f))
     {
@@ -105,7 +107,7 @@ bool AlchemyController::handleCauldronClick(float mx, float my,
     {
         if (!alchemy.cauldronBase.isEmpty())
         {
-            inv.addItem(alchemy.cauldronBase.id, alchemy.cauldronBase.count, 99);
+            inv.addItem(alchemy.cauldronBase.id, alchemy.cauldronBase.count, 99, alchemy.cauldronBase.quality);
             alchemy.cauldronBase = Item{};
             sound.playPop();
         }
@@ -124,7 +126,7 @@ bool AlchemyController::handleCauldronClick(float mx, float my,
         {
             if (!alchemy.cauldronIngredients[i].isEmpty())
             {
-                inv.addItem(alchemy.cauldronIngredients[i].id, alchemy.cauldronIngredients[i].count, 99);
+                inv.addItem(alchemy.cauldronIngredients[i].id, alchemy.cauldronIngredients[i].count, 99, alchemy.cauldronIngredients[i].quality);
                 alchemy.cauldronIngredients[i] = Item{};
                 sound.playPop();
             }
@@ -154,8 +156,8 @@ bool AlchemyController::handleCauldronClick(float mx, float my,
                     {
                         if (alchemy.cauldronBase.isEmpty())
                         {
-                            alchemy.cauldronBase = Item{ item.id, 1 };
-                            inv.removeItem(item.id, 1);
+                            alchemy.cauldronBase = Item{ item.id, 1, item.quality };
+                            inv.removeFromSlot(slotIdx, 1);
                             sound.playPop();
                         }
                     }
@@ -166,10 +168,11 @@ bool AlchemyController::handleCauldronClick(float mx, float my,
                         {
                             if (!alchemy.cauldronIngredients[i].isEmpty() &&
                                 alchemy.cauldronIngredients[i].id == item.id &&
+                                alchemy.cauldronIngredients[i].quality == item.quality &&
                                 alchemy.cauldronIngredients[i].count < 99)
                             {
                                 alchemy.cauldronIngredients[i].count++;
-                                inv.removeItem(item.id, 1);
+                                inv.removeFromSlot(slotIdx, 1);
                                 sound.playPop();
                                 added = true;
                                 break;
@@ -181,8 +184,8 @@ bool AlchemyController::handleCauldronClick(float mx, float my,
                             {
                                 if (alchemy.cauldronIngredients[i].isEmpty())
                                 {
-                                    alchemy.cauldronIngredients[i] = Item{ item.id, 1 };
-                                    inv.removeItem(item.id, 1);
+                                    alchemy.cauldronIngredients[i] = Item{ item.id, 1, item.quality };
+                                    inv.removeFromSlot(slotIdx, 1);
                                     sound.playPop();
                                     added = true;
                                     break;
@@ -208,11 +211,11 @@ bool AlchemyController::handleTableClick(float mx, float my,
 {
     if (!alchemy.isTableOpen) return false;
 
-    float winX = 60.f;
-    float winY = 60.f;
+    float winX = 90.f;
+    float winY = 95.f;
 
     // Кнопка [X]
-    if (isInside(mx, my, winX + 735.f, winY + 20.f, 32.f))
+    if (isInside(mx, my, winX + 780.f - 45.f, winY + 20.f, 32.f))
     {
         alchemy.isTableOpen = false;
         return true;
@@ -229,7 +232,7 @@ bool AlchemyController::handleTableClick(float mx, float my,
     {
         if (!alchemy.mortarInput.isEmpty())
         {
-            inv.addItem(alchemy.mortarInput.id, alchemy.mortarInput.count, 99);
+            inv.addItem(alchemy.mortarInput.id, alchemy.mortarInput.count, 99, alchemy.mortarInput.quality);
             alchemy.mortarInput = Item{};
         }
         return true;
@@ -240,7 +243,7 @@ bool AlchemyController::handleTableClick(float mx, float my,
     {
         if (!alchemy.mortarOutput.isEmpty())
         {
-            inv.addItem(alchemy.mortarOutput.id, alchemy.mortarOutput.count, 99);
+            inv.addItem(alchemy.mortarOutput.id, alchemy.mortarOutput.count, 99, alchemy.mortarOutput.quality);
             alchemy.mortarOutput = Item{};
         }
         return true;
@@ -280,10 +283,12 @@ bool AlchemyController::handleTableClick(float mx, float my,
 
         if (!alchemy.mortarOutput.isEmpty())
         {
-            if (alchemy.mortarOutput.id != resId)
+            if (alchemy.mortarOutput.id != resId || alchemy.mortarOutput.quality != alchemy.mortarInput.quality)
             {
                 FloatingText ft;
-                ft.text = "Заберите другой порошок из ячейки!";
+                ft.text = (alchemy.mortarOutput.id != resId)
+                    ? "Заберите другой порошок из ячейки!"
+                    : "Заберите порошок другого качества!";
                 ft.position = { btnX - 25.f, btnY - 30.f };
                 ft.color = sf::Color(255, 120, 120);
                 ft.timer = 1.8f;
@@ -329,13 +334,15 @@ bool AlchemyController::handleTableClick(float mx, float my,
                     {
                         if (alchemy.mortarInput.isEmpty())
                         {
-                            alchemy.mortarInput = Item{ item.id, 1 };
-                            inv.removeItem(item.id, 1);
+                            alchemy.mortarInput = Item{ item.id, 1, item.quality };
+                            inv.removeFromSlot(slotIdx, 1);
                         }
-                        else if (alchemy.mortarInput.id == item.id && alchemy.mortarInput.count < 99)
+                        else if (alchemy.mortarInput.id == item.id &&
+                                 alchemy.mortarInput.quality == item.quality &&
+                                 alchemy.mortarInput.count < 99)
                         {
                             alchemy.mortarInput.count++;
-                            inv.removeItem(item.id, 1);
+                            inv.removeFromSlot(slotIdx, 1);
                         }
                     }
                 }
@@ -350,16 +357,23 @@ bool AlchemyController::handleTableClick(float mx, float my,
 bool AlchemyController::handleRightClick(float mx, float my,
                                         const AlchemySystem& alchemy,
                                         const Inventory& inv,
-                                        std::string& inspectedItemId)
+                                        std::string& inspectedItemId,
+                                        ItemQuality* inspectedQuality)
 {
-    float winX = 60.f;
-    float winY = 60.f;
+    auto setInspected = [&](const Item& item) {
+        inspectedItemId = item.id;
+        if (inspectedQuality) *inspectedQuality = item.quality;
+    };
+    float cauldronWinX = 140.f;
+    float cauldronWinY = 95.f;
+    float tableWinX = 90.f;
+    float tableWinY = 95.f;
 
     // 1. Проверяем клик ПКМ по предмету в котле
     if (alchemy.isCauldronOpen)
     {
-        float invX = winX + 20.f;
-        float invY = winY + 80.f;
+        float invX = cauldronWinX + 20.f;
+        float invY = cauldronWinY + 80.f;
         float slotSize = 40.f;
         float slotPad = 4.f;
 
@@ -373,16 +387,16 @@ bool AlchemyController::handleRightClick(float mx, float my,
                 {
                     int slotIdx = (row == 3) ? col : (9 + row * 9 + col);
                     const Item& sItem = inv.getSlot(slotIdx);
-                    if (!sItem.isEmpty()) { inspectedItemId = sItem.id; return true; }
+                    if (!sItem.isEmpty()) { setInspected(sItem); return true; }
                 }
             }
         }
 
-        float cauldronCenterX = winX + 555.f;
-        float cauldronCenterY = winY + 235.f;
+        float cauldronCenterX = cauldronWinX + 555.f;
+        float cauldronCenterY = cauldronWinY + 235.f;
         if (isInside(mx, my, cauldronCenterX - 20.f, cauldronCenterY - 10.f, 40.f) && !alchemy.cauldronBase.isEmpty())
         {
-            inspectedItemId = alchemy.cauldronBase.id;
+            setInspected(alchemy.cauldronBase);
             return true;
         }
 
@@ -394,7 +408,7 @@ bool AlchemyController::handleRightClick(float mx, float my,
             float sy = cauldronCenterY + std::sin(angle) * radius - 20.f;
             if (isInside(mx, my, sx, sy, 40.f) && !alchemy.cauldronIngredients[i].isEmpty())
             {
-                inspectedItemId = alchemy.cauldronIngredients[i].id;
+                setInspected(alchemy.cauldronIngredients[i]);
                 return true;
             }
         }
@@ -404,24 +418,24 @@ bool AlchemyController::handleRightClick(float mx, float my,
     // 2. Проверяем клик ПКМ по предмету на столе алхимика
     if (alchemy.isTableOpen)
     {
-        float inX = winX + 600.f - 110.f;
-        float inY = winY + 180.f;
-        float outX = winX + 600.f + 60.f;
-        float outY = winY + 180.f;
+        float inX = tableWinX + 600.f - 110.f;
+        float inY = tableWinY + 180.f;
+        float outX = tableWinX + 600.f + 60.f;
+        float outY = tableWinY + 180.f;
 
         if (isInside(mx, my, inX, inY, 50.f) && !alchemy.mortarInput.isEmpty())
         {
-            inspectedItemId = alchemy.mortarInput.id;
+            setInspected(alchemy.mortarInput);
             return true;
         }
         if (isInside(mx, my, outX, outY, 50.f) && !alchemy.mortarOutput.isEmpty())
         {
-            inspectedItemId = alchemy.mortarOutput.id;
+            setInspected(alchemy.mortarOutput);
             return true;
         }
 
-        float invX = winX + 25.f;
-        float invY = winY + 90.f;
+        float invX = tableWinX + 25.f;
+        float invY = tableWinY + 90.f;
         float slotSize = 40.f;
         float slotPad = 4.f;
         for (int row = 0; row < 4; row++)
@@ -434,7 +448,7 @@ bool AlchemyController::handleRightClick(float mx, float my,
                 {
                     int slotIdx = (row == 3) ? col : (9 + row * 9 + col);
                     const Item& sItem = inv.getSlot(slotIdx);
-                    if (!sItem.isEmpty()) { inspectedItemId = sItem.id; return true; }
+                    if (!sItem.isEmpty()) { setInspected(sItem); return true; }
                 }
             }
         }

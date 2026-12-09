@@ -3,6 +3,7 @@
 #include <SFML/Graphics.hpp>
 #include <string>
 #include <vector>
+#include "Item.hpp"
 
 // Forward declarations
 struct UI;
@@ -14,6 +15,7 @@ struct UI;
 struct SoldItemRecord {
     std::string id;
     std::string name;
+    ItemQuality quality = ItemQuality::Normal;
     int count = 0;
     int priceEach = 0;
     int totalPrice = 0;

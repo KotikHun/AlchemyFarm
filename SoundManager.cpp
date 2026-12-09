@@ -216,6 +216,11 @@ void SoundManager::playCricket()
     playBuffer(cricketBuffer, 0.95f + ((rand() % 10) - 5) * 0.015f, 0.25f);
 }
 
+void SoundManager::playLevelUp()
+{
+    playBuffer(levelUpBuffer, 1.0f, 0.9f);
+}
+
 void SoundManager::generateSounds()
 {
     const std::vector<sf::SoundChannel> monoMap = { sf::SoundChannel::Mono };
@@ -575,5 +580,31 @@ void SoundManager::generateSounds()
             samples[i] = static_cast<std::int16_t>(std::clamp(s * 13500.0, -32767.0, 32767.0));
         }
         (void)rainLoopBuffer.loadFromSamples(samples.data(), samples.size(), 1, SAMPLE_RATE, monoMap);
+    }
+
+    // 18. Праздничный звон нового уровня навыка (Level Up) - 0.55 сек
+    {
+        unsigned int total = static_cast<unsigned int>(SAMPLE_RATE * 0.55);
+        std::vector<std::int16_t> samples(total);
+        // Возвышающийся мажорный арпеджио C5 -> E5 -> G5 -> C6
+        const double notes[4] = { 523.25, 659.25, 783.99, 1046.50 };
+        for (unsigned int i = 0; i < total; i++)
+        {
+            double t = static_cast<double>(i) / SAMPLE_RATE;
+            double s = 0.0;
+            for (int n = 0; n < 4; n++)
+            {
+                double start = n * 0.09;
+                if (t >= start)
+                {
+                    double dtNote = t - start;
+                    double env = std::exp(-dtNote * 7.5);
+                    s += (std::sin(2.0 * PI * notes[n] * dtNote) * 0.35 +
+                          std::sin(2.0 * PI * (notes[n] * 2.0) * dtNote) * 0.10) * env;
+                }
+            }
+            samples[i] = static_cast<std::int16_t>(std::clamp(s * 20000.0, -32767.0, 32767.0));
+        }
+        (void)levelUpBuffer.loadFromSamples(samples.data(), samples.size(), 1, SAMPLE_RATE, monoMap);
     }
 }

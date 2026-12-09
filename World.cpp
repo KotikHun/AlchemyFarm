@@ -1,5 +1,6 @@
 #include "World.hpp"
 #include "SoundManager.hpp"
+#include "SkillSystem.hpp"
 #include <iostream>
 #include <cstdlib>
 #include <cmath>
@@ -676,8 +677,79 @@ std::vector<sf::FloatRect> World::getObstacles() const
 // ============================================
 // ВЗАИМОДЕЙСТВИЕ
 // ============================================
-void World::interact(Player& player, const std::string& itemId, Inventory& inv, std::vector<DroppedItem>& droppedItems, bool isRaining, SoundManager* sound)
+void World::interact(Player& player, const std::string& itemId, Inventory& inv, std::vector<DroppedItem>& droppedItems, bool isRaining, SoundManager* sound, SkillSystem* skills, std::vector<FloatingText>* floatingTexts)
 {
+    auto grantXp = [&](SkillType type, int amount) {
+        if (!skills) return;
+        int newLevel = 0;
+        if (skills->addXp(type, amount, newLevel))
+        {
+            if (sound) sound->playLevelUp();
+            if (floatingTexts)
+            {
+                FloatingText ft;
+                ft.text = "Новый уровень: " + SkillSystem::getSkillName(type) + " " + std::to_string(newLevel) + "!";
+                sf::Vector2f ppos = player.shape.getPosition();
+                ft.position = { ppos.x - 45.f, ppos.y - 36.f };
+                ft.color = sf::Color(255, 225, 85);
+                ft.timer = 2.6f;
+                floatingTexts->push_back(ft);
+            }
+        }
+    };
+
+    auto rollBonus = [&](float chance) -> bool {
+        if (chance <= 0.f) return false;
+        return (static_cast<float>(std::rand() % 1000) / 1000.f) < chance;
+    };
+
+    auto harvestCropTile = [&](Tile& tile, int tx, int ty) {
+        if (tile.plantStage == 4)
+        {
+            float dropX = tx * TILE_SIZE + 4.f;
+            float dropY = ty * TILE_SIZE + 4.f;
+            ItemQuality q = skills ? skills->rollCropQuality() : ItemQuality::Normal;
+
+            if (tile.cropType == 1)
+            {
+                droppedItems.push_back(DroppedItem{ Item{ "chamomile", 2, q }, { dropX, dropY }, 0.f });
+                if (rand() % 100 < 40)
+                {
+                    droppedItems.push_back(DroppedItem{ Item{ "chamomile_seeds", 1 }, { dropX + 8.f, dropY - 8.f }, 0.f });
+                }
+                if (skills)
+                {
+                    skills->stats.cropsHarvested += 2;
+                    skills->stats.chamomileHarvested += 2;
+                    if (q == ItemQuality::Silver) skills->stats.silverItemsFound += 2;
+                    else if (q == ItemQuality::Gold) skills->stats.goldItemsFound += 2;
+                }
+                grantXp(SkillType::Herbalism, 7);
+            }
+            else
+            {
+                droppedItems.push_back(DroppedItem{ Item{ "berry", 2, q }, { dropX, dropY }, 0.f });
+                if (rand() % 100 < 30)
+                {
+                    droppedItems.push_back(DroppedItem{ Item{ "seeds", 1 }, { dropX + 8.f, dropY - 8.f }, 0.f });
+                }
+                if (skills)
+                {
+                    skills->stats.cropsHarvested += 2;
+                    skills->stats.berriesHarvested += 2;
+                    if (q == ItemQuality::Silver) skills->stats.silverItemsFound += 2;
+                    else if (q == ItemQuality::Gold) skills->stats.goldItemsFound += 2;
+                }
+                grantXp(SkillType::Herbalism, 5);
+            }
+        }
+        tile.plantStage = 0;
+        tile.cropType = 0;
+        tile.watered = false;
+        tile.daysGrown = 0;
+        if (sound) sound->playRustle();
+    };
+
     sf::Vector2i tc = player.getTileCoords();
     int tileX = tc.x;
     int tileY = tc.y;
@@ -709,23 +781,30 @@ void World::interact(Player& player, const std::string& itemId, Inventory& inv, 
 
                 if (it->hp <= 0)
                 {
+                    float bonusChance = skills ? skills->getForagingBonusDropChance() : 0.f;
                     if (it->stage == 2)
                     {
-                        // Взрослый дуб: 4 древесины + желуди (1-2 шт)
-                        droppedItems.push_back(DroppedItem{ Item{ "wood", 4 }, dropPos, 0.f });
+                        // Взрослый дуб: 4 древесины (+1 бонус от навыка) + желуди (1-2 шт)
+                        int woodCount = 4 + (rollBonus(bonusChance) ? 1 : 0);
+                        droppedItems.push_back(DroppedItem{ Item{ "wood", woodCount }, dropPos, 0.f });
                         int acornCount = (std::rand() % 100 < 50) ? 2 : 1;
                         droppedItems.push_back(DroppedItem{ Item{ "acorn", acornCount }, { dropPos.x + 8.f, dropPos.y - 6.f }, 0.f });
+                        if (skills) skills->stats.treesChopped++;
+                        grantXp(SkillType::Foraging, 10);
                     }
                     else if (it->stage == 1)
                     {
                         // Молодое дерево: 2 древесины + 1 желудь
-                        droppedItems.push_back(DroppedItem{ Item{ "wood", 2 }, dropPos, 0.f });
+                        int woodCount = 2 + (rollBonus(bonusChance) ? 1 : 0);
+                        droppedItems.push_back(DroppedItem{ Item{ "wood", woodCount }, dropPos, 0.f });
                         droppedItems.push_back(DroppedItem{ Item{ "acorn", 1 }, dropPos, 0.f });
+                        grantXp(SkillType::Foraging, 5);
                     }
                     else
                     {
                         // Саженец: 1 желудь
                         droppedItems.push_back(DroppedItem{ Item{ "acorn", 1 }, dropPos, 0.f });
+                        grantXp(SkillType::Foraging, 2);
                     }
                     trees.erase(it);
                 }
@@ -747,9 +826,12 @@ void World::interact(Player& player, const std::string& itemId, Inventory& inv, 
                 obj->hp--;
                 if (obj->hp <= 0)
                 {
-                    int dropCount = (obj->variant == 3) ? 2 : 1;
+                    float bonusChance = skills ? skills->getForagingBonusDropChance() : 0.f;
+                    int dropCount = ((obj->variant == 3) ? 2 : 1) + (rollBonus(bonusChance) ? 1 : 0);
                     removeObjectAt(targetX, targetY);
                     droppedItems.push_back(DroppedItem{ Item{ "stone", dropCount }, dropPos, 0.f });
+                    if (skills) skills->stats.rocksBroken++;
+                    grantXp(SkillType::Foraging, 4);
                 }
             }
             return;
@@ -761,8 +843,11 @@ void World::interact(Player& player, const std::string& itemId, Inventory& inv, 
                 obj->hp--;
                 if (obj->hp <= 0)
                 {
+                    float bonusChance = skills ? skills->getForagingBonusDropChance() : 0.f;
+                    int woodCount = 2 + (rollBonus(bonusChance) ? 1 : 0);
                     removeObjectAt(targetX, targetY);
-                    droppedItems.push_back(DroppedItem{ Item{ "wood", 2 }, dropPos, 0.f });
+                    droppedItems.push_back(DroppedItem{ Item{ "wood", woodCount }, dropPos, 0.f });
+                    grantXp(SkillType::Foraging, 5);
                 }
             }
             return;
@@ -777,6 +862,8 @@ void World::interact(Player& player, const std::string& itemId, Inventory& inv, 
                     removeObjectAt(targetX, targetY);
                     droppedItems.push_back(DroppedItem{ Item{ "fiber", 1 }, dropPos, 0.f });
                     if (sound) sound->playRustle();
+                    if (skills) skills->stats.weedsCleared++;
+                    grantXp(SkillType::Foraging, 2);
                 }
             }
             return;
@@ -800,36 +887,11 @@ void World::interact(Player& player, const std::string& itemId, Inventory& inv, 
             {
                 t.watered = true; // новая грядка во время дождя сразу становится политой
             }
+            grantXp(SkillType::Herbalism, 1);
         }
         else if (t.type == 1 && t.plantStage > 0)
         {
-            if (t.plantStage == 4)
-            {
-                // Сбор урожая
-                float dropX = targetX * TILE_SIZE + 4.f;
-                float dropY = targetY * TILE_SIZE + 4.f;
-                if (t.cropType == 1)
-                {
-                    droppedItems.push_back(DroppedItem{ Item{ "chamomile", 2 }, { dropX, dropY }, 0.f });
-                    if (rand() % 100 < 40)
-                    {
-                        droppedItems.push_back(DroppedItem{ Item{ "chamomile_seeds", 1 }, { dropX + 8.f, dropY - 8.f }, 0.f });
-                    }
-                }
-                else
-                {
-                    droppedItems.push_back(DroppedItem{ Item{ "berry", 2 }, { dropX, dropY }, 0.f });
-                    if (rand() % 100 < 30)
-                    {
-                        droppedItems.push_back(DroppedItem{ Item{ "seeds", 1 }, { dropX + 8.f, dropY - 8.f }, 0.f });
-                    }
-                }
-            }
-            t.plantStage = 0;
-            t.cropType = 0;
-            t.watered = false;
-            t.daysGrown = 0;
-            if (sound) sound->playRustle();
+            harvestCropTile(t, targetX, targetY);
         }
     }
     else if (itemId == "seeds")
@@ -840,8 +902,11 @@ void World::interact(Player& player, const std::string& itemId, Inventory& inv, 
             t.cropType = 0;
             t.daysGrown = 0;
             inv.removeItem("seeds", 1);
-            player.useEnergy(1.f);
+            if (!skills || !rollBonus(skills->getHerbalismEnergySaveChance()))
+                player.useEnergy(1.f);
             if (sound) sound->playRustle();
+            if (skills) skills->stats.cropsPlanted++;
+            grantXp(SkillType::Herbalism, 2);
         }
     }
     else if (itemId == "chamomile_seeds")
@@ -852,8 +917,11 @@ void World::interact(Player& player, const std::string& itemId, Inventory& inv, 
             t.cropType = 1;
             t.daysGrown = 0;
             inv.removeItem("chamomile_seeds", 1);
-            player.useEnergy(1.f);
+            if (!skills || !rollBonus(skills->getHerbalismEnergySaveChance()))
+                player.useEnergy(1.f);
             if (sound) sound->playRustle();
+            if (skills) skills->stats.cropsPlanted++;
+            grantXp(SkillType::Herbalism, 2);
         }
     }
     else if (itemId == "acorn")
@@ -874,16 +942,30 @@ void World::interact(Player& player, const std::string& itemId, Inventory& inv, 
                 Tree sapling = Tree::createAtTile(targetX, targetY, 1, 0); // stage 0, hp 1
                 trees.push_back(sapling);
                 inv.removeItem("acorn", 1);
-                player.useEnergy(1.f);
+                if (!skills || !rollBonus(skills->getForagingEnergySaveChance()))
+                    player.useEnergy(1.f);
                 if (sound) sound->playRustle();
+                grantXp(SkillType::Foraging, 2);
             }
         }
     }
     else if (itemId == "watering_can")
     {
-        if (t.type == 1 && !t.watered)
+        if (t.type == 1 && !t.watered && player.waterLevel > 0)
         {
-            t.watered = true; // Полив
+            t.watered = true; // Полив (тратит 1 ед. воды из лейки)
+            player.waterLevel--;
+            grantXp(SkillType::Herbalism, 1);
+            if (player.waterLevel == 0 && floatingTexts)
+            {
+                FloatingText ft;
+                ft.text = "Вода в лейке закончилась!";
+                sf::Vector2f ppos = player.shape.getPosition();
+                ft.position = { ppos.x - 50.f, ppos.y - 22.f };
+                ft.color = sf::Color(145, 215, 255);
+                ft.timer = 1.8f;
+                floatingTexts->push_back(ft);
+            }
         }
     }
     else if (itemId.empty())
@@ -891,29 +973,7 @@ void World::interact(Player& player, const std::string& itemId, Inventory& inv, 
         // Рука: сбор спелого урожая
         if (t.type == 1 && t.plantStage == 4)
         {
-            float dropX = targetX * TILE_SIZE + 4.f;
-            float dropY = targetY * TILE_SIZE + 4.f;
-            if (t.cropType == 1)
-            {
-                droppedItems.push_back(DroppedItem{ Item{ "chamomile", 2 }, { dropX, dropY }, 0.f });
-                if (rand() % 100 < 40)
-                {
-                    droppedItems.push_back(DroppedItem{ Item{ "chamomile_seeds", 1 }, { dropX + 8.f, dropY - 8.f }, 0.f });
-                }
-            }
-            else
-            {
-                droppedItems.push_back(DroppedItem{ Item{ "berry", 2 }, { dropX, dropY }, 0.f });
-                if (rand() % 100 < 30)
-                {
-                    droppedItems.push_back(DroppedItem{ Item{ "seeds", 1 }, { dropX + 8.f, dropY - 8.f }, 0.f });
-                }
-            }
-            t.plantStage = 0;
-            t.cropType = 0;
-            t.watered = false;
-            t.daysGrown = 0;
-            if (sound) sound->playRustle();
+            harvestCropTile(t, targetX, targetY);
         }
     }
 }

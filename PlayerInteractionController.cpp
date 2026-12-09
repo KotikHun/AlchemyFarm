@@ -21,7 +21,8 @@ bool PlayerInteractionController::handleUseAction(Player& player,
                                                  bool isTransitioningWake,
                                                  float& fadeTarget,
                                                  SleepReport& sleepReport,
-                                                 bool isRaining)
+                                                 bool isRaining,
+                                                 SkillSystem* skills)
 {
     sf::Vector2f ppos = player.shape.getPosition();
     const Item& activeItem = inv.getSlot(activeSlot);
@@ -116,16 +117,81 @@ bool PlayerInteractionController::handleUseAction(Player& player,
         }
     }
 
-    // 7. Анимация действий инструментами
-    if (activeItem.id == "hoe") { player.playAction(PlayerAction::Hoe); player.useEnergy(2.f); sound.playHoe(); }
-    else if (activeItem.id == "watering_can") { player.playAction(PlayerAction::Water); player.useEnergy(1.f); sound.playWater(); }
-    else if (activeItem.id == "axe") { player.playAction(PlayerAction::Axe); player.useEnergy(2.f); sound.playAxe(); }
-    else if (activeItem.id == "pickaxe") { player.playAction(PlayerAction::Pickaxe); player.useEnergy(2.f); sound.playPickaxe(); }
+    // 6.5. Лейка: пополнение у пруда или проверка на пустую лейку
+    if (activeItem.id == "watering_can" && !house.isInside)
+    {
+        sf::Vector2i tt = player.getTargetTileCoords();
+        if (tt.x >= 0 && tt.x < World::WIDTH && tt.y >= 0 && tt.y < World::HEIGHT)
+        {
+            const Tile& targetTile = world.map[tt.y][tt.x];
+            if (targetTile.type == 2) // Пруд с водой
+            {
+                player.playAction(PlayerAction::Water);
+                sound.playWater();
+                FloatingText ft;
+                if (player.waterLevel < Player::MAX_WATER)
+                {
+                    player.waterLevel = Player::MAX_WATER;
+                    ft.text = "Лейка наполнена (" + std::to_string(player.waterLevel) + "/" + std::to_string(Player::MAX_WATER) + ")!";
+                    ft.color = sf::Color(125, 220, 255);
+                }
+                else
+                {
+                    ft.text = "Лейка уже полная (" + std::to_string(Player::MAX_WATER) + "/" + std::to_string(Player::MAX_WATER) + ")";
+                    ft.color = sf::Color(180, 225, 245);
+                }
+                ft.position = { ppos.x - 45.f, ppos.y - 26.f };
+                ft.timer = 1.6f;
+                floatingTexts.push_back(ft);
+                return true;
+            }
+            if (targetTile.type == 1 && !targetTile.watered && player.waterLevel <= 0)
+            {
+                sound.playPop();
+                FloatingText ft;
+                ft.text = "Лейка пуста! Наберите воду у пруда.";
+                ft.position = { ppos.x - 65.f, ppos.y - 26.f };
+                ft.color = sf::Color(135, 210, 255);
+                ft.timer = 1.8f;
+                floatingTexts.push_back(ft);
+                return true;
+            }
+        }
+    }
+
+    // 7. Анимация действий инструментами (с учетом шанса экономии энергии от навыков)
+    auto rollSaveEnergy = [&](float chance) -> bool {
+        if (chance <= 0.f) return false;
+        return (static_cast<float>(std::rand() % 1000) / 1000.f) < chance;
+    };
+    float herbSave = skills ? skills->getHerbalismEnergySaveChance() : 0.f;
+    float forSave  = skills ? skills->getForagingEnergySaveChance() : 0.f;
+
+    if (activeItem.id == "hoe") {
+        player.playAction(PlayerAction::Hoe);
+        if (!rollSaveEnergy(herbSave)) player.useEnergy(2.f);
+        sound.playHoe();
+    }
+    else if (activeItem.id == "watering_can") {
+        player.playAction(PlayerAction::Water);
+        if (!rollSaveEnergy(herbSave)) player.useEnergy(1.f);
+        sound.playWater();
+    }
+    else if (activeItem.id == "axe") {
+        player.playAction(PlayerAction::Axe);
+        if (!rollSaveEnergy(forSave)) player.useEnergy(2.f);
+        sound.playAxe();
+    }
+    else if (activeItem.id == "pickaxe") {
+        player.playAction(PlayerAction::Pickaxe);
+        if (!rollSaveEnergy(forSave)) player.useEnergy(2.f);
+        sound.playPickaxe();
+    }
 
     // Взаимодействие с миром (грядки, сорняки, деревья)
     if (!house.isInside)
     {
-        world.interact(player, activeItem.id, inv, droppedItems, isRaining, &sound);
+        world.interact(player, activeItem.id, inv, droppedItems, isRaining, &sound, skills, &floatingTexts);
     }
     return true;
 }
@@ -139,13 +205,13 @@ bool PlayerInteractionController::handleDropItem(Player& player,
     if (!itm.isEmpty())
     {
         DroppedItem drop;
-        drop.item = Item{ itm.id, 1 };
+        drop.item = Item{ itm.id, 1, itm.quality };
         drop.position = {
             player.shape.getPosition().x + player.dirX * 24.f,
             player.shape.getPosition().y + player.dirY * 24.f
         };
         droppedItems.push_back(drop);
-        inv.removeItem(itm.id, 1);
+        inv.removeFromSlot(activeSlot, 1);
         return true;
     }
     return false;
@@ -160,202 +226,94 @@ bool PlayerInteractionController::handleConsumeOrUseItem(Player& player,
                                                          std::vector<Furniture>& furniture,
                                                          PlacementSystem& placement,
                                                          const ItemDatabase& itemDB,
-                                                         std::vector<FloatingText>& floatingTexts)
+                                                         std::vector<FloatingText>& floatingTexts,
+                                                         SkillSystem* skills)
 {
     const Item& itm = inv.getSlot(activeSlot);
     if (itm.isEmpty()) return false;
 
     sf::Vector2f ppos = player.shape.getPosition();
+    const float qMult = getPotionQualityMultiplier(itm.quality);
+    const std::string qTag = getQualityTag(itm.quality);
 
-    // === 9 НОВЫХ ЗЕЛИЙ ===
-    // 1. Ромашковая линейка (защита от бессонницы + регенерация)
-    if (itm.id == "chamomile_decoction")
+    struct PotionSpec {
+        const char* id;
+        float energy;
+        bool protectSleep;
+        float regenTime;
+        float regenRate;
+        float speedTime;
+        const char* name;
+        sf::Color color;
+        float ftTime;
+    };
+
+    static const PotionSpec potions[] = {
+        { "chamomile_decoction",  20.f, true,   0.f, 0.f,  0.f, "Ромашковый отвар",    sf::Color(160, 255, 170), 2.0f },
+        { "chamomile_tea",        45.f, true,  30.f, 1.0f, 0.f, "Ромашковый чай",      sf::Color(160, 255, 170), 2.0f },
+        { "chamomile_tincture",   75.f, true,  30.f, 3.0f, 0.f, "Настойка ромашки",    sf::Color(140, 255, 180), 2.2f },
+        { "berry_juice",          35.f, false,  0.f, 0.f,  0.f, "Ягодный морс",        sf::Color(255, 150, 190), 1.6f },
+        { "berry_decoction",      70.f, false,  0.f, 0.f,  0.f, "Спелый взвар",        sf::Color(255, 130, 180), 1.8f },
+        { "berry_elixir",        110.f, false,  0.f, 0.f,  0.f, "Ягодный эликсир",     sf::Color(255, 100, 170), 2.0f },
+        { "forest_infusion",      40.f, true,   0.f, 0.f,  0.f, "Лесной сбор",         sf::Color(200, 160, 255), 1.8f },
+        { "tonic_infusion",       80.f, true,  30.f, 2.0f, 0.f, "Тонизирующий настой", sf::Color(210, 150, 255), 2.0f },
+        { "grand_nectar",        120.f, true,  30.f, 3.0f, 60.f,"Великий нектар",      sf::Color(225, 170, 255), 2.5f },
+        { "energy_potion",        50.f, false,  0.f, 0.f,  0.f, "Энергетик",           sf::Color(120, 255, 140), 1.5f },
+        { "speed_potion",          0.f, false,  0.f, 0.f, 30.f, "Зелье скорости",      sf::Color(255, 230,  90), 1.5f }
+    };
+
+    for (const auto& p : potions)
     {
-        inv.removeItem("chamomile_decoction", 1);
-        inv.addItem("empty_flask", 1, 99);
-        player.restoreEnergy(20.f);
-        player.chamomileProtection = true;
-
-        FloatingText ft;
-        ft.text = "+20 Энергии! Защита от бессонной ночи активна!";
-        ft.position = ppos;
-        ft.color = sf::Color(160, 255, 170);
-        ft.timer = 2.0f;
-        floatingTexts.push_back(ft);
-        return true;
-    }
-    else if (itm.id == "chamomile_tea")
-    {
-        inv.removeItem("chamomile_tea", 1);
-        inv.addItem("empty_flask", 1, 99);
-        player.restoreEnergy(45.f);
-        player.chamomileProtection = true;
-        player.regenTimer = 30.f;
-        player.regenRate = 1.0f;
-
-        FloatingText ft;
-        ft.text = "+45 Энергии! Регенерация (+1/сек) и защита сна!";
-        ft.position = ppos;
-        ft.color = sf::Color(160, 255, 170);
-        ft.timer = 2.0f;
-        floatingTexts.push_back(ft);
-        return true;
-    }
-    else if (itm.id == "chamomile_tincture")
-    {
-        inv.removeItem("chamomile_tincture", 1);
-        inv.addItem("empty_flask", 1, 99);
-        player.restoreEnergy(75.f);
-        player.chamomileProtection = true;
-        player.regenTimer = 30.f;
-        player.regenRate = 3.0f;
-
-        FloatingText ft;
-        ft.text = "+75 Энергии! Мощная регенерация (+3/сек) и защита сна!";
-        ft.position = ppos;
-        ft.color = sf::Color(140, 255, 180);
-        ft.timer = 2.2f;
-        floatingTexts.push_back(ft);
-        return true;
-    }
-    // 2. Ягодная линейка (мгновенные всплески бодрости)
-    else if (itm.id == "berry_juice")
-    {
-        inv.removeItem("berry_juice", 1);
-        inv.addItem("empty_flask", 1, 99);
-        player.restoreEnergy(35.f);
-
-        FloatingText ft;
-        ft.text = "Ягодный морс: +35 Энергии!";
-        ft.position = ppos;
-        ft.color = sf::Color(255, 150, 190);
-        ft.timer = 1.6f;
-        floatingTexts.push_back(ft);
-        return true;
-    }
-    else if (itm.id == "berry_decoction")
-    {
-        inv.removeItem("berry_decoction", 1);
-        inv.addItem("empty_flask", 1, 99);
-        player.restoreEnergy(70.f);
-
-        FloatingText ft;
-        ft.text = "Спелый взвар: +70 Энергии!";
-        ft.position = ppos;
-        ft.color = sf::Color(255, 130, 180);
-        ft.timer = 1.8f;
-        floatingTexts.push_back(ft);
-        return true;
-    }
-    else if (itm.id == "berry_elixir")
-    {
-        inv.removeItem("berry_elixir", 1);
-        inv.addItem("empty_flask", 1, 99);
-        player.restoreEnergy(110.f);
-
-        FloatingText ft;
-        ft.text = "Ягодный эликсир: +110 Энергии!";
-        ft.position = ppos;
-        ft.color = sf::Color(255, 100, 170);
-        ft.timer = 2.0f;
-        floatingTexts.push_back(ft);
-        return true;
-    }
-    // 3. Комбинированная линейка (Ягоды + Ромашка)
-    else if (itm.id == "forest_infusion")
-    {
-        inv.removeItem("forest_infusion", 1);
-        inv.addItem("empty_flask", 1, 99);
-        player.restoreEnergy(40.f);
-        player.chamomileProtection = true;
-
-        FloatingText ft;
-        ft.text = "Лесной сбор: +40 Энергии и защита сна!";
-        ft.position = ppos;
-        ft.color = sf::Color(200, 160, 255);
-        ft.timer = 1.8f;
-        floatingTexts.push_back(ft);
-        return true;
-    }
-    else if (itm.id == "tonic_infusion")
-    {
-        inv.removeItem("tonic_infusion", 1);
-        inv.addItem("empty_flask", 1, 99);
-        player.restoreEnergy(80.f);
-        player.chamomileProtection = true;
-        player.regenTimer = 30.f;
-        player.regenRate = 2.0f;
-
-        FloatingText ft;
-        ft.text = "Тонизирующий настой: +80 Энергии, Регенерация, Защита сна!";
-        ft.position = ppos;
-        ft.color = sf::Color(210, 150, 255);
-        ft.timer = 2.0f;
-        floatingTexts.push_back(ft);
-        return true;
-    }
-    else if (itm.id == "grand_nectar")
-    {
-        inv.removeItem("grand_nectar", 1);
-        inv.addItem("empty_flask", 1, 99);
-        player.restoreEnergy(120.f);
-        player.chamomileProtection = true;
-        player.regenTimer = 30.f;
-        player.regenRate = 3.0f;
-        player.speedBuffTimer = 60.f;
-
-        FloatingText ft;
-        ft.text = "Великий нектар: +120 Энергии, Скорость +40%, Реген, Защита сна!";
-        ft.position = ppos;
-        ft.color = sf::Color(225, 170, 255);
-        ft.timer = 2.5f;
-        floatingTexts.push_back(ft);
-        return true;
-    }
-    // === СТАРЫЕ ЗЕЛЬЯ (для совместимости) ===
-    else if (itm.id == "energy_potion")
-    {
-        inv.removeItem("energy_potion", 1);
-        inv.addItem("empty_flask", 1, 99);
-        player.restoreEnergy(50.f);
-
-        FloatingText ft;
-        ft.text = "+50 Энергии!";
-        ft.position = ppos;
-        ft.color = sf::Color(120, 255, 140);
-        ft.timer = 1.5f;
-        floatingTexts.push_back(ft);
-        return true;
-    }
-    else if (itm.id == "speed_potion")
-    {
-        inv.removeItem("speed_potion", 1);
-        inv.addItem("empty_flask", 1, 99);
-        player.speedBuffTimer = 30.f;
-
-        FloatingText ft;
-        ft.text = "+40% Скорости (30 сек)!";
-        ft.position = ppos;
-        ft.color = sf::Color(255, 230, 90);
-        ft.timer = 1.5f;
-        floatingTexts.push_back(ft);
-        return true;
-    }
-    else if (itm.id == "growth_potion")
-    {
-        inv.removeItem("growth_potion", 1);
-        inv.addItem("empty_flask", 1, 99);
-
-        // Ускоряем грядки вокруг игрока
-        sf::Vector2i tc = player.getTileCoords();
-        int pcx = tc.x;
-        int pcy = tc.y;
-        for (int dy = -2; dy <= 2; dy++)
+        if (itm.id == p.id)
         {
-            for (int dx = -2; dx <= 2; dx++)
+            inv.removeFromSlot(activeSlot, 1);
+            inv.addItem("empty_flask", 1, 99);
+            if (skills) skills->stats.potionsUsed++;
+
+            int healed = static_cast<int>(std::round(p.energy * qMult));
+            if (healed > 0) player.restoreEnergy(static_cast<float>(healed));
+            if (p.protectSleep) player.chamomileProtection = true;
+            if (p.regenTime > 0.f)
             {
-                int tx = pcx + dx;
-                int ty = pcy + dy;
+                player.regenTimer = p.regenTime * qMult;
+                player.regenRate = p.regenRate;
+            }
+            if (p.speedTime > 0.f)
+            {
+                player.speedBuffTimer = p.speedTime * qMult;
+            }
+
+            std::string msg = std::string(p.name) + qTag + ":";
+            if (healed > 0) msg += " +" + std::to_string(healed) + " Энергии";
+            if (p.speedTime > 0.f) msg += " +40% Скорости (" + std::to_string(static_cast<int>(std::round(p.speedTime * qMult))) + "с)";
+            if (p.regenTime > 0.f) msg += ", Регенерация";
+            if (p.protectSleep) msg += ", Защита сна";
+
+            FloatingText ft;
+            ft.text = msg;
+            ft.position = ppos;
+            ft.color = p.color;
+            ft.timer = p.ftTime;
+            floatingTexts.push_back(ft);
+            return true;
+        }
+    }
+
+    if (itm.id == "growth_potion")
+    {
+        inv.removeFromSlot(activeSlot, 1);
+        inv.addItem("empty_flask", 1, 99);
+        if (skills) skills->stats.potionsUsed++;
+
+        // Качественное зелье роста охватывает больший радиус грядок (2 -> 3 при золотом)
+        int radius = (itm.quality == ItemQuality::Gold) ? 3 : 2;
+        sf::Vector2i tc = player.getTileCoords();
+        for (int dy = -radius; dy <= radius; dy++)
+        {
+            for (int dx = -radius; dx <= radius; dx++)
+            {
+                int tx = tc.x + dx;
+                int ty = tc.y + dy;
                 if (tx >= 0 && tx < World::WIDTH && ty >= 0 && ty < World::HEIGHT)
                 {
                     if (world.map[ty][tx].plantStage > 0 && world.map[ty][tx].plantStage < 4)
@@ -367,7 +325,7 @@ bool PlayerInteractionController::handleConsumeOrUseItem(Player& player,
         }
 
         FloatingText ft;
-        ft.text = "Эликсир роста: Посевы созрели!";
+        ft.text = "Эликсир роста" + qTag + ": Посевы созрели!";
         ft.position = ppos;
         ft.color = sf::Color(230, 160, 255);
         ft.timer = 1.8f;
@@ -376,12 +334,13 @@ bool PlayerInteractionController::handleConsumeOrUseItem(Player& player,
     }
     else if (itm.id == "berry")
     {
-        inv.removeItem("berry", 1);
-        player.energy = std::min(player.maxEnergy, player.energy + 15.f);
+        inv.removeFromSlot(activeSlot, 1);
+        int heal = static_cast<int>(std::round(15.f * qMult));
+        player.energy = std::min(player.maxEnergy, player.energy + static_cast<float>(heal));
         player.isExhausted = false;
 
         FloatingText ft;
-        ft.text = "+15 Энергии";
+        ft.text = "+" + std::to_string(heal) + " Энергии" + qTag;
         ft.position = ppos;
         ft.color = sf::Color(255, 180, 200);
         ft.timer = 1.2f;

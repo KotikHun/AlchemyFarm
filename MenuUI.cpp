@@ -7,75 +7,88 @@
 sf::FloatRect MenuUI::getMainMenuButtonRect(int index)
 {
     float btnW = 260.f;
-    float btnH = 50.f;
+    float btnH = 46.f;
     float btnX = 350.f;
-    float startY = 270.f;
-    float spacing = 65.f;
+    float startY = 254.f;
+    float spacing = 58.f;
     return sf::FloatRect({ btnX, startY + index * spacing }, { btnW, btnH });
 }
 
 sf::FloatRect MenuUI::getPauseMenuButtonRect(int index)
 {
     float btnW = 250.f;
-    float btnH = 46.f;
+    float btnH = 42.f;
     float btnX = 355.f;
-    float startY = 238.f;
-    float spacing = 58.f;
+    float startY = 212.f;
+    float spacing = 52.f;
     return sf::FloatRect({ btnX, startY + index * spacing }, { btnW, btnH });
 }
 
 sf::FloatRect MenuUI::getAboutBackButtonRect()
 {
-    float winX = 200.f;
+    float winX = 150.f;
     float winY = 120.f;
-    float winW = 560.f;
-    float winH = 530.f;
-    float backW = 180.f;
+    float winW = 660.f;
+    float winH = 540.f;
+    float backW = 190.f;
     float backH = 42.f;
     float backX = winX + (winW - backW) / 2.f;
-    float backY = winY + winH - 56.f;
+    float backY = winY + winH - 58.f;
+    return sf::FloatRect({ backX, backY }, { backW, backH });
+}
+
+sf::FloatRect MenuUI::getControlsBackButtonRect()
+{
+    float winX = 70.f;
+    float winY = 65.f;
+    float winW = 820.f;
+    float winH = 665.f;
+    float backW = 200.f;
+    float backH = 42.f;
+    float backX = winX + (winW - backW) / 2.f;
+    float backY = winY + winH - 58.f;
     return sf::FloatRect({ backX, backY }, { backW, backH });
 }
 
 sf::FloatRect MenuUI::getSettingsBackButtonRect()
 {
-    float winX = 220.f;
-    float winY = 120.f;
-    float winW = 520.f;
-    float winH = 560.f;
-    float backW = 180.f;
+    float winX = 180.f;
+    float winY = 175.f;
+    float winW = 600.f;
+    float winH = 390.f;
+    float backW = 190.f;
     float backH = 42.f;
     float backX = winX + (winW - backW) / 2.f;
-    float backY = winY + winH - 62.f;
+    float backY = winY + winH - 58.f;
     return sf::FloatRect({ backX, backY }, { backW, backH });
 }
 
 sf::FloatRect MenuUI::getSettingsSoundMinusRect()
 {
-    float winX = 220.f;
-    float winY = 120.f;
-    return sf::FloatRect({ winX + 280.f, winY + 66.f }, { 32.f, 28.f });
+    float winX = 180.f;
+    float winY = 175.f;
+    return sf::FloatRect({ winX + 275.f, winY + 75.f }, { 32.f, 28.f });
 }
 
 sf::FloatRect MenuUI::getSettingsSoundPlusRect()
 {
-    float winX = 220.f;
-    float winY = 120.f;
-    return sf::FloatRect({ winX + 385.f, winY + 66.f }, { 32.f, 28.f });
+    float winX = 180.f;
+    float winY = 175.f;
+    return sf::FloatRect({ winX + 528.f, winY + 75.f }, { 32.f, 28.f });
 }
 
 sf::FloatRect MenuUI::getSettingsMusicMinusRect()
 {
-    float winX = 220.f;
-    float winY = 120.f;
-    return sf::FloatRect({ winX + 280.f, winY + 111.f }, { 32.f, 28.f });
+    float winX = 180.f;
+    float winY = 175.f;
+    return sf::FloatRect({ winX + 275.f, winY + 128.f }, { 32.f, 28.f });
 }
 
 sf::FloatRect MenuUI::getSettingsMusicPlusRect()
 {
-    float winX = 220.f;
-    float winY = 120.f;
-    return sf::FloatRect({ winX + 385.f, winY + 111.f }, { 32.f, 28.f });
+    float winX = 180.f;
+    float winY = 175.f;
+    return sf::FloatRect({ winX + 528.f, winY + 128.f }, { 32.f, 28.f });
 }
 
 sf::FloatRect MenuUI::getSavesBackButtonRect()
@@ -187,14 +200,52 @@ void MenuUI::drawMainMenu(sf::RenderWindow& window,
         window.draw(part);
     }
 
-    // 3. Заголовок игры (Title Logo)
-    float titleY = 75.f;
+    // 3. Заголовок игры (Title Logo) + светящиеся алхимические колбы по бокам
+    float titleY = 68.f;
+    float glowVal = 0.5f + 0.5f * std::sin(animTime * 2.f);
+
+    // Мягкие алхимические ореолы слева и справа
+    sf::CircleShape leftAura(28.f + 3.f * glowVal);
+    leftAura.setOrigin({ leftAura.getRadius(), leftAura.getRadius() });
+    leftAura.setPosition({ 245.f, titleY + 34.f });
+    leftAura.setFillColor(sf::Color(90, 225, 145, 45));
+    window.draw(leftAura);
+
+    sf::CircleShape rightAura(28.f + 3.f * (1.f - glowVal));
+    rightAura.setOrigin({ rightAura.getRadius(), rightAura.getRadius() });
+    rightAura.setPosition({ winW - 245.f, titleY + 34.f });
+    rightAura.setFillColor(sf::Color(180, 105, 245, 45));
+    window.draw(rightAura);
+
+    auto drawMiniPotion = [&](float px, float py, sf::Color liqCol) {
+        sf::CircleShape bulb(12.f);
+        bulb.setOrigin({ 12.f, 12.f });
+        bulb.setPosition({ px, py + 4.f });
+        bulb.setFillColor(liqCol);
+        bulb.setOutlineColor(sf::Color(225, 185, 95));
+        bulb.setOutlineThickness(1.8f);
+        window.draw(bulb);
+
+        sf::RectangleShape neck({ 8.f, 8.f });
+        neck.setPosition({ px - 4.f, py - 12.f });
+        neck.setFillColor(sf::Color(60, 48, 72));
+        neck.setOutlineColor(sf::Color(225, 185, 95));
+        neck.setOutlineThickness(1.2f);
+        window.draw(neck);
+
+        sf::RectangleShape cork({ 10.f, 4.f });
+        cork.setPosition({ px - 5.f, py - 15.f });
+        cork.setFillColor(sf::Color(185, 130, 75));
+        window.draw(cork);
+    };
+    drawMiniPotion(245.f, titleY + 32.f, sf::Color(85, 215, 130));
+    drawMiniPotion(winW - 245.f, titleY + 32.f, sf::Color(175, 95, 235));
 
     // Тень заголовка
     sf::Text shadowTitle(font);
     shadowTitle.setString("ALCHEMY FARM");
-    shadowTitle.setCharacterSize(44);
-    shadowTitle.setFillColor(sf::Color(10, 8, 14, 220));
+    shadowTitle.setCharacterSize(46);
+    shadowTitle.setFillColor(sf::Color(12, 8, 10, 230));
     shadowTitle.setStyle(sf::Text::Bold);
     sf::FloatRect tb = shadowTitle.getLocalBounds();
     shadowTitle.setPosition({ (winW - tb.size.x) / 2.f + 3.f, titleY + 3.f });
@@ -203,10 +254,9 @@ void MenuUI::drawMainMenu(sf::RenderWindow& window,
     // Основной текст заголовка с переливающимся золотом
     sf::Text mainTitle(font);
     mainTitle.setString("ALCHEMY FARM");
-    mainTitle.setCharacterSize(44);
-    float glowVal = 0.5f + 0.5f * std::sin(animTime * 2.f);
+    mainTitle.setCharacterSize(46);
     std::uint8_t goldR = static_cast<std::uint8_t>(245 + 10 * glowVal);
-    std::uint8_t goldG = static_cast<std::uint8_t>(210 + 35 * glowVal);
+    std::uint8_t goldG = static_cast<std::uint8_t>(208 + 38 * glowVal);
     std::uint8_t goldB = static_cast<std::uint8_t>(90 + 30 * glowVal);
     mainTitle.setFillColor(sf::Color(goldR, goldG, goldB));
     mainTitle.setStyle(sf::Text::Bold);
@@ -215,49 +265,68 @@ void MenuUI::drawMainMenu(sf::RenderWindow& window,
 
     // Подзаголовок
     sf::Text subTitle(font);
-    subTitle.setString(toUtf8("✦  Магическая Ферма & Зельеварение  ✦"));
+    subTitle.setString(toUtf8("Магическая Ферма & Искусство Зельеварения"));
     subTitle.setCharacterSize(16);
-    subTitle.setFillColor(sf::Color(185, 230, 205));
+    subTitle.setFillColor(sf::Color(200, 238, 205));
     sf::FloatRect sb = subTitle.getLocalBounds();
-    subTitle.setPosition({ (winW - sb.size.x) / 2.f, titleY + 58.f });
+    subTitle.setPosition({ (winW - sb.size.x) / 2.f, titleY + 60.f });
     window.draw(subTitle);
 
-    // Декоративная линия
-    sf::Text decoLine(font);
-    decoLine.setString(toUtf8("◇ ─────── ✧ ─────── ✦ ─────── ✧ ─────── ◇"));
-    decoLine.setCharacterSize(14);
-    decoLine.setFillColor(sf::Color(215, 170, 80, 160));
-    sf::FloatRect db = decoLine.getLocalBounds();
-    decoLine.setPosition({ (winW - db.size.x) / 2.f, titleY + 88.f });
-    window.draw(decoLine);
+    // Декоративная золотая линия с ромбами по центру
+    sf::RectangleShape decoBar({ 320.f, 2.f });
+    decoBar.setPosition({ (winW - 320.f) / 2.f, titleY + 90.f });
+    decoBar.setFillColor(sf::Color(225, 180, 90, 175));
+    window.draw(decoBar);
 
-    // 4. Главная панель кнопок
-    float panelX = 320.f;
-    float panelY = 215.f;
-    float panelW = 320.f;
-    float panelH = 465.f;
+    sf::CircleShape centerGem(5.f, 4);
+    centerGem.setOrigin({ 5.f, 5.f });
+    centerGem.setPosition({ winW / 2.f, titleY + 91.f });
+    centerGem.setFillColor(sf::Color(255, 225, 105));
+    window.draw(centerGem);
+
+    // 4. Главная панель кнопок (тёплое дерево + золото)
+    float panelX = 310.f;
+    float panelY = 205.f;
+    float panelW = 340.f;
+    float panelH = 475.f;
 
     sf::RectangleShape panelBg({ panelW, panelH });
     panelBg.setPosition({ panelX, panelY });
-    panelBg.setFillColor(sf::Color(22, 18, 16, 235));
-    panelBg.setOutlineColor(sf::Color(160, 120, 65));
+    panelBg.setFillColor(sf::Color(62, 43, 30, 238));
+    panelBg.setOutlineColor(sf::Color(225, 180, 90));
     panelBg.setOutlineThickness(2.5f);
     window.draw(panelBg);
 
-    sf::RectangleShape innerBorder({ panelW - 10.f, panelH - 10.f });
-    innerBorder.setPosition({ panelX + 5.f, panelY + 5.f });
+    sf::RectangleShape innerBorder({ panelW - 12.f, panelH - 12.f });
+    innerBorder.setPosition({ panelX + 6.f, panelY + 6.f });
     innerBorder.setFillColor(sf::Color::Transparent);
-    innerBorder.setOutlineColor(sf::Color(215, 170, 80, 80));
-    innerBorder.setOutlineThickness(1.f);
+    innerBorder.setOutlineColor(sf::Color(155, 118, 72, 140));
+    innerBorder.setOutlineThickness(1.2f);
     window.draw(innerBorder);
+
+    // Золотые декоративные заклёпки в углах панели
+    const sf::Vector2f corners[4] = {
+        { panelX + 12.f, panelY + 12.f },
+        { panelX + panelW - 16.f, panelY + 12.f },
+        { panelX + 12.f, panelY + panelH - 16.f },
+        { panelX + panelW - 16.f, panelY + panelH - 16.f }
+    };
+    for (const auto& cp : corners)
+    {
+        sf::RectangleShape stud({ 5.f, 5.f });
+        stud.setPosition(cp);
+        stud.setFillColor(sf::Color(245, 200, 95));
+        window.draw(stud);
+    }
 
     // Заголовок панели
     sf::Text menuHeader(font);
     menuHeader.setString(toUtf8("ГЛАВНОЕ МЕНЮ"));
-    menuHeader.setCharacterSize(14);
-    menuHeader.setFillColor(sf::Color(210, 195, 160));
+    menuHeader.setCharacterSize(15);
+    menuHeader.setStyle(sf::Text::Bold);
+    menuHeader.setFillColor(sf::Color(255, 228, 150));
     sf::FloatRect mhb = menuHeader.getLocalBounds();
-    menuHeader.setPosition({ panelX + (panelW - mhb.size.x) / 2.f, panelY + 16.f });
+    menuHeader.setPosition({ panelX + (panelW - mhb.size.x) / 2.f, panelY + 18.f });
     window.draw(menuHeader);
 
     // Список кнопок
@@ -265,6 +334,7 @@ void MenuUI::drawMainMenu(sf::RenderWindow& window,
         "Новая игра",
         "Загрузить игру",
         "Настройки",
+        "Управление",
         "Об игре",
         "Выход"
     };
@@ -279,47 +349,44 @@ void MenuUI::drawMainMenu(sf::RenderWindow& window,
 
         if (isHovered)
         {
-            btn.setFillColor(sf::Color(78, 54, 34, 255));
-            btn.setOutlineColor(sf::Color(255, 220, 80));
+            btn.setFillColor(sf::Color(115, 80, 48, 255));
+            btn.setOutlineColor(sf::Color(255, 222, 90));
             btn.setOutlineThickness(2.5f);
         }
         else
         {
-            btn.setFillColor(sf::Color(38, 28, 20, 225));
-            btn.setOutlineColor(sf::Color(140, 105, 65));
+            btn.setFillColor(sf::Color(82, 58, 40, 232));
+            btn.setOutlineColor(sf::Color(168, 128, 78));
             btn.setOutlineThickness(2.f);
         }
         window.draw(btn);
 
         // Текст кнопки
         sf::Text btnText(font);
-        std::string label = buttonLabels[i];
-        if (isHovered)
-        {
-            label = "✦  " + label + "  ✦";
-        }
+        std::string label = isHovered ? (">  " + buttonLabels[i] + "  <") : buttonLabels[i];
         btnText.setString(toUtf8(label));
         btnText.setCharacterSize(17);
-        btnText.setFillColor(isHovered ? sf::Color(255, 255, 225) : sf::Color(225, 210, 185));
+        btnText.setStyle(isHovered ? sf::Text::Bold : sf::Text::Regular);
+        btnText.setFillColor(isHovered ? sf::Color(255, 248, 210) : sf::Color(242, 226, 198));
         sf::FloatRect b = btnText.getLocalBounds();
-        btnText.setPosition({ r.position.x + (r.size.x - b.size.x) / 2.f, r.position.y + 13.f });
+        btnText.setPosition({ r.position.x + (r.size.x - b.size.x) / 2.f, r.position.y + 11.f });
         window.draw(btnText);
     }
 
     // Подсказка внизу панели
     sf::Text promptText(font);
-    promptText.setString(toUtf8("Выберите пункт меню для продолжения"));
+    promptText.setString(toUtf8("Выберите действие для начала приключения"));
     promptText.setCharacterSize(12);
-    promptText.setFillColor(sf::Color(165, 150, 130, 170));
+    promptText.setFillColor(sf::Color(215, 195, 165, 195));
     sf::FloatRect pb = promptText.getLocalBounds();
     promptText.setPosition({ panelX + (panelW - pb.size.x) / 2.f, panelY + panelH - 32.f });
     window.draw(promptText);
 
     // Нижний футер
     sf::Text footer(font);
-    footer.setString(toUtf8("Alchemy Farm v0.3.5 dev • Разработано KotikHun • SFML 3 & C++20"));
+    footer.setString(toUtf8("Alchemy Farm v2.2.0 • Разработано KotikHun • SFML 3 & C++20"));
     footer.setCharacterSize(12);
-    footer.setFillColor(sf::Color(150, 150, 170, 160));
+    footer.setFillColor(sf::Color(195, 190, 185, 185));
     sf::FloatRect fb = footer.getLocalBounds();
     footer.setPosition({ (winW - fb.size.x) / 2.f, winH - 28.f });
     window.draw(footer);
@@ -339,6 +406,10 @@ void MenuUI::drawMainMenu(sf::RenderWindow& window,
         {
             drawSavesModal(window, font, saveSlots, isSaveMode, pendingDeleteSlot);
         }
+        else if (modal == MenuModal::Controls)
+        {
+            drawControlsModal(window, font, hoveredButton);
+        }
         else if (modal == MenuModal::About)
         {
             drawAboutModal(window, font, hoveredButton);
@@ -356,44 +427,49 @@ void MenuUI::drawLoadingScreen(sf::RenderWindow& window,
     float winW = static_cast<float>(window.getView().getSize().x);
     float winH = static_cast<float>(window.getView().getSize().y);
 
-    // Фон загрузки
+    // Фон загрузки (тёплое уютное дерево / вечерняя мастерская)
     sf::VertexArray bgGrad(sf::PrimitiveType::TriangleStrip, 4);
     bgGrad[0].position = { 0.f, 0.f };
-    bgGrad[0].color = sf::Color(12, 14, 22);
+    bgGrad[0].color = sf::Color(32, 22, 17);
     bgGrad[1].position = { winW, 0.f };
-    bgGrad[1].color = sf::Color(18, 18, 30);
+    bgGrad[1].color = sf::Color(40, 28, 21);
     bgGrad[2].position = { 0.f, winH };
-    bgGrad[2].color = sf::Color(24, 20, 32);
+    bgGrad[2].color = sf::Color(58, 39, 28);
     bgGrad[3].position = { winW, winH };
-    bgGrad[3].color = sf::Color(32, 24, 38);
+    bgGrad[3].color = sf::Color(48, 32, 23);
     window.draw(bgGrad);
+
+    sf::RectangleShape warmHorizon({ winW, 160.f });
+    warmHorizon.setPosition({ 0.f, winH - 160.f });
+    warmHorizon.setFillColor(sf::Color(110, 72, 38, 65));
+    window.draw(warmHorizon);
 
     // Анимированная алхимическая колба / котел в центре
     float iconX = winW / 2.f;
-    float iconY = 240.f;
+    float iconY = 230.f;
 
-    // Свечение колбы
+    // Свечение котла
     float pulse = 0.5f + 0.5f * std::sin(animTime * 3.f);
-    sf::CircleShape aura(46.f + 4.f * pulse);
+    sf::CircleShape aura(48.f + 4.f * pulse);
     aura.setOrigin({ aura.getRadius(), aura.getRadius() });
     aura.setPosition({ iconX, iconY });
-    aura.setFillColor(sf::Color(80, 220, 140, static_cast<std::uint8_t>(40 + 35 * pulse)));
+    aura.setFillColor(sf::Color(165, 110, 235, static_cast<std::uint8_t>(45 + 35 * pulse)));
     window.draw(aura);
 
-    // Рисуем котел/колбу
-    sf::CircleShape cauldronPot(34.f);
-    cauldronPot.setOrigin({ 34.f, 34.f });
+    // Рисуем котел
+    sf::CircleShape cauldronPot(36.f);
+    cauldronPot.setOrigin({ 36.f, 36.f });
     cauldronPot.setPosition({ iconX, iconY });
-    cauldronPot.setFillColor(sf::Color(35, 35, 45));
-    cauldronPot.setOutlineColor(sf::Color(215, 170, 80));
+    cauldronPot.setFillColor(sf::Color(52, 32, 74));
+    cauldronPot.setOutlineColor(sf::Color(225, 180, 90));
     cauldronPot.setOutlineThickness(2.5f);
     window.draw(cauldronPot);
 
     // Зелье внутри
-    sf::CircleShape potionLiquid(22.f);
-    potionLiquid.setOrigin({ 22.f, 22.f });
+    sf::CircleShape potionLiquid(23.f);
+    potionLiquid.setOrigin({ 23.f, 23.f });
     potionLiquid.setPosition({ iconX, iconY + 5.f });
-    potionLiquid.setFillColor(sf::Color(70, 210, 120));
+    potionLiquid.setFillColor(sf::Color(95, 220, 145));
     window.draw(potionLiquid);
 
     // Пузырьки пара над котлом
@@ -404,40 +480,40 @@ void MenuUI::drawLoadingScreen(sf::RenderWindow& window,
         float by = iconY - 24.f - bubblePhase * 35.f;
         sf::CircleShape bubble(3.f * (1.f - bubblePhase * 0.4f));
         bubble.setPosition({ bx, by });
-        bubble.setFillColor(sf::Color(140, 255, 180, static_cast<std::uint8_t>(220 * (1.f - bubblePhase))));
+        bubble.setFillColor(sf::Color(175, 255, 200, static_cast<std::uint8_t>(220 * (1.f - bubblePhase))));
         window.draw(bubble);
     }
 
     // Заголовок загрузки
     sf::Text loadTitle(font);
     loadTitle.setString(toUtf8("ПОДГОТОВКА К ПРИКЛЮЧЕНИЮ"));
-    loadTitle.setCharacterSize(24);
-    loadTitle.setFillColor(sf::Color(255, 225, 130));
+    loadTitle.setCharacterSize(25);
+    loadTitle.setFillColor(sf::Color(255, 228, 135));
     loadTitle.setStyle(sf::Text::Bold);
     sf::FloatRect tb = loadTitle.getLocalBounds();
-    loadTitle.setPosition({ (winW - tb.size.x) / 2.f, 310.f });
+    loadTitle.setPosition({ (winW - tb.size.x) / 2.f - tb.position.x, 302.f });
     window.draw(loadTitle);
 
     // Текст текущего этапа
     sf::Text stageTxt(font);
     stageTxt.setString(toUtf8(stageText));
     stageTxt.setCharacterSize(16);
-    stageTxt.setFillColor(sf::Color(210, 235, 215));
+    stageTxt.setFillColor(sf::Color(238, 228, 205));
     sf::FloatRect sb = stageTxt.getLocalBounds();
-    stageTxt.setPosition({ (winW - sb.size.x) / 2.f, 360.f });
+    stageTxt.setPosition({ (winW - sb.size.x) / 2.f - sb.position.x, 352.f });
     window.draw(stageTxt);
 
     // Полоса прогресса
-    float barW = 560.f;
-    float barH = 28.f;
+    float barW = 580.f;
+    float barH = 30.f;
     float barX = (winW - barW) / 2.f;
-    float barY = 410.f;
+    float barY = 402.f;
 
     sf::RectangleShape barFrame({ barW, barH });
     barFrame.setPosition({ barX, barY });
-    barFrame.setFillColor(sf::Color(18, 16, 22, 240));
-    barFrame.setOutlineColor(sf::Color(190, 145, 75));
-    barFrame.setOutlineThickness(2.5f);
+    barFrame.setFillColor(sf::Color(36, 25, 18, 245));
+    barFrame.setOutlineColor(sf::Color(225, 180, 90));
+    barFrame.setOutlineThickness(2.2f);
     window.draw(barFrame);
 
     float clProgress = progress;
@@ -448,13 +524,13 @@ void MenuUI::drawLoadingScreen(sf::RenderWindow& window,
     {
         sf::RectangleShape barFill({ (barW - 6.f) * clProgress, barH - 6.f });
         barFill.setPosition({ barX + 3.f, barY + 3.f });
-        barFill.setFillColor(sf::Color(65, 195, 110));
+        barFill.setFillColor(sf::Color(78, 200, 118));
         window.draw(barFill);
 
         // Блик на полосе
         sf::RectangleShape barShine({ (barW - 6.f) * clProgress, 4.f });
         barShine.setPosition({ barX + 3.f, barY + 4.f });
-        barShine.setFillColor(sf::Color(170, 255, 195, 160));
+        barShine.setFillColor(sf::Color(185, 255, 205, 165));
         window.draw(barShine);
     }
 
@@ -463,46 +539,72 @@ void MenuUI::drawLoadingScreen(sf::RenderWindow& window,
     sf::Text pctTxt(font);
     pctTxt.setString(std::to_string(percent) + "%");
     pctTxt.setCharacterSize(15);
-    pctTxt.setFillColor(sf::Color(255, 255, 240));
+    pctTxt.setFillColor(sf::Color(255, 252, 235));
     pctTxt.setStyle(sf::Text::Bold);
     sf::FloatRect pb = pctTxt.getLocalBounds();
-    pctTxt.setPosition({ barX + (barW - pb.size.x) / 2.f, barY + 4.f });
+    pctTxt.setPosition({ barX + (barW - pb.size.x) / 2.f - pb.position.x, barY + 5.f });
     window.draw(pctTxt);
 
-    // Карточка с советом внизу
-    float tipBoxW = 640.f;
-    float tipBoxH = 90.f;
+    // Карточка с советом внизу (тёплое дерево + перенос строк)
+    float tipBoxW = 720.f;
+    float tipBoxH = 104.f;
     float tipBoxX = (winW - tipBoxW) / 2.f;
-    float tipBoxY = 530.f;
+    float tipBoxY = 515.f;
 
     sf::RectangleShape tipBox({ tipBoxW, tipBoxH });
     tipBox.setPosition({ tipBoxX, tipBoxY });
-    tipBox.setFillColor(sf::Color(22, 20, 24, 230));
-    tipBox.setOutlineColor(sf::Color(140, 110, 65));
-    tipBox.setOutlineThickness(1.5f);
+    tipBox.setFillColor(sf::Color(54, 38, 28, 240));
+    tipBox.setOutlineColor(sf::Color(215, 170, 80));
+    tipBox.setOutlineThickness(2.f);
     window.draw(tipBox);
 
+    sf::RectangleShape tipInner({ tipBoxW - 8.f, tipBoxH - 8.f });
+    tipInner.setPosition({ tipBoxX + 4.f, tipBoxY + 4.f });
+    tipInner.setFillColor(sf::Color::Transparent);
+    tipInner.setOutlineColor(sf::Color(150, 112, 68, 145));
+    tipInner.setOutlineThickness(1.f);
+    window.draw(tipInner);
+
+    // Векторная иконка лампочки
+    sf::CircleShape bulbGlow(9.f);
+    bulbGlow.setPosition({ tipBoxX + 18.f, tipBoxY + 12.f });
+    bulbGlow.setFillColor(sf::Color(255, 215, 70, 60));
+    window.draw(bulbGlow);
+
+    sf::CircleShape bulbTop(5.f);
+    bulbTop.setPosition({ tipBoxX + 22.f, tipBoxY + 15.f });
+    bulbTop.setFillColor(sf::Color(255, 225, 100));
+    bulbTop.setOutlineColor(sf::Color(180, 130, 40));
+    bulbTop.setOutlineThickness(1.f);
+    window.draw(bulbTop);
+
+    sf::RectangleShape bulbBase({ 6.f, 3.f });
+    bulbBase.setPosition({ tipBoxX + 24.f, tipBoxY + 24.f });
+    bulbBase.setFillColor(sf::Color(185, 165, 130));
+    window.draw(bulbBase);
+
     sf::Text tipHeader(font);
-    tipHeader.setString(toUtf8("💡 СОВЕТ АЛХИМИКА"));
-    tipHeader.setCharacterSize(13);
-    tipHeader.setFillColor(sf::Color(255, 215, 80));
-    tipHeader.setPosition({ tipBoxX + 20.f, tipBoxY + 12.f });
+    tipHeader.setString(toUtf8("СОВЕТ АЛХИМИКА"));
+    tipHeader.setCharacterSize(14);
+    tipHeader.setStyle(sf::Text::Bold);
+    tipHeader.setFillColor(sf::Color(255, 222, 100));
+    tipHeader.setPosition({ tipBoxX + 42.f, tipBoxY + 13.f });
     window.draw(tipHeader);
 
     sf::Text tipBody(font);
-    tipBody.setString(toUtf8(tipText));
+    tipBody.setString(toUtf8(wrapString(font, tipText, 14, tipBoxW - 48.f)));
     tipBody.setCharacterSize(14);
-    tipBody.setFillColor(sf::Color(235, 230, 220));
-    tipBody.setPosition({ tipBoxX + 20.f, tipBoxY + 38.f });
+    tipBody.setFillColor(sf::Color(242, 232, 212));
+    tipBody.setPosition({ tipBoxX + 24.f, tipBoxY + 40.f });
     window.draw(tipBody);
 
     // Подсказка пропуска
     sf::Text skipHint(font);
     skipHint.setString(toUtf8("(Нажмите ПРОБЕЛ или ЛКМ для мгновенного входа в игру)"));
-    skipHint.setCharacterSize(12);
-    skipHint.setFillColor(sf::Color(160, 170, 190, 180));
+    skipHint.setCharacterSize(13);
+    skipHint.setFillColor(sf::Color(215, 200, 178, 200));
     sf::FloatRect shb = skipHint.getLocalBounds();
-    skipHint.setPosition({ (winW - shb.size.x) / 2.f, tipBoxY + tipBoxH + 20.f });
+    skipHint.setPosition({ (winW - shb.size.x) / 2.f - shb.position.x, tipBoxY + tipBoxH + 18.f });
     window.draw(skipHint);
 }
 
@@ -523,25 +625,32 @@ void MenuUI::drawPauseMenu(sf::RenderWindow& window,
     darkBg.setFillColor(sf::Color(0, 0, 0, 160));
     window.draw(darkBg);
 
-    float panelW = 320.f;
-    float panelH = 460.f;
+    float panelW = 330.f;
+    float panelH = 496.f;
     float panelX = (winW - panelW) / 2.f;
-    float panelY = (winH - panelH) / 2.f;
+    float panelY = 148.f;
 
     sf::RectangleShape panel({ panelW, panelH });
     panel.setPosition({ panelX, panelY });
-    panel.setFillColor(sf::Color(20, 18, 16, 245));
-    panel.setOutlineColor(sf::Color(215, 170, 80));
+    panel.setFillColor(sf::Color(62, 43, 30, 246));
+    panel.setOutlineColor(sf::Color(225, 180, 90));
     panel.setOutlineThickness(2.5f);
     window.draw(panel);
 
+    sf::RectangleShape pauseInner({ panelW - 10.f, panelH - 10.f });
+    pauseInner.setPosition({ panelX + 5.f, panelY + 5.f });
+    pauseInner.setFillColor(sf::Color::Transparent);
+    pauseInner.setOutlineColor(sf::Color(155, 118, 72, 150));
+    pauseInner.setOutlineThickness(1.f);
+    window.draw(pauseInner);
+
     sf::Text title(font);
     title.setString(toUtf8("ПАУЗА"));
-    title.setCharacterSize(26);
-    title.setFillColor(sf::Color(255, 220, 120));
+    title.setCharacterSize(24);
+    title.setFillColor(sf::Color(255, 228, 135));
     title.setStyle(sf::Text::Bold);
     sf::FloatRect tb = title.getLocalBounds();
-    title.setPosition({ panelX + (panelW - tb.size.x) / 2.f, panelY + 20.f });
+    title.setPosition({ panelX + (panelW - tb.size.x) / 2.f, panelY + 16.f });
     window.draw(title);
 
     const std::vector<std::string> pauseLabels = {
@@ -549,6 +658,7 @@ void MenuUI::drawPauseMenu(sf::RenderWindow& window,
         "Сохранить игру",
         "Загрузить игру",
         "Настройки",
+        "Управление",
         "В главное меню",
         "Выйти из игры"
     };
@@ -563,26 +673,26 @@ void MenuUI::drawPauseMenu(sf::RenderWindow& window,
 
         if (isHovered)
         {
-            btn.setFillColor(sf::Color(78, 54, 34, 255));
-            btn.setOutlineColor(sf::Color(255, 220, 80));
+            btn.setFillColor(sf::Color(115, 80, 48, 255));
+            btn.setOutlineColor(sf::Color(255, 222, 90));
             btn.setOutlineThickness(2.5f);
         }
         else
         {
-            btn.setFillColor(sf::Color(38, 28, 20, 225));
-            btn.setOutlineColor(sf::Color(140, 105, 65));
+            btn.setFillColor(sf::Color(82, 58, 40, 232));
+            btn.setOutlineColor(sf::Color(168, 128, 78));
             btn.setOutlineThickness(2.f);
         }
         window.draw(btn);
 
         sf::Text txt(font);
-        std::string label = pauseLabels[i];
-        if (isHovered) label = "✦  " + label + "  ✦";
+        std::string label = isHovered ? (">  " + pauseLabels[i] + "  <") : pauseLabels[i];
         txt.setString(toUtf8(label));
         txt.setCharacterSize(15);
-        txt.setFillColor(isHovered ? sf::Color(255, 255, 225) : sf::Color(225, 210, 185));
+        txt.setStyle(isHovered ? sf::Text::Bold : sf::Text::Regular);
+        txt.setFillColor(isHovered ? sf::Color(255, 248, 210) : sf::Color(242, 226, 198));
         sf::FloatRect b = txt.getLocalBounds();
-        txt.setPosition({ r.position.x + (r.size.x - b.size.x) / 2.f, r.position.y + 12.f });
+        txt.setPosition({ r.position.x + (r.size.x - b.size.x) / 2.f, r.position.y + 10.f });
         window.draw(txt);
     }
 
@@ -596,6 +706,10 @@ void MenuUI::drawPauseMenu(sf::RenderWindow& window,
         {
             drawSavesModal(window, font, saveSlots, isSaveMode, pendingDeleteSlot);
         }
+        else if (modal == MenuModal::Controls)
+        {
+            drawControlsModal(window, font, hoveredButton);
+        }
     }
 }
 
@@ -604,192 +718,150 @@ void MenuUI::drawSettingsModal(sf::RenderWindow& window,
     const GameSettings& settings,
     int hoveredButton)
 {
-    float winX = 220.f;
-    float winY = 120.f;
-    float winW = 520.f;
-    float winH = 560.f;
+    float winX = 180.f;
+    float winY = 175.f;
+    float winW = 600.f;
+    float winH = 390.f;
 
     sf::RectangleShape bg({ winW, winH });
     bg.setPosition({ winX, winY });
-    bg.setFillColor(sf::Color(22, 19, 18, 250));
-    bg.setOutlineColor(sf::Color(215, 170, 80));
+    bg.setFillColor(sf::Color(62, 43, 30, 250));
+    bg.setOutlineColor(sf::Color(225, 180, 90));
     bg.setOutlineThickness(2.5f);
     window.draw(bg);
 
+    sf::RectangleShape inner({ winW - 10.f, winH - 10.f });
+    inner.setPosition({ winX + 5.f, winY + 5.f });
+    inner.setFillColor(sf::Color::Transparent);
+    inner.setOutlineColor(sf::Color(155, 118, 72, 150));
+    inner.setOutlineThickness(1.f);
+    window.draw(inner);
+
     // Заголовок
     sf::Text header(font);
-    header.setString(toUtf8("НАСТРОЙКИ"));
-    header.setCharacterSize(22);
-    header.setFillColor(sf::Color(255, 220, 120));
+    header.setString(toUtf8("НАСТРОЙКИ ЗВУКА И СИСТЕМЫ"));
+    header.setCharacterSize(21);
+    header.setFillColor(sf::Color(255, 228, 135));
     header.setStyle(sf::Text::Bold);
     sf::FloatRect hb = header.getLocalBounds();
-    header.setPosition({ winX + (winW - hb.size.x) / 2.f, winY + 18.f });
+    header.setPosition({ winX + (winW - hb.size.x) / 2.f - hb.position.x, winY + 18.f });
     window.draw(header);
 
-    // Линия
-    sf::RectangleShape line({ winW - 40.f, 1.5f });
-    line.setPosition({ winX + 20.f, winY + 54.f });
-    line.setFillColor(sf::Color(140, 105, 65));
+    sf::RectangleShape line({ winW - 44.f, 1.5f });
+    line.setPosition({ winX + 22.f, winY + 52.f });
+    line.setFillColor(sf::Color(165, 126, 75));
     window.draw(line);
 
-    // 1. Громкость звуков
-    sf::Text soundLbl(font);
-    soundLbl.setString(toUtf8("Звуковые эффекты:"));
-    soundLbl.setCharacterSize(15);
-    soundLbl.setFillColor(sf::Color(230, 220, 205));
-    soundLbl.setPosition({ winX + 30.f, winY + 70.f });
-    window.draw(soundLbl);
+    auto drawVolumeSlider = [&](const std::string& label, int val, float rowY, const sf::FloatRect& minR, const sf::FloatRect& plsR, sf::Color fillCol) {
+        sf::Text lbl(font);
+        lbl.setString(toUtf8(label));
+        lbl.setCharacterSize(15);
+        lbl.setFillColor(sf::Color(242, 228, 204));
+        lbl.setPosition({ winX + 30.f, rowY + 3.f });
+        window.draw(lbl);
 
-    // Кнопка [ - ]
-    sf::FloatRect sndMinR = getSettingsSoundMinusRect();
-    sf::RectangleShape sndMin(sndMinR.size);
-    sndMin.setPosition(sndMinR.position);
-    sndMin.setFillColor(sf::Color(50, 36, 26));
-    sndMin.setOutlineColor(sf::Color(160, 120, 70));
-    sndMin.setOutlineThickness(1.5f);
-    window.draw(sndMin);
+        sf::RectangleShape minB(minR.size);
+        minB.setPosition(minR.position);
+        minB.setFillColor(sf::Color(86, 60, 40));
+        minB.setOutlineColor(sf::Color(200, 155, 85));
+        minB.setOutlineThickness(1.5f);
+        window.draw(minB);
 
-    sf::Text sndMinTxt(font);
-    sndMinTxt.setString("-");
-    sndMinTxt.setCharacterSize(18);
-    sndMinTxt.setFillColor(sf::Color::White);
-    sndMinTxt.setPosition({ sndMinR.position.x + 11.f, sndMinR.position.y + 2.f });
-    window.draw(sndMinTxt);
+        sf::Text minTxt(font);
+        minTxt.setString("-");
+        minTxt.setCharacterSize(18);
+        minTxt.setFillColor(sf::Color::White);
+        minTxt.setPosition({ minR.position.x + 11.f, minR.position.y + 2.f });
+        window.draw(minTxt);
 
-    // Значение звука
-    sf::Text sndVal(font);
-    sndVal.setString(std::to_string(settings.soundVolume) + "%");
-    sndVal.setCharacterSize(15);
-    sndVal.setFillColor(sf::Color(255, 225, 140));
-    sndVal.setPosition({ winX + 328.f, winY + 70.f });
-    window.draw(sndVal);
+        // Полоска громкости + %
+        float barX = minR.position.x + 42.f;
+        float barW = plsR.position.x - barX - 10.f;
+        float barY = rowY + 8.f;
+        sf::RectangleShape barBg({ barW, 12.f });
+        barBg.setPosition({ barX, barY });
+        barBg.setFillColor(sf::Color(34, 24, 18));
+        barBg.setOutlineColor(sf::Color(135, 102, 65));
+        barBg.setOutlineThickness(1.f);
+        window.draw(barBg);
 
-    // Кнопка [ + ]
-    sf::FloatRect sndPlsR = getSettingsSoundPlusRect();
-    sf::RectangleShape sndPls(sndPlsR.size);
-    sndPls.setPosition(sndPlsR.position);
-    sndPls.setFillColor(sf::Color(50, 36, 26));
-    sndPls.setOutlineColor(sf::Color(160, 120, 70));
-    sndPls.setOutlineThickness(1.5f);
-    window.draw(sndPls);
+        float pct = std::clamp(static_cast<float>(val) / 100.f, 0.f, 1.f);
+        if (pct > 0.f)
+        {
+            sf::RectangleShape barFill({ (barW - 2.f) * pct, 10.f });
+            barFill.setPosition({ barX + 1.f, barY + 1.f });
+            barFill.setFillColor(fillCol);
+            window.draw(barFill);
+        }
 
-    sf::Text sndPlsTxt(font);
-    sndPlsTxt.setString("+");
-    sndPlsTxt.setCharacterSize(18);
-    sndPlsTxt.setFillColor(sf::Color::White);
-    sndPlsTxt.setPosition({ sndPlsR.position.x + 9.f, sndPlsR.position.y + 2.f });
-    window.draw(sndPlsTxt);
+        sf::Text valTxt(font);
+        valTxt.setString(std::to_string(val) + "%");
+        valTxt.setCharacterSize(13);
+        valTxt.setStyle(sf::Text::Bold);
+        valTxt.setFillColor(sf::Color(255, 232, 150));
+        valTxt.setPosition({ barX + barW / 2.f - 14.f, rowY + 22.f });
+        window.draw(valTxt);
 
-    // 2. Громкость музыки
-    sf::Text musLbl(font);
-    musLbl.setString(toUtf8("Музыка:"));
-    musLbl.setCharacterSize(15);
-    musLbl.setFillColor(sf::Color(230, 220, 205));
-    musLbl.setPosition({ winX + 30.f, winY + 115.f });
-    window.draw(musLbl);
+        sf::RectangleShape plsB(plsR.size);
+        plsB.setPosition(plsR.position);
+        plsB.setFillColor(sf::Color(86, 60, 40));
+        plsB.setOutlineColor(sf::Color(200, 155, 85));
+        plsB.setOutlineThickness(1.5f);
+        window.draw(plsB);
 
-    // Кнопка [ - ]
-    sf::FloatRect musMinR = getSettingsMusicMinusRect();
-    sf::RectangleShape musMin(musMinR.size);
-    musMin.setPosition(musMinR.position);
-    musMin.setFillColor(sf::Color(50, 36, 26));
-    musMin.setOutlineColor(sf::Color(160, 120, 70));
-    musMin.setOutlineThickness(1.5f);
-    window.draw(musMin);
-
-    sf::Text musMinTxt(font);
-    musMinTxt.setString("-");
-    musMinTxt.setCharacterSize(18);
-    musMinTxt.setFillColor(sf::Color::White);
-    musMinTxt.setPosition({ musMinR.position.x + 11.f, musMinR.position.y + 2.f });
-    window.draw(musMinTxt);
-
-    // Значение музыки
-    sf::Text musVal(font);
-    musVal.setString(std::to_string(settings.musicVolume) + "%");
-    musVal.setCharacterSize(15);
-    musVal.setFillColor(sf::Color(255, 225, 140));
-    musVal.setPosition({ winX + 328.f, winY + 115.f });
-    window.draw(musVal);
-
-    // Кнопка [ + ]
-    sf::FloatRect musPlsR = getSettingsMusicPlusRect();
-    sf::RectangleShape musPls(musPlsR.size);
-    musPls.setPosition(musPlsR.position);
-    musPls.setFillColor(sf::Color(50, 36, 26));
-    musPls.setOutlineColor(sf::Color(160, 120, 70));
-    musPls.setOutlineThickness(1.5f);
-    window.draw(musPls);
-
-    sf::Text musPlsTxt(font);
-    musPlsTxt.setString("+");
-    musPlsTxt.setCharacterSize(18);
-    musPlsTxt.setFillColor(sf::Color::White);
-    musPlsTxt.setPosition({ musPlsR.position.x + 9.f, musPlsR.position.y + 2.f });
-    window.draw(musPlsTxt);
-
-    // 3. Блок управления
-    sf::Text ctrlHeader(font);
-    ctrlHeader.setString(toUtf8("УПРАВЛЕНИЕ:"));
-    ctrlHeader.setCharacterSize(15);
-    ctrlHeader.setFillColor(sf::Color(255, 215, 80));
-    ctrlHeader.setStyle(sf::Text::Bold);
-    ctrlHeader.setPosition({ winX + 30.f, winY + 165.f });
-    window.draw(ctrlHeader);
-
-    sf::RectangleShape ctrlBox({ winW - 60.f, 260.f });
-    ctrlBox.setPosition({ winX + 30.f, winY + 195.f });
-    ctrlBox.setFillColor(sf::Color(16, 14, 18, 220));
-    ctrlBox.setOutlineColor(sf::Color(120, 95, 60));
-    ctrlBox.setOutlineThickness(1.5f);
-    window.draw(ctrlBox);
-
-    const std::vector<std::pair<std::string, std::string>> controls = {
-        { "WASD / Стрелки", "Перемещение персонажа" },
-        { "E", "Взаимодействие / Вход в дом / Мебель" },
-        { "I / Tab", "Инвентарь, журнал и крафт" },
-        { "1 - 9", "Быстрый выбор слота хотбара" },
-        { "Shift + ЛКМ", "Быстрый перенос в сундук и обратно" },
-        { "ПКМ (зажатие)", "Подробный осмотр предмета и свойств" },
-        { "R (у котла)", "Просмотр книги рецептов зелий" },
-        { "ESC", "Меню паузы / Закрыть окна" }
+        sf::Text plsTxt(font);
+        plsTxt.setString("+");
+        plsTxt.setCharacterSize(18);
+        plsTxt.setFillColor(sf::Color::White);
+        plsTxt.setPosition({ plsR.position.x + 9.f, plsR.position.y + 2.f });
+        window.draw(plsTxt);
     };
 
-    float lineY = winY + 205.f;
-    for (const auto& c : controls)
-    {
-        sf::Text keyTxt(font);
-        keyTxt.setString(toUtf8(c.first));
-        keyTxt.setCharacterSize(13);
-        keyTxt.setFillColor(sf::Color(255, 220, 110));
-        keyTxt.setPosition({ winX + 45.f, lineY });
-        window.draw(keyTxt);
+    drawVolumeSlider("Звуковые эффекты:", settings.soundVolume, winY + 75.f, getSettingsSoundMinusRect(), getSettingsSoundPlusRect(), sf::Color(115, 215, 130));
+    drawVolumeSlider("Фоновая музыка:", settings.musicVolume, winY + 128.f, getSettingsMusicMinusRect(), getSettingsMusicPlusRect(), sf::Color(240, 195, 85));
 
-        sf::Text descTxt(font);
-        descTxt.setString(toUtf8("—  " + c.second));
-        descTxt.setCharacterSize(13);
-        descTxt.setFillColor(sf::Color(215, 215, 215));
-        descTxt.setPosition({ winX + 180.f, lineY });
-        window.draw(descTxt);
+    // Системная памятка и ссылка на раздел «Управление»
+    sf::RectangleShape sysBox({ winW - 56.f, 128.f });
+    sysBox.setPosition({ winX + 28.f, winY + 186.f });
+    sysBox.setFillColor(sf::Color(44, 31, 22, 235));
+    sysBox.setOutlineColor(sf::Color(155, 118, 72));
+    sysBox.setOutlineThickness(1.5f);
+    window.draw(sysBox);
 
-        lineY += 29.f;
-    }
+    sf::Text sysHdr(font);
+    sysHdr.setString(toUtf8("БЫСТРЫЕ КЛАВИШИ И ПОДСКАЗКА"));
+    sysHdr.setCharacterSize(14);
+    sysHdr.setStyle(sf::Text::Bold);
+    sysHdr.setFillColor(sf::Color(255, 222, 110));
+    sysHdr.setPosition({ winX + 46.f, winY + 198.f });
+    window.draw(sysHdr);
+
+    sf::Text sysBody(font);
+    sysBody.setString(toUtf8(
+        "F5 — быстрое сохранение  •  F11 — полный экран  •  ESC — пауза / закрыть\n\n"
+        "Подробное описание всех клавиш, фермерства, стопок и алхимии\n"
+        "находится в отдельном разделе «Управление» в меню."));
+    sysBody.setCharacterSize(13);
+    sysBody.setFillColor(sf::Color(235, 222, 200));
+    sysBody.setPosition({ winX + 46.f, winY + 226.f });
+    window.draw(sysBody);
 
     // Кнопка [ НАЗАД ]
     sf::FloatRect backR = getSettingsBackButtonRect();
     sf::RectangleShape backBtn(backR.size);
     backBtn.setPosition(backR.position);
-    backBtn.setFillColor(sf::Color(65, 45, 30));
-    backBtn.setOutlineColor(sf::Color(215, 170, 80));
+    backBtn.setFillColor(sf::Color(95, 65, 42));
+    backBtn.setOutlineColor(sf::Color(225, 180, 90));
     backBtn.setOutlineThickness(2.f);
     window.draw(backBtn);
 
     sf::Text backTxt(font);
     backTxt.setString(toUtf8("НАЗАД"));
     backTxt.setCharacterSize(16);
-    backTxt.setFillColor(sf::Color(255, 255, 220));
+    backTxt.setStyle(sf::Text::Bold);
+    backTxt.setFillColor(sf::Color(255, 248, 215));
     sf::FloatRect bb = backTxt.getLocalBounds();
-    backTxt.setPosition({ backR.position.x + (backR.size.x - bb.size.x) / 2.f, backR.position.y + 10.f });
+    backTxt.setPosition({ backR.position.x + (backR.size.x - bb.size.x) / 2.f - bb.position.x, backR.position.y + 10.f });
     window.draw(backTxt);
 }
 
@@ -808,37 +880,44 @@ void MenuUI::drawSavesModal(sf::RenderWindow& window,
     float mx = static_cast<float>(mpos.x);
     float my = static_cast<float>(mpos.y);
 
-    // Подложка модального окна
+    // Подложка модального окна (тёплое дерево + золото)
     sf::RectangleShape bg({ winW, winH });
     bg.setPosition({ winX, winY });
-    bg.setFillColor(sf::Color(22, 19, 18, 252));
-    bg.setOutlineColor(sf::Color(215, 170, 80));
+    bg.setFillColor(sf::Color(62, 43, 30, 252));
+    bg.setOutlineColor(sf::Color(225, 180, 90));
     bg.setOutlineThickness(2.5f);
     window.draw(bg);
+
+    sf::RectangleShape savesInner({ winW - 10.f, winH - 10.f });
+    savesInner.setPosition({ winX + 5.f, winY + 5.f });
+    savesInner.setFillColor(sf::Color::Transparent);
+    savesInner.setOutlineColor(sf::Color(155, 118, 72, 150));
+    savesInner.setOutlineThickness(1.f);
+    window.draw(savesInner);
 
     // Заголовок
     sf::Text header(font);
     header.setString(toUtf8(isSaveMode ? "СОХРАНИТЬ ПРОГРЕСС" : "ЗАГРУЗИТЬ ИГРУ"));
     header.setCharacterSize(22);
-    header.setFillColor(sf::Color(255, 220, 120));
+    header.setFillColor(sf::Color(255, 228, 135));
     header.setStyle(sf::Text::Bold);
     sf::FloatRect hb = header.getLocalBounds();
-    header.setPosition({ winX + (winW - hb.size.x) / 2.f, winY + 18.f });
+    header.setPosition({ winX + (winW - hb.size.x) / 2.f - hb.position.x, winY + 18.f });
     window.draw(header);
 
     // Подзаголовок
     sf::Text sub(font);
     sub.setString(toUtf8(isSaveMode ? "Выберите ячейку для сохранения данных вашей фермы"
                                     : "Выберите ячейку для продолжения игры"));
-    sub.setCharacterSize(12);
-    sub.setFillColor(sf::Color(170, 155, 135));
+    sub.setCharacterSize(13);
+    sub.setFillColor(sf::Color(220, 200, 175));
     sf::FloatRect sb = sub.getLocalBounds();
-    sub.setPosition({ winX + (winW - sb.size.x) / 2.f, winY + 48.f });
+    sub.setPosition({ winX + (winW - sb.size.x) / 2.f - sb.position.x, winY + 48.f });
     window.draw(sub);
 
     sf::RectangleShape line({ winW - 40.f, 1.5f });
-    line.setPosition({ winX + 20.f, winY + 70.f });
-    line.setFillColor(sf::Color(140, 105, 65));
+    line.setPosition({ winX + 20.f, winY + 72.f });
+    line.setFillColor(sf::Color(165, 126, 75));
     window.draw(line);
 
     // 3 ячейки сохранения
@@ -855,14 +934,14 @@ void MenuUI::drawSavesModal(sf::RenderWindow& window,
 
         if (sInfo.exists)
         {
-            card.setFillColor(sf::Color(35, 29, 23, 240));
+            card.setFillColor(sf::Color(48, 34, 24, 242));
             card.setOutlineColor(sf::Color(215, 170, 80));
             card.setOutlineThickness(2.f);
         }
         else
         {
-            card.setFillColor(sf::Color(26, 23, 23, 200));
-            card.setOutlineColor(sf::Color(90, 80, 75));
+            card.setFillColor(sf::Color(38, 27, 20, 220));
+            card.setOutlineColor(sf::Color(135, 102, 68));
             card.setOutlineThickness(1.5f);
         }
         window.draw(card);
@@ -1006,107 +1085,323 @@ void MenuUI::drawAboutModal(sf::RenderWindow& window,
     const sf::Font& font,
     int hoveredButton)
 {
-    float winX = 200.f;
+    float winX = 150.f;
     float winY = 120.f;
-    float winW = 560.f;
-    float winH = 530.f;
+    float winW = 660.f;
+    float winH = 540.f;
 
     sf::RectangleShape bg({ winW, winH });
     bg.setPosition({ winX, winY });
-    bg.setFillColor(sf::Color(22, 19, 18, 250));
-    bg.setOutlineColor(sf::Color(215, 170, 80));
+    bg.setFillColor(sf::Color(62, 43, 30, 250));
+    bg.setOutlineColor(sf::Color(225, 180, 90));
     bg.setOutlineThickness(2.5f);
     window.draw(bg);
 
+    sf::RectangleShape inner({ winW - 10.f, winH - 10.f });
+    inner.setPosition({ winX + 5.f, winY + 5.f });
+    inner.setFillColor(sf::Color::Transparent);
+    inner.setOutlineColor(sf::Color(155, 118, 72, 150));
+    inner.setOutlineThickness(1.f);
+    window.draw(inner);
+
     sf::Text header(font);
     header.setString(toUtf8("ОБ ИГРЕ"));
-    header.setCharacterSize(22);
-    header.setFillColor(sf::Color(255, 220, 120));
+    header.setCharacterSize(23);
+    header.setFillColor(sf::Color(255, 228, 135));
     header.setStyle(sf::Text::Bold);
     sf::FloatRect hb = header.getLocalBounds();
-    header.setPosition({ winX + (winW - hb.size.x) / 2.f, winY + 16.f });
+    header.setPosition({ winX + (winW - hb.size.x) / 2.f - hb.position.x, winY + 18.f });
     window.draw(header);
 
-    sf::RectangleShape line({ winW - 40.f, 1.5f });
-    line.setPosition({ winX + 20.f, winY + 48.f });
-    line.setFillColor(sf::Color(140, 105, 65));
+    sf::RectangleShape line({ winW - 44.f, 1.5f });
+    line.setPosition({ winX + 22.f, winY + 54.f });
+    line.setFillColor(sf::Color(165, 126, 75));
     window.draw(line);
 
-    const std::vector<std::string> aboutLines = {
-        "✦ Alchemy Farm ✦",
-        "Уютный симулятор алхимической усадьбы и фермерства.",
-        "Выращивайте волшебные растения, добывайте древесину и руду,",
-        "обустраивайте свой дом и свободно расставляйте мебель.",
-        "",
-        "Особенности игры:",
-        "• Алхимия: каменная ступка для порошков и варка эликсиров в котле.",
-        "• Доска заказов: поручения жителей долины и деревенская лавка.",
-        "• Ящик сбыта: ночная продажа предметов и утренний финансовый отчет.",
-        "• Погода: динамический дождь, автоматически поливающий все грядки.",
-        "• 3 слота сохранений: удобное сохранение и очистка прогресса.",
-        "",
-        "Управление: WASD - движение | 1-9 - хотбар | E - взаимодействие",
-        "R - книга рецептов котла | ПКМ - осмотр | Shift+ЛКМ - быстрый перенос",
-        "",
-        "Версия: 1.0.0 Release | Разработчик: KotikHun | C++20 / SFML 3.0.2"
+    sf::Text subHeader(font);
+    subHeader.setString(toUtf8("Alchemy Farm — уютный симулятор фермы и алхимии"));
+    subHeader.setCharacterSize(17);
+    subHeader.setStyle(sf::Text::Bold);
+    subHeader.setFillColor(sf::Color(255, 218, 110));
+    sf::FloatRect shb = subHeader.getLocalBounds();
+    subHeader.setPosition({ winX + (winW - shb.size.x) / 2.f - shb.position.x, winY + 68.f });
+    window.draw(subHeader);
+
+    sf::Text introTxt(font);
+    introTxt.setString(toUtf8(
+        "Обустраивайте старую алхимическую усадьбу в своём темпе:\n"
+        "взращивайте ягоды и целебную ромашку, ухаживайте за участком,\n"
+        "перемалывайте травы в ступке и варите эликсиры в волшебном котле."));
+    introTxt.setCharacterSize(14);
+    introTxt.setFillColor(sf::Color(242, 232, 214));
+    sf::FloatRect itb = introTxt.getLocalBounds();
+    introTxt.setPosition({ winX + (winW - itb.size.x) / 2.f - itb.position.x, winY + 102.f });
+    window.draw(introTxt);
+
+    sf::RectangleShape featBox({ winW - 56.f, 252.f });
+    featBox.setPosition({ winX + 28.f, winY + 178.f });
+    featBox.setFillColor(sf::Color(44, 31, 22, 235));
+    featBox.setOutlineColor(sf::Color(155, 118, 72));
+    featBox.setOutlineThickness(1.5f);
+    window.draw(featBox);
+
+    sf::Text featHdr(font);
+    featHdr.setString(toUtf8("ЧТО ЖДЁТ ВАС В ИГРЕ:"));
+    featHdr.setCharacterSize(15);
+    featHdr.setStyle(sf::Text::Bold);
+    featHdr.setFillColor(sf::Color(255, 220, 120));
+    featHdr.setPosition({ winX + 48.f, winY + 190.f });
+    window.draw(featHdr);
+
+    const std::vector<std::string> features = {
+        "• Фермерство и погода: грядки, лейка с пополнением у пруда и тёплый дождь.",
+        "• Навыки и качество: развивайте Травничество, Собирательство и Алхимию (0-10 ур.),",
+        "  чтобы чаще находить Серебряный и Золотой урожай и экономить силы.",
+        "• Алхимическая мастерская: каменная ступка для помола порошков и котел для зелий",
+        "  с шансом на двойную варку и усиление качества.",
+        "• Жизнь усадьбы: доска заказов жителей, лавка припасов, ночной ящик сбыта,",
+        "  подробная карта мира, мини-радар, сундуки и 3 слота сохранений."
     };
 
-    float lineY = winY + 58.f;
-    for (const auto& l : aboutLines)
+    float fy = winY + 220.f;
+    for (const auto& f : features)
     {
-        sf::Text t(font);
-        t.setString(toUtf8(l));
-        t.setCharacterSize(13);
-        if (l.find("✦") != std::string::npos)
-        {
-            t.setCharacterSize(16);
-            t.setFillColor(sf::Color(255, 220, 110));
-            t.setStyle(sf::Text::Bold);
-        }
-        else if (l.find("Особенности игры:") != std::string::npos)
-        {
-            t.setCharacterSize(14);
-            t.setFillColor(sf::Color(255, 215, 130));
-            t.setStyle(sf::Text::Bold);
-        }
-        else if (l.find("Управление:") != std::string::npos)
-        {
-            t.setFillColor(sf::Color(160, 220, 255));
-        }
-        else if (l.find("Версия:") != std::string::npos)
-        {
-            t.setFillColor(sf::Color(180, 230, 200));
-        }
-        else
-        {
-            t.setFillColor(sf::Color(225, 220, 215));
-        }
-        sf::FloatRect tb = t.getLocalBounds();
-        t.setPosition({ winX + (winW - tb.size.x) / 2.f, lineY });
-        window.draw(t);
-        lineY += (l.empty() ? 10.f : 23.f);
+        sf::Text ft(font);
+        ft.setString(toUtf8(f));
+        ft.setCharacterSize(13);
+        ft.setFillColor(sf::Color(236, 224, 205));
+        ft.setPosition({ winX + 48.f, fy });
+        window.draw(ft);
+        fy += 28.f;
     }
+
+    sf::Text verTxt(font);
+    verTxt.setString(toUtf8("Версия: 2.2.0 dev  •  Разработчик: KotikHun  •  C++20 & SFML 3"));
+    verTxt.setCharacterSize(13);
+    verTxt.setFillColor(sf::Color(185, 232, 195));
+    sf::FloatRect vb = verTxt.getLocalBounds();
+    verTxt.setPosition({ winX + (winW - vb.size.x) / 2.f - vb.position.x, winY + 446.f });
+    window.draw(verTxt);
 
     // Кнопка [ НАЗАД ]
     sf::FloatRect backR = getAboutBackButtonRect();
     sf::RectangleShape backBtn(backR.size);
     backBtn.setPosition(backR.position);
-    backBtn.setFillColor(sf::Color(65, 45, 30));
-    backBtn.setOutlineColor(sf::Color(215, 170, 80));
+    backBtn.setFillColor(hoveredButton == 0 ? sf::Color(115, 80, 48) : sf::Color(86, 60, 40));
+    backBtn.setOutlineColor(hoveredButton == 0 ? sf::Color(255, 222, 95) : sf::Color(215, 170, 80));
     backBtn.setOutlineThickness(2.f);
-    if (hoveredButton == 0)
-    {
-        backBtn.setFillColor(sf::Color(95, 65, 40));
-        backBtn.setOutlineColor(sf::Color(255, 220, 100));
-    }
     window.draw(backBtn);
 
     sf::Text backTxt(font);
     backTxt.setString(toUtf8("НАЗАД"));
     backTxt.setCharacterSize(16);
-    backTxt.setFillColor(sf::Color(255, 255, 220));
+    backTxt.setStyle(sf::Text::Bold);
+    backTxt.setFillColor(sf::Color(255, 248, 220));
     sf::FloatRect bb = backTxt.getLocalBounds();
-    backTxt.setPosition({ backR.position.x + (backR.size.x - bb.size.x) / 2.f, backR.position.y + 10.f });
+    backTxt.setPosition({ backR.position.x + (backR.size.x - bb.size.x) / 2.f - bb.position.x, backR.position.y + 10.f });
+    window.draw(backTxt);
+}
+
+void MenuUI::drawControlsModal(sf::RenderWindow& window,
+    const sf::Font& font,
+    int hoveredButton)
+{
+    float winX = 70.f;
+    float winY = 65.f;
+    float winW = 820.f;
+    float winH = 665.f;
+
+    sf::RectangleShape bg({ winW, winH });
+    bg.setPosition({ winX, winY });
+    bg.setFillColor(sf::Color(62, 43, 30, 252));
+    bg.setOutlineColor(sf::Color(225, 180, 90));
+    bg.setOutlineThickness(2.5f);
+    window.draw(bg);
+
+    sf::RectangleShape inner({ winW - 10.f, winH - 10.f });
+    inner.setPosition({ winX + 5.f, winY + 5.f });
+    inner.setFillColor(sf::Color::Transparent);
+    inner.setOutlineColor(sf::Color(155, 118, 72, 150));
+    inner.setOutlineThickness(1.f);
+    window.draw(inner);
+
+    sf::Text header(font);
+    header.setString(toUtf8("УПРАВЛЕНИЕ И КАК ИГРАТЬ"));
+    header.setCharacterSize(22);
+    header.setFillColor(sf::Color(255, 228, 135));
+    header.setStyle(sf::Text::Bold);
+    sf::FloatRect hb = header.getLocalBounds();
+    header.setPosition({ winX + (winW - hb.size.x) / 2.f - hb.position.x, winY + 16.f });
+    window.draw(header);
+
+    sf::RectangleShape line({ winW - 44.f, 1.5f });
+    line.setPosition({ winX + 22.f, winY + 50.f });
+    line.setFillColor(sf::Color(165, 126, 75));
+    window.draw(line);
+
+    struct GuideEntry {
+        std::string key;
+        std::string text;
+    };
+    struct GuideCard {
+        std::string title;
+        sf::Color accent;
+        std::vector<GuideEntry> entries;
+    };
+
+    const GuideCard cards[4] = {
+        {
+            "1. Движение, мир и ферма",
+            sf::Color(125, 225, 135),
+            {
+                { "WASD / Стрелки", "Ходить по усадьбе и дому" },
+                { "E / ЛКМ", "Работать инструментом на грядках и в лесу" },
+                { "E (у объектов)", "Дверь, сундук, ящик сбыта, кровать, доска" },
+                { "E (у пруда)", "Наполнить лейку (12 порций) или флакон" },
+                { "M / N / Колесо", "Карта мира (M), мини-карта (N), зум" }
+            }
+        },
+        {
+            "2. Хотбар, еда и перестановка",
+            sf::Color(255, 215, 105),
+            {
+                { "1 - 9 / ЛКМ", "Выбрать предмет в нижней панели" },
+                { "ПКМ (в мире)", "Съесть ягоду или выпить готовое зелье" },
+                { "Q", "Выбросить 1 предмет из руки на землю" },
+                { "ЛКМ x3 (инстр.)", "Забрать сундук или мебель (кирка/топор)" },
+                { "E / ЛКМ по сетке", "Установить сундук или мебель на клетку" }
+            }
+        },
+        {
+            "3. Рюкзак, сундуки и стопки",
+            sf::Color(145, 215, 255),
+            {
+                { "I / Tab", "Открыть рюкзак, крафт, дневник и навыки" },
+                { "Дв. клик / Shift", "Быстро переложить вещь в сундук / сумку" },
+                { "Клик ПКМ / Ctrl", "Разделить стопку пополам (держится у мыши)" },
+                { "ПКМ (несёшь)", "Положить ровно 1 шт. в ячейку под мышкой" },
+                { "Удержать ПКМ", "Посмотреть подробную карточку предмета" }
+            }
+        },
+        {
+            "4. Алхимия, деньги и сон",
+            sf::Color(205, 155, 255),
+            {
+                { "Ступка [E]", "Перемолоть травы в порошки (2 к 1)" },
+                { "Котёл [E] / [R]", "Сварить эликсиры (R — книга рецептов)" },
+                { "Ящик сбыта", "Сложите урожай и зелья на продажу перед сном" },
+                { "Кровать [E]", "Сон до утра и подведение выручки (до 02:00)" },
+                { "F5 / F11 / ESC", "Быстрое сохр., полный экран, пауза" }
+            }
+        }
+    };
+
+    float cardW = 376.f;
+    float cardH = 216.f;
+    float gapX = 20.f;
+    float gapY = 16.f;
+    float startX = winX + 24.f;
+    float startY = winY + 64.f;
+
+    for (int ci = 0; ci < 4; ++ci)
+    {
+        int col = ci % 2;
+        int row = ci / 2;
+        float cx = startX + col * (cardW + gapX);
+        float cy = startY + row * (cardH + gapY);
+
+        sf::RectangleShape card({ cardW, cardH });
+        card.setPosition({ cx, cy });
+        card.setFillColor(sf::Color(44, 31, 22, 238));
+        card.setOutlineColor(sf::Color(155, 118, 72));
+        card.setOutlineThickness(1.5f);
+        window.draw(card);
+
+        sf::Text cTitle(font);
+        cTitle.setString(toUtf8(cards[ci].title));
+        cTitle.setCharacterSize(15);
+        cTitle.setStyle(sf::Text::Bold);
+        cTitle.setFillColor(cards[ci].accent);
+        cTitle.setPosition({ cx + 14.f, cy + 10.f });
+        window.draw(cTitle);
+
+        sf::RectangleShape cLine({ cardW - 28.f, 1.f });
+        cLine.setPosition({ cx + 14.f, cy + 34.f });
+        cLine.setFillColor(sf::Color(135, 102, 65, 160));
+        window.draw(cLine);
+
+        float ey = cy + 44.f;
+        for (const auto& e : cards[ci].entries)
+        {
+            sf::RectangleShape badge({ 112.f, 24.f });
+            badge.setPosition({ cx + 12.f, ey });
+            badge.setFillColor(sf::Color(78, 56, 39));
+            badge.setOutlineColor(sf::Color(195, 150, 82));
+            badge.setOutlineThickness(1.1f);
+            window.draw(badge);
+
+            sf::Text kTxt(font);
+            kTxt.setString(toUtf8(e.key));
+            kTxt.setCharacterSize(10);
+            kTxt.setStyle(sf::Text::Bold);
+            kTxt.setFillColor(sf::Color(255, 228, 130));
+            sf::FloatRect kb = kTxt.getLocalBounds();
+            kTxt.setPosition({ cx + 12.f + (112.f - kb.size.x) / 2.f - kb.position.x, ey + 6.f });
+            window.draw(kTxt);
+
+            sf::Text dTxt(font);
+            dTxt.setString(toUtf8(e.text));
+            dTxt.setCharacterSize(11);
+            dTxt.setFillColor(sf::Color(238, 226, 206));
+            dTxt.setPosition({ cx + 132.f, ey + 5.f });
+            window.draw(dTxt);
+
+            ey += 33.f;
+        }
+    }
+
+    // Нижняя памятка «Как начать день»
+    float tipY = startY + 2 * (cardH + gapY) - 2.f;
+    sf::RectangleShape tipBox({ winW - 48.f, 72.f });
+    tipBox.setPosition({ startX, tipY });
+    tipBox.setFillColor(sf::Color(50, 36, 25, 240));
+    tipBox.setOutlineColor(sf::Color(195, 150, 80, 180));
+    tipBox.setOutlineThickness(1.4f);
+    window.draw(tipBox);
+
+    sf::Text tipTitle(font);
+    tipTitle.setString(toUtf8("КАК НАЧАТЬ ИГРУ ПРОСТЫМИ ШАГАМИ:"));
+    tipTitle.setCharacterSize(13);
+    tipTitle.setStyle(sf::Text::Bold);
+    tipTitle.setFillColor(sf::Color(255, 222, 110));
+    tipTitle.setPosition({ startX + 16.f, tipY + 10.f });
+    window.draw(tipTitle);
+
+    sf::Text tipBody(font);
+    tipBody.setString(toUtf8(
+        "1) Вскопайте землю мотыгой -> посадите семена -> полейте лейкой (пополнение у пруда на [E]).\n"
+        "2) Собирайте урожай и заказы на доске; перед сном кладите лишнее на продажу в ящик сбыта и спите до 02:00."));
+    tipBody.setCharacterSize(12);
+    tipBody.setFillColor(sf::Color(236, 224, 204));
+    tipBody.setPosition({ startX + 16.f, tipY + 32.f });
+    window.draw(tipBody);
+
+    // Кнопка [ НАЗАД ]
+    sf::FloatRect backR = getControlsBackButtonRect();
+    sf::RectangleShape backBtn(backR.size);
+    backBtn.setPosition(backR.position);
+    backBtn.setFillColor(hoveredButton == 0 ? sf::Color(115, 80, 48) : sf::Color(86, 60, 40));
+    backBtn.setOutlineColor(hoveredButton == 0 ? sf::Color(255, 222, 95) : sf::Color(215, 170, 80));
+    backBtn.setOutlineThickness(2.f);
+    window.draw(backBtn);
+
+    sf::Text backTxt(font);
+    backTxt.setString(toUtf8("НАЗАД"));
+    backTxt.setCharacterSize(16);
+    backTxt.setStyle(sf::Text::Bold);
+    backTxt.setFillColor(sf::Color(255, 248, 220));
+    sf::FloatRect bb = backTxt.getLocalBounds();
+    backTxt.setPosition({ backR.position.x + (backR.size.x - bb.size.x) / 2.f - bb.position.x, backR.position.y + 10.f });
     window.draw(backTxt);
 }
 

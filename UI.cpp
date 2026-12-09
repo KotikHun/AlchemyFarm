@@ -2,9 +2,39 @@
 #include "Player.hpp"
 #include "AlchemySystem.hpp"
 #include "SaveManager.hpp"
+#include "SkillSystem.hpp"
 #include <iostream>
 #include <sstream>
 #include <cmath>
+#include <algorithm>
+
+static void drawQualityStar(sf::RenderWindow& window, float cx, float cy, float outerR, ItemQuality quality)
+{
+    if (quality == ItemQuality::Normal) return;
+
+    sf::ConvexShape star(10);
+    float innerR = outerR * 0.45f;
+    for (int i = 0; i < 10; ++i)
+    {
+        float angle = -90.f + i * 36.f;
+        float rad = angle * 3.14159265f / 180.f;
+        float r = (i % 2 == 0) ? outerR : innerR;
+        star.setPoint(i, { std::cos(rad) * r, std::sin(rad) * r });
+    }
+    star.setPosition({ cx, cy });
+    if (quality == ItemQuality::Gold)
+    {
+        star.setFillColor(sf::Color(255, 215, 45));
+        star.setOutlineColor(sf::Color(115, 70, 8));
+    }
+    else
+    {
+        star.setFillColor(sf::Color(215, 232, 248));
+        star.setOutlineColor(sf::Color(55, 72, 95));
+    }
+    star.setOutlineThickness(1.1f);
+    window.draw(star);
+}
 
 // ============================================
 // КОНСТРУКТОР
@@ -73,15 +103,15 @@ UI::UI()
     leavesText->setFillColor(sf::Color(255, 160, 160));
     leavesText->setPosition({ 15.f, 61.f });
 
-    // 4. Панели
+    // 4. Панели (теплый светло-коричневый орех + золото)
     float hotbarY = 600.f - SLOT_SIZE - HOTBAR_MARGIN;
     float hotbarWidth = HOTBAR_SLOTS * SLOT_SIZE + (HOTBAR_SLOTS + 1) * SLOT_PADDING;
     float hotbarHeight = SLOT_SIZE + 2 * SLOT_PADDING;
 
     hotbarBg.setSize({ hotbarWidth, hotbarHeight });
-    hotbarBg.setFillColor(sf::Color(25, 25, 30, 240));
-    hotbarBg.setOutlineColor(sf::Color(140, 105, 65));
-    hotbarBg.setOutlineThickness(2.f);
+    hotbarBg.setFillColor(sf::Color(66, 46, 32, 244));
+    hotbarBg.setOutlineColor(sf::Color(225, 180, 90));
+    hotbarBg.setOutlineThickness(2.2f);
     hotbarBg.setPosition({ HOTBAR_MARGIN, hotbarY - SLOT_PADDING });
 
     slotShape.setSize({ SLOT_SIZE, SLOT_SIZE });
@@ -95,12 +125,12 @@ UI::UI()
     dayBar.setFillColor(sf::Color(235, 185, 55));
     dayBar.setPosition({ 0.f, 0.f });
 
-    // Фон окна инвентаря — аккуратно вмещает рюкзак, хотбар и корзину
-    inventoryBg.setSize({ 510.f, 290.f });
-    inventoryBg.setFillColor(sf::Color(25, 25, 32, 248));
-    inventoryBg.setOutlineColor(sf::Color(150, 115, 75));
-    inventoryBg.setOutlineThickness(2.f);
-    inventoryBg.setPosition({ 145.f, 175.f });
+    // Фон окна инвентаря (увеличенный 580x330, светло-коричневый с золотым контуром)
+    inventoryBg.setSize({ INV_W, INV_H });
+    inventoryBg.setFillColor(sf::Color(68, 48, 34, 248));
+    inventoryBg.setOutlineColor(sf::Color(225, 180, 90));
+    inventoryBg.setOutlineThickness(2.5f);
+    inventoryBg.setPosition({ INV_X, INV_Y });
 
     // Корзина
     trashSlot.setSize({ SLOT_SIZE, SLOT_SIZE });
@@ -132,6 +162,13 @@ void UI::drawHotbar(sf::RenderWindow& window, const Inventory& inv, int activeSl
     hotbarBg.setPosition({ hotbarX, hotbarY - SLOT_PADDING });
     window.draw(hotbarBg);
 
+    sf::RectangleShape hotbarInner({ totalHotbarWidth - 6.f, hotbarHeight - 6.f });
+    hotbarInner.setPosition({ hotbarX + 3.f, hotbarY - SLOT_PADDING + 3.f });
+    hotbarInner.setFillColor(sf::Color::Transparent);
+    hotbarInner.setOutlineColor(sf::Color(150, 112, 68, 150));
+    hotbarInner.setOutlineThickness(1.f);
+    window.draw(hotbarInner);
+
     sf::Vector2i mousePixel = getMousePos(window);
     float mx = static_cast<float>(mousePixel.x);
     float my = static_cast<float>(mousePixel.y);
@@ -147,31 +184,35 @@ void UI::drawHotbar(sf::RenderWindow& window, const Inventory& inv, int activeSl
         if (hovered && !item.isEmpty())
         {
             const ItemData* d = itemDB.find(item.id);
-            if (d) hoveredItemName = d->name;
-            else hoveredItemName = item.id;
+            std::string label = (d ? d->name : item.id) + getQualityTag(item.quality);
+            if (item.id == "watering_can")
+            {
+                label += " (" + std::to_string(displayWaterLevel) + "/" + std::to_string(displayMaxWater) + ")";
+            }
+            hoveredItemName = label;
         }
 
         if (i == activeSlot)
         {
-            slotShape.setFillColor(sf::Color(55, 50, 42));
-            slotShape.setOutlineColor(sf::Color(255, 215, 0));
-            slotShape.setOutlineThickness(2.f);
+            slotShape.setFillColor(sf::Color(126, 92, 52));
+            slotShape.setOutlineColor(sf::Color(255, 218, 85));
+            slotShape.setOutlineThickness(2.2f);
         }
         else if (hovered)
         {
-            slotShape.setFillColor(sf::Color(58, 62, 75));
-            slotShape.setOutlineColor(sf::Color(140, 200, 255));
+            slotShape.setFillColor(sf::Color(112, 82, 56));
+            slotShape.setOutlineColor(sf::Color(245, 200, 115));
             slotShape.setOutlineThickness(2.f);
         }
         else
         {
-            slotShape.setFillColor(sf::Color(42, 42, 50));
-            slotShape.setOutlineColor(sf::Color(70, 70, 80));
-            slotShape.setOutlineThickness(1.f);
+            slotShape.setFillColor(sf::Color(86, 62, 44));
+            slotShape.setOutlineColor(sf::Color(145, 108, 72));
+            slotShape.setOutlineThickness(1.2f);
         }
 
         window.draw(slotShape);
-        drawItemIcon(window, slotX, hotbarY, item);
+        drawItemIcon(window, slotX + 1.f, hotbarY + 1.f, item);
     }
 }
 
@@ -180,61 +221,88 @@ void UI::drawHotbar(sf::RenderWindow& window, const Inventory& inv, int activeSl
 // ============================================
 void UI::drawHUD(sf::RenderWindow& window, int currentDay, const std::string& timeStr, bool isCurfew, int hour, int gold)
 {
-    float hudW = 156.f;
-    float hudH = 68.f;
-    float hudX = static_cast<float>(window.getView().getSize().x) - hudW - 20.f;
-    float hudY = 16.f;
+    float hudW = 172.f;
+    float hudH = 74.f;
+    float hudX = static_cast<float>(window.getView().getSize().x) - hudW - 18.f;
+    float hudY = 14.f;
 
-    // Панель часов
+    // Тёплая деревянная табличка с золотой рамкой
     sf::RectangleShape hudBg({ hudW, hudH });
     hudBg.setPosition({ hudX, hudY });
-    hudBg.setFillColor(sf::Color(22, 24, 30, 230));
-    hudBg.setOutlineColor(isCurfew ? sf::Color(255, 80, 80) : sf::Color(180, 140, 70));
-    hudBg.setOutlineThickness(2.f);
+    hudBg.setFillColor(sf::Color(64, 45, 31, 242));
+    hudBg.setOutlineColor(isCurfew ? sf::Color(255, 95, 90) : sf::Color(225, 180, 88));
+    hudBg.setOutlineThickness(2.2f);
     window.draw(hudBg);
+
+    sf::RectangleShape hudInner({ hudW - 8.f, hudH - 8.f });
+    hudInner.setPosition({ hudX + 4.f, hudY + 4.f });
+    hudInner.setFillColor(sf::Color::Transparent);
+    hudInner.setOutlineColor(sf::Color(150, 112, 68, 160));
+    hudInner.setOutlineThickness(1.f);
+    window.draw(hudInner);
+
+    // Верхняя плашка заголовка дня
+    sf::RectangleShape topStrip({ hudW - 10.f, 26.f });
+    topStrip.setPosition({ hudX + 5.f, hudY + 5.f });
+    topStrip.setFillColor(sf::Color(84, 58, 38, 220));
+    window.draw(topStrip);
+
+    // Значок времени дня (солнце с ореолом / луна)
+    sf::CircleShape sunAura(9.f);
+    sunAura.setPosition({ hudX + 11.f, hudY + 9.f });
+    bool isDaytime = (hour >= 6 && hour < 19);
+    sunAura.setFillColor(isDaytime ? sf::Color(255, 215, 70, 60) : sf::Color(150, 200, 255, 55));
+    window.draw(sunAura);
+
+    sf::CircleShape sun(6.f);
+    sun.setPosition({ hudX + 14.f, hudY + 12.f });
+    sun.setFillColor(isDaytime ? sf::Color(255, 220, 75) : sf::Color(175, 215, 255));
+    window.draw(sun);
 
     // День
     sf::Text dayTxt(font);
     dayTxt.setString(toUtf8("День " + std::to_string(currentDay)));
-    dayTxt.setCharacterSize(16);
-    dayTxt.setFillColor(sf::Color(255, 220, 120));
-    dayTxt.setPosition({ hudX + 12.f, hudY + 8.f });
+    dayTxt.setCharacterSize(15);
+    dayTxt.setStyle(sf::Text::Bold);
+    dayTxt.setFillColor(sf::Color(255, 232, 145));
+    dayTxt.setPosition({ hudX + 34.f, hudY + 8.f });
     window.draw(dayTxt);
 
     // Время (06:00 ... 02:00)
     sf::Text timeTxt(font);
     timeTxt.setString(timeStr);
     timeTxt.setCharacterSize(15);
-    // При комендантском часе (после 00:00) время горит красным, предупреждая игрока!
-    timeTxt.setFillColor(isCurfew ? sf::Color(255, 65, 65) : sf::Color(240, 240, 245));
-    timeTxt.setPosition({ hudX + 12.f, hudY + 35.f });
+    timeTxt.setStyle(sf::Text::Bold);
+    timeTxt.setFillColor(isCurfew ? sf::Color(255, 95, 95) : sf::Color(250, 240, 220));
+    timeTxt.setPosition({ hudX + 14.f, hudY + 40.f });
     window.draw(timeTxt);
 
-    // Значок времени дня (солнце / луна)
-    sf::CircleShape sun(6.f);
-    sun.setPosition({ hudX + 66.f, hudY + 39.f });
-    if (hour >= 6 && hour < 19) {
-        sun.setFillColor(sf::Color(255, 215, 60)); // Солнце
-    } else {
-        sun.setFillColor(sf::Color(160, 200, 255)); // Луна
-    }
-    window.draw(sun);
+    // Разделитель в нижней строке
+    sf::RectangleShape vSep({ 1.5f, 22.f });
+    vSep.setPosition({ hudX + 72.f, hudY + 40.f });
+    vSep.setFillColor(sf::Color(145, 108, 68, 170));
+    window.draw(vSep);
 
-    // Золотая монетка
-    sf::CircleShape coin(6.f);
-    coin.setPosition({ hudX + 88.f, hudY + 39.f });
-    coin.setFillColor(sf::Color(255, 215, 0));
-    coin.setOutlineColor(sf::Color(180, 140, 30));
-    coin.setOutlineThickness(1.f);
+    // Золотая монетка с внутренним ободком
+    sf::CircleShape coin(7.f);
+    coin.setPosition({ hudX + 82.f, hudY + 43.f });
+    coin.setFillColor(sf::Color(255, 212, 45));
+    coin.setOutlineColor(sf::Color(165, 115, 22));
+    coin.setOutlineThickness(1.5f);
     window.draw(coin);
+
+    sf::CircleShape coinShine(3.f);
+    coinShine.setPosition({ hudX + 84.f, hudY + 45.f });
+    coinShine.setFillColor(sf::Color(255, 245, 160));
+    window.draw(coinShine);
 
     // Монеты / золото игрока
     sf::Text goldTxt(font);
     goldTxt.setString(std::to_string(gold) + "g");
     goldTxt.setCharacterSize(14);
-    goldTxt.setFillColor(sf::Color(255, 225, 90));
+    goldTxt.setFillColor(sf::Color(255, 230, 110));
     goldTxt.setStyle(sf::Text::Bold);
-    goldTxt.setPosition({ hudX + 104.f, hudY + 35.f });
+    goldTxt.setPosition({ hudX + 102.f, hudY + 40.f });
     window.draw(goldTxt);
 }
 
@@ -257,6 +325,45 @@ void UI::drawDayBar(sf::RenderWindow& window, float dayProgress)
     // Заменено на красивый HUD с часами
 }
 
+sf::FloatRect UI::getInventoryTabRect(int tabIndex)
+{
+    float tabW = 78.f;
+    float tabH = 44.f;
+    float gap = 10.f;
+    float tabX = INV_X + static_cast<float>(tabIndex) * (tabW + gap);
+    float tabY = INV_Y - 46.f;
+    return sf::FloatRect({ tabX, tabY }, { tabW, tabH });
+}
+
+sf::FloatRect UI::getTrashSlotRect()
+{
+    float trashX = INV_X + INV_W - GRID_OFFSET_X - INV_SLOT_SIZE;
+    float trashY = INV_Y + 22.f + 3.f * (INV_SLOT_SIZE + INV_SLOT_PADDING) + 14.f + INV_SLOT_SIZE + 18.f;
+    return sf::FloatRect({ trashX, trashY }, { INV_SLOT_SIZE, INV_SLOT_SIZE });
+}
+
+sf::FloatRect UI::getJournalCategoryRect(int catIndex)
+{
+    float tabX = INV_X + 20.f + 556.f + 16.f; // 682.f
+    float ty = INV_Y + 52.f + static_cast<float>(catIndex) * 52.f;
+    return sf::FloatRect({ tabX, ty }, { 166.f, 42.f });
+}
+
+sf::FloatRect UI::getJournalPrevPageRect()
+{
+    return sf::FloatRect({ INV_X + 200.f, INV_Y + 398.f }, { 42.f, 28.f });
+}
+
+sf::FloatRect UI::getJournalNextPageRect()
+{
+    return sf::FloatRect({ INV_X + 360.f, INV_Y + 398.f }, { 42.f, 28.f });
+}
+
+sf::FloatRect UI::getChestDepositSimilarRect()
+{
+    return sf::FloatRect({ CHEST_X + CHEST_W - GRID_OFFSET_X - 180.f, CHEST_Y + 7.f }, { 180.f, 26.f });
+}
+
 // ============================================
 // ИНВЕНТАРЬ (РЮКЗАК + ВКЛАДКИ)
 // ============================================
@@ -270,68 +377,174 @@ void UI::drawInventory(sf::RenderWindow& window,
     int currentTab,
     int journalCategory,
     const AlchemySystem* alchemy,
-    const std::vector<QuestRecord>* dailyQuests)
+    const std::vector<QuestRecord>* dailyQuests,
+    const SkillSystem* skills,
+    int selectedInvSlot,
+    int currentDay,
+    int journalPage)
 {
     if (!isOpen) return;
 
     if (chestOpen)
     {
-        inventoryBg.setSize({ 510.f, 290.f });
-        inventoryBg.setPosition({ 225.f, 305.f });
+        inventoryBg.setSize({ INV_W, INV_CHEST_H });
+        inventoryBg.setPosition({ INV_X, INV_CHEST_Y });
+        inventoryBg.setFillColor(sf::Color(68, 48, 34, 248));
+        inventoryBg.setOutlineColor(sf::Color(225, 180, 90));
         window.draw(inventoryBg);
+
+        sf::RectangleShape inner({ INV_W - 10.f, INV_CHEST_H - 10.f });
+        inner.setPosition({ INV_X + 5.f, INV_CHEST_Y + 5.f });
+        inner.setFillColor(sf::Color::Transparent);
+        inner.setOutlineColor(sf::Color(150, 112, 68, 150));
+        inner.setOutlineThickness(1.f);
+        window.draw(inner);
 
         sf::Text invTitle(font);
         invTitle.setString(toUtf8("Инвентарь"));
-        invTitle.setCharacterSize(15);
-        invTitle.setFillColor(sf::Color(220, 220, 240));
-        invTitle.setPosition({ 235.f, 313.f });
+        invTitle.setCharacterSize(16);
+        invTitle.setStyle(sf::Text::Bold);
+        invTitle.setFillColor(sf::Color(255, 228, 148));
+        invTitle.setPosition({ INV_X + GRID_OFFSET_X, INV_CHEST_Y + 10.f });
         window.draw(invTitle);
     }
     else
     {
-        // Вкладки сверху инвентаря
-        const char* tabNames[] = { "Рюкзак", "Крафт", "Дневник" };
+        // Вкладки сверху инвентаря (5 крупных вкладок с картинками в тёплой палитре)
+        const char* tabNames[] = { "Рюкзак", "Крафт", "Дневник", "Навыки", "Статистика" };
         sf::Vector2i mpos = getMousePos(window);
         float mx = static_cast<float>(mpos.x);
         float my = static_cast<float>(mpos.y);
 
-        for (int t = 0; t < 3; t++)
+        for (int t = 0; t < 5; t++)
         {
-            float tabX = 225.f + t * 105.f;
-            float tabY = 175.f;
-            float tabW = 100.f;
-            float tabH = 32.f;
+            sf::FloatRect tr = getInventoryTabRect(t);
+            float tabX = tr.position.x;
+            float tabY = tr.position.y;
+            float tabW = tr.size.x;
+            float tabH = tr.size.y;
 
-            bool tabHovered = isInsideRect(mx, my, tabX, tabY, tabW, tabH);
+            bool tabHovered = tr.contains({ mx, my });
+            if (tabHovered)
+            {
+                hoveredItemName = tabNames[t];
+            }
 
             sf::RectangleShape tabShape({ tabW, tabH });
             tabShape.setPosition({ tabX, tabY });
             if (t == currentTab)
             {
-                tabShape.setFillColor(sf::Color(45, 42, 50));
-                tabShape.setOutlineColor(sf::Color(255, 215, 0));
-                tabShape.setOutlineThickness(2.f);
+                tabShape.setFillColor(sf::Color(86, 61, 42));
+                tabShape.setOutlineColor(sf::Color(255, 218, 85));
+                tabShape.setOutlineThickness(2.2f);
             }
             else
             {
-                tabShape.setFillColor(tabHovered ? sf::Color(38, 38, 44) : sf::Color(26, 26, 30));
-                tabShape.setOutlineColor(sf::Color(90, 80, 70));
+                tabShape.setFillColor(tabHovered ? sf::Color(74, 52, 36) : sf::Color(52, 37, 26));
+                tabShape.setOutlineColor(sf::Color(150, 112, 72));
                 tabShape.setOutlineThickness(1.5f);
             }
             window.draw(tabShape);
 
-            sf::Text tTxt(font);
-            tTxt.setString(toUtf8(tabNames[t]));
-            tTxt.setCharacterSize(14);
-            tTxt.setFillColor((t == currentTab) ? sf::Color(255, 230, 130) : sf::Color(170, 170, 170));
-            sf::FloatRect tb = tTxt.getLocalBounds();
-            tTxt.setPosition({ tabX + (tabW - tb.size.x) / 2.f, tabY + 7.f });
-            window.draw(tTxt);
+            float cx = tabX + tabW / 2.f;
+            float cy = tabY + tabH / 2.f;
+
+            if (t == 0) // Рюкзак
+            {
+                sf::RectangleShape bag({ 24.f, 24.f });
+                bag.setPosition({ cx - 12.f, cy - 10.f });
+                bag.setFillColor(sf::Color(168, 108, 58));
+                bag.setOutlineColor(sf::Color(70, 40, 18));
+                bag.setOutlineThickness(1.5f);
+                window.draw(bag);
+
+                sf::RectangleShape flap({ 24.f, 9.f });
+                flap.setPosition({ cx - 12.f, cy - 10.f });
+                flap.setFillColor(sf::Color(200, 134, 74));
+                flap.setOutlineColor(sf::Color(70, 40, 18));
+                flap.setOutlineThickness(1.2f);
+                window.draw(flap);
+
+                sf::RectangleShape buckle({ 6.f, 5.f });
+                buckle.setPosition({ cx - 3.f, cy - 2.f });
+                buckle.setFillColor(sf::Color(245, 205, 65));
+                window.draw(buckle);
+            }
+            else if (t == 1) // Крафт
+            {
+                auto it = itemIcons.find("axe");
+                if (it != itemIcons.end())
+                {
+                    sf::Sprite sp(it->second);
+                    sp.setScale({ 28.f / 32.f, 28.f / 32.f });
+                    sp.setPosition({ cx - 14.f, cy - 14.f });
+                    window.draw(sp);
+                }
+            }
+            else if (t == 2) // Дневник
+            {
+                sf::RectangleShape cover({ 24.f, 26.f });
+                cover.setPosition({ cx - 12.f, cy - 13.f });
+                cover.setFillColor(sf::Color(145, 72, 46));
+                cover.setOutlineColor(sf::Color(65, 30, 18));
+                cover.setOutlineThickness(1.4f);
+                window.draw(cover);
+
+                sf::RectangleShape spine({ 5.f, 26.f });
+                spine.setPosition({ cx - 12.f, cy - 13.f });
+                spine.setFillColor(sf::Color(95, 45, 28));
+                window.draw(spine);
+
+                sf::RectangleShape pages({ 13.f, 20.f });
+                pages.setPosition({ cx - 4.f, cy - 10.f });
+                pages.setFillColor(sf::Color(245, 234, 205));
+                window.draw(pages);
+
+                sf::RectangleShape ribbon({ 4.f, 9.f });
+                ribbon.setPosition({ cx + 3.f, cy + 6.f });
+                ribbon.setFillColor(sf::Color(225, 60, 65));
+                window.draw(ribbon);
+            }
+            else if (t == 3) // Навыки
+            {
+                drawQualityStar(window, cx, cy, 13.f, ItemQuality::Gold);
+            }
+            else if (t == 4) // Статистика
+            {
+                sf::RectangleShape b1({ 6.f, 11.f });
+                b1.setPosition({ cx - 12.f, cy + 1.f });
+                b1.setFillColor(sf::Color(105, 220, 130));
+                window.draw(b1);
+
+                sf::RectangleShape b2({ 6.f, 21.f });
+                b2.setPosition({ cx - 3.f, cy - 9.f });
+                b2.setFillColor(sf::Color(255, 215, 75));
+                window.draw(b2);
+
+                sf::RectangleShape b3({ 6.f, 16.f });
+                b3.setPosition({ cx + 6.f, cy - 4.f });
+                b3.setFillColor(sf::Color(125, 205, 255));
+                window.draw(b3);
+
+                sf::RectangleShape axis({ 28.f, 2.f });
+                axis.setPosition({ cx - 14.f, cy + 12.f });
+                axis.setFillColor(sf::Color(235, 215, 180));
+                window.draw(axis);
+            }
         }
 
-        inventoryBg.setSize({ 510.f, 290.f });
-        inventoryBg.setPosition({ 225.f, 210.f });
+        inventoryBg.setSize({ INV_W, INV_H });
+        inventoryBg.setPosition({ INV_X, INV_Y });
+        inventoryBg.setFillColor(sf::Color(68, 48, 34, 248));
+        inventoryBg.setOutlineColor(sf::Color(225, 180, 90));
         window.draw(inventoryBg);
+
+        sf::RectangleShape inner({ INV_W - 10.f, INV_H - 10.f });
+        inner.setPosition({ INV_X + 5.f, INV_Y + 5.f });
+        inner.setFillColor(sf::Color::Transparent);
+        inner.setOutlineColor(sf::Color(150, 112, 68, 150));
+        inner.setOutlineThickness(1.f);
+        window.draw(inner);
     }
 
     if (!chestOpen && currentTab == 1)
@@ -341,103 +554,147 @@ void UI::drawInventory(sf::RenderWindow& window,
     }
     if (!chestOpen && currentTab == 2)
     {
-        drawJournalTab(window, journalCategory, alchemy, dailyQuests, &inv);
+        drawJournalTab(window, journalCategory, alchemy, dailyQuests, &inv, journalPage);
+        return;
+    }
+    if (!chestOpen && currentTab == 3)
+    {
+        drawSkillsTab(window, skills);
+        return;
+    }
+    if (!chestOpen && currentTab == 4)
+    {
+        drawStatsTab(window, skills, currentDay);
         return;
     }
 
-    const float GRID_X = 235.f;
-    float GRID_Y = chestOpen ? 340.f : 220.f;
+    const float GRID_X = INV_X + GRID_OFFSET_X;
+    float GRID_Y = chestOpen ? (INV_CHEST_Y + 38.f) : (INV_Y + 22.f);
 
     sf::Vector2i mousePixel = getMousePos(window);
     float mx = static_cast<float>(mousePixel.x);
     float my = static_cast<float>(mousePixel.y);
+
+    sf::RectangleShape bigSlot({ INV_SLOT_SIZE, INV_SLOT_SIZE });
 
     // 1. Рюкзак: слоты 9-35
     for (int row = 0; row < 3; row++)
     {
         for (int col = 0; col < 9; col++)
         {
-            float x = GRID_X + col * (SLOT_SIZE + SLOT_PADDING);
-            float y = GRID_Y + row * (SLOT_SIZE + SLOT_PADDING);
+            float x = GRID_X + col * (INV_SLOT_SIZE + INV_SLOT_PADDING);
+            float y = GRID_Y + row * (INV_SLOT_SIZE + INV_SLOT_PADDING);
 
-            slotShape.setPosition({ x, y });
+            bigSlot.setPosition({ x, y });
 
-            bool hovered = isInside(mx, my, x, y, SLOT_SIZE);
+            bool hovered = isInside(mx, my, x, y, INV_SLOT_SIZE);
             int slotIndex = 9 + row * 9 + col;
             const Item& item = inv.getSlot(slotIndex);
 
             if (hovered && !item.isEmpty() && !isDragging)
             {
                 const ItemData* d = itemDB.find(item.id);
-                if (d) hoveredItemName = d->name;
+                if (d)
+                {
+                    std::string label = d->name + getQualityTag(item.quality);
+                    if (item.id == "watering_can") label += " (" + std::to_string(displayWaterLevel) + "/" + std::to_string(displayMaxWater) + ")";
+                    hoveredItemName = label;
+                }
             }
 
-            if (hovered)
+            if (slotIndex == selectedInvSlot)
             {
-                slotShape.setFillColor(sf::Color(60, 65, 80));
-                slotShape.setOutlineColor(sf::Color(140, 200, 255));
-                slotShape.setOutlineThickness(2.f);
+                bigSlot.setFillColor(sf::Color(126, 92, 52));
+                bigSlot.setOutlineColor(sf::Color(255, 218, 85));
+                bigSlot.setOutlineThickness(2.5f);
+            }
+            else if (hovered)
+            {
+                bigSlot.setFillColor(sf::Color(112, 82, 56));
+                bigSlot.setOutlineColor(sf::Color(245, 200, 115));
+                bigSlot.setOutlineThickness(2.f);
             }
             else
             {
-                slotShape.setFillColor(sf::Color(45, 45, 52));
-                slotShape.setOutlineColor(sf::Color(70, 70, 80));
-                slotShape.setOutlineThickness(1.f);
+                bigSlot.setFillColor(sf::Color(92, 67, 48));
+                bigSlot.setOutlineColor(sf::Color(150, 114, 76));
+                bigSlot.setOutlineThickness(1.4f);
             }
-            window.draw(slotShape);
-            drawItemIcon(window, x, y, item);
+            window.draw(bigSlot);
+            drawItemIcon(window, x, y, item, INV_SLOT_SIZE);
         }
     }
 
     // 2. Хотбар в инвентаре: слоты 0-8
-    float hotbarY = GRID_Y + 3 * (SLOT_SIZE + SLOT_PADDING) + 5.f;
+    float hotbarY = GRID_Y + 3.f * (INV_SLOT_SIZE + INV_SLOT_PADDING) + 14.f;
     for (int col = 0; col < 9; col++)
     {
-        float x = GRID_X + col * (SLOT_SIZE + SLOT_PADDING);
+        float x = GRID_X + col * (INV_SLOT_SIZE + INV_SLOT_PADDING);
         float y = hotbarY;
 
-        slotShape.setPosition({ x, y });
+        bigSlot.setPosition({ x, y });
 
-        bool hovered = isInside(mx, my, x, y, SLOT_SIZE);
+        bool hovered = isInside(mx, my, x, y, INV_SLOT_SIZE);
         const Item& item = inv.getSlot(col);
 
         if (hovered && !item.isEmpty() && !isDragging)
         {
             const ItemData* d = itemDB.find(item.id);
-            if (d) hoveredItemName = d->name;
+            if (d)
+            {
+                std::string label = d->name + getQualityTag(item.quality);
+                if (item.id == "watering_can") label += " (" + std::to_string(displayWaterLevel) + "/" + std::to_string(displayMaxWater) + ")";
+                hoveredItemName = label;
+            }
         }
 
         if (col == activeSlot)
         {
-            slotShape.setFillColor(sf::Color(55, 50, 42));
-            slotShape.setOutlineColor(sf::Color(255, 215, 0));
-            slotShape.setOutlineThickness(2.f);
+            bigSlot.setFillColor(sf::Color(126, 92, 52));
+            bigSlot.setOutlineColor(sf::Color(255, 218, 85));
+            bigSlot.setOutlineThickness(2.5f);
         }
         else if (hovered)
         {
-            slotShape.setFillColor(sf::Color(60, 65, 80));
-            slotShape.setOutlineColor(sf::Color(140, 200, 255));
-            slotShape.setOutlineThickness(2.f);
+            bigSlot.setFillColor(sf::Color(112, 82, 56));
+            bigSlot.setOutlineColor(sf::Color(245, 200, 115));
+            bigSlot.setOutlineThickness(2.f);
         }
         else
         {
-            slotShape.setFillColor(sf::Color(45, 45, 52));
-            slotShape.setOutlineColor(sf::Color(70, 70, 80));
-            slotShape.setOutlineThickness(1.f);
+            bigSlot.setFillColor(sf::Color(92, 67, 48));
+            bigSlot.setOutlineColor(sf::Color(150, 114, 76));
+            bigSlot.setOutlineThickness(1.4f);
         }
-        window.draw(slotShape);
-        drawItemIcon(window, x, y, item);
+        window.draw(bigSlot);
+        drawItemIcon(window, x, y, item, INV_SLOT_SIZE);
     }
 
-    // 3. Корзина (аккуратно внутри нижней панели инвентаря)
+    // 3. Корзина + подсказка слева
     if (!chestOpen)
     {
-        float trashX = 665.f;
-        float trashY = hotbarY + SLOT_SIZE + 10.f;
+        sf::FloatRect tr = getTrashSlotRect();
+        float trashX = tr.position.x;
+        float trashY = tr.position.y;
 
+        sf::Text tip(font);
+        tip.setString(toUtf8("Дв. клик / Shift+ЛКМ: быстрый перенос  •  Удержать ПКМ: осмотр"));
+        tip.setCharacterSize(12);
+        tip.setFillColor(sf::Color(225, 208, 180, 215));
+        tip.setPosition({ GRID_X, trashY + 12.f });
+        window.draw(tip);
+
+        sf::Text tip2(font);
+        tip2.setString(toUtf8("Клик ПКМ (или Ctrl+ЛКМ): разделить стопку  •  ПКМ с предметом: +1 шт."));
+        tip2.setCharacterSize(12);
+        tip2.setFillColor(sf::Color(255, 222, 130, 215));
+        tip2.setPosition({ GRID_X, trashY + 32.f });
+        window.draw(tip2);
+
+        trashSlot.setSize({ tr.size.x, tr.size.y });
         trashSlot.setPosition({ trashX, trashY });
 
-        bool hoveredTrash = isInside(mx, my, trashX, trashY, SLOT_SIZE);
+        bool hoveredTrash = tr.contains({ mx, my });
         if (hoveredTrash)
         {
             hoveredItemName = "Корзина (удалить)";
@@ -445,40 +702,32 @@ void UI::drawInventory(sf::RenderWindow& window,
 
         if (hoveredTrash && isDragging)
         {
-            trashSlot.setFillColor(sf::Color(130, 30, 35));
-            trashSlot.setOutlineColor(sf::Color(255, 80, 80));
+            trashSlot.setFillColor(sf::Color(150, 40, 42));
+            trashSlot.setOutlineColor(sf::Color(255, 95, 95));
             trashSlot.setOutlineThickness(2.5f);
         }
         else if (hoveredTrash)
         {
-            trashSlot.setFillColor(sf::Color(70, 35, 40));
-            trashSlot.setOutlineColor(sf::Color(220, 80, 80));
+            trashSlot.setFillColor(sf::Color(110, 46, 44));
+            trashSlot.setOutlineColor(sf::Color(240, 100, 95));
             trashSlot.setOutlineThickness(2.f);
         }
         else
         {
-            trashSlot.setFillColor(sf::Color(45, 30, 35, 230));
-            trashSlot.setOutlineColor(sf::Color(140, 60, 60));
+            trashSlot.setFillColor(sf::Color(86, 44, 42, 235));
+            trashSlot.setOutlineColor(sf::Color(180, 90, 80));
             trashSlot.setOutlineThickness(1.5f);
         }
         window.draw(trashSlot);
 
-        // Иконка корзины внутри слота
         auto itTrash = itemIcons.find("trash");
         if (itTrash != itemIcons.end())
         {
             sf::Sprite trashSpr(itTrash->second);
-            trashSpr.setPosition({ trashX + 9.f, trashY + 9.f });
+            trashSpr.setScale({ 1.25f, 1.25f });
+            trashSpr.setPosition({ trashX + 12.f, trashY + 12.f });
             window.draw(trashSpr);
         }
-
-        // Поясняющая надпись рядом с корзиной
-        sf::Text trashLabel(font);
-        trashLabel.setString(toUtf8("Корзина:"));
-        trashLabel.setCharacterSize(14);
-        trashLabel.setFillColor(sf::Color(180, 140, 140));
-        trashLabel.setPosition({ trashX - 68.f, trashY + 16.f });
-        window.draw(trashLabel);
     }
 }
 
@@ -490,68 +739,110 @@ void UI::drawChest(sf::RenderWindow& window,
     int slotCount,
     bool isOpen,
     const ItemDatabase& itemDB,
-    const std::string& customTitle)
+    const std::string& customTitle,
+    int selectedChestSlot)
 {
     if (!isOpen) return;
 
     bool isShipping = (customTitle.find("сбыта") != std::string::npos || customTitle.find("продаж") != std::string::npos);
 
-    sf::RectangleShape chestBg({ 510.f, 155.f });
-    chestBg.setFillColor(sf::Color(30, 25, 22, 245));
-    chestBg.setOutlineColor(isShipping ? sf::Color(255, 215, 80) : sf::Color(160, 110, 60));
-    chestBg.setOutlineThickness(2.f);
-    chestBg.setPosition({ 225.f, 130.f });
+    sf::RectangleShape chestBg({ CHEST_W, CHEST_H });
+    chestBg.setFillColor(isShipping ? sf::Color(74, 52, 28, 248) : sf::Color(78, 54, 34, 248));
+    chestBg.setOutlineColor(isShipping ? sf::Color(255, 215, 75) : sf::Color(225, 180, 90));
+    chestBg.setOutlineThickness(2.5f);
+    chestBg.setPosition({ CHEST_X, CHEST_Y });
     window.draw(chestBg);
+
+    sf::RectangleShape chestInner({ CHEST_W - 10.f, CHEST_H - 10.f });
+    chestInner.setPosition({ CHEST_X + 5.f, CHEST_Y + 5.f });
+    chestInner.setFillColor(sf::Color::Transparent);
+    chestInner.setOutlineColor(isShipping ? sf::Color(215, 170, 65, 160) : sf::Color(155, 116, 70, 160));
+    chestInner.setOutlineThickness(1.f);
+    window.draw(chestInner);
 
     sf::Text title(font);
     title.setString(toUtf8(customTitle.empty() ? "Сундук" : customTitle));
-    title.setCharacterSize(15);
-    title.setFillColor(isShipping ? sf::Color(255, 230, 110) : sf::Color(255, 220, 150));
-    title.setPosition({ 235.f, 138.f });
+    title.setCharacterSize(16);
+    title.setStyle(sf::Text::Bold);
+    title.setFillColor(isShipping ? sf::Color(255, 232, 115) : sf::Color(255, 226, 150));
+    title.setPosition({ CHEST_X + GRID_OFFSET_X, CHEST_Y + 10.f });
     window.draw(title);
-
-    const float GRID_X = 235.f;
-    const float GRID_Y = 165.f;
 
     sf::Vector2i mousePixel = getMousePos(window);
     float mx = static_cast<float>(mousePixel.x);
     float my = static_cast<float>(mousePixel.y);
 
+    if (!isShipping)
+    {
+        sf::FloatRect depRect = getChestDepositSimilarRect();
+        bool hovDep = depRect.contains({ mx, my });
+        sf::RectangleShape depBtn({ depRect.size.x, depRect.size.y });
+        depBtn.setPosition({ depRect.position.x, depRect.position.y });
+        depBtn.setFillColor(hovDep ? sf::Color(115, 84, 52) : sf::Color(88, 62, 40));
+        depBtn.setOutlineColor(hovDep ? sf::Color(255, 220, 105) : sf::Color(195, 152, 85));
+        depBtn.setOutlineThickness(1.5f);
+        window.draw(depBtn);
+
+        sf::Text depTxt(font);
+        depTxt.setString(toUtf8("Сложить похожее"));
+        depTxt.setCharacterSize(12);
+        depTxt.setStyle(sf::Text::Bold);
+        depTxt.setFillColor(hovDep ? sf::Color(255, 245, 200) : sf::Color(240, 222, 185));
+        sf::FloatRect db = depTxt.getLocalBounds();
+        depTxt.setPosition({ depRect.position.x + (depRect.size.x - db.size.x) / 2.f - db.position.x, depRect.position.y + 5.f });
+        window.draw(depTxt);
+    }
+
+    const float GRID_X = CHEST_X + GRID_OFFSET_X;
+    const float GRID_Y = CHEST_Y + 40.f;
+
+    sf::RectangleShape bigSlot({ INV_SLOT_SIZE, INV_SLOT_SIZE });
     int rows = slotCount / 9;
 
     for (int row = 0; row < rows; row++)
     {
         for (int col = 0; col < 9; col++)
         {
-            float x = GRID_X + col * (SLOT_SIZE + SLOT_PADDING);
-            float y = GRID_Y + row * (SLOT_SIZE + SLOT_PADDING);
+            float x = GRID_X + col * (INV_SLOT_SIZE + INV_SLOT_PADDING);
+            float y = GRID_Y + row * (INV_SLOT_SIZE + INV_SLOT_PADDING);
 
-            slotShape.setPosition({ x, y });
+            bigSlot.setPosition({ x, y });
 
-            bool hovered = isInside(mx, my, x, y, SLOT_SIZE);
+            bool hovered = isInside(mx, my, x, y, INV_SLOT_SIZE);
             int slotIndex = row * 9 + col;
             const Item& item = chestInv.getSlot(slotIndex);
 
             if (hovered && !item.isEmpty())
             {
                 const ItemData* d = itemDB.find(item.id);
-                if (d) hoveredItemName = d->name;
+                if (d)
+                {
+                    std::string label = d->name + getQualityTag(item.quality);
+                    if (item.id == "watering_can") label += " (" + std::to_string(displayWaterLevel) + "/" + std::to_string(displayMaxWater) + ")";
+                    hoveredItemName = label;
+                }
             }
 
-            if (hovered)
+            if (slotIndex == selectedChestSlot)
             {
-                slotShape.setFillColor(sf::Color(65, 60, 75));
-                slotShape.setOutlineColor(sf::Color(140, 200, 255));
-                slotShape.setOutlineThickness(2.f);
+                bigSlot.setFillColor(sf::Color(130, 96, 54));
+                bigSlot.setOutlineColor(sf::Color(255, 218, 85));
+                bigSlot.setOutlineThickness(2.5f);
+            }
+            else if (hovered)
+            {
+                bigSlot.setFillColor(sf::Color(120, 88, 58));
+                bigSlot.setOutlineColor(sf::Color(245, 200, 115));
+                bigSlot.setOutlineThickness(2.f);
             }
             else
             {
-                slotShape.setFillColor(sf::Color(45, 42, 45));
-                slotShape.setOutlineColor(sf::Color(80, 70, 70));
-                slotShape.setOutlineThickness(1.f);
+                bigSlot.setFillColor(sf::Color(102, 74, 49));
+                bigSlot.setOutlineColor(sf::Color(165, 126, 80));
+                bigSlot.setOutlineThickness(1.4f);
             }
-            window.draw(slotShape);
-            drawItemIcon(window, x, y, item);
+            window.draw(bigSlot);
+            drawItemIcon(window, x, y, item, INV_SLOT_SIZE);
         }
     }
 }
@@ -606,46 +897,81 @@ std::string UI::getItemLetter(const std::string& id)
 // ============================================
 void UI::drawItemIcon(sf::RenderWindow& window,
     float x, float y,
-    const Item& item) const
+    const Item& item,
+    float targetSlotSize) const
 {
     if (item.isEmpty()) return;
+
+    float iconScale = (targetSlotSize > 56.f) ? 1.375f : 1.0f; // 44px в 64x64 слоте, 32px в 52x52
+    float iconPx = 32.f * iconScale;
+    float pad = (targetSlotSize - iconPx) / 2.f;
 
     auto it = itemIcons.find(item.id);
     if (it != itemIcons.end())
     {
         sf::Sprite sprite(it->second);
-        sprite.setPosition({ x + 9.f, y + 9.f });
+        sprite.setScale({ iconScale, iconScale });
+        sprite.setPosition({ x + pad, y + pad });
         window.draw(sprite);
     }
     else
     {
-        sf::RectangleShape icon({ SLOT_SIZE - 10.f, SLOT_SIZE - 10.f });
+        sf::RectangleShape icon({ targetSlotSize - 10.f, targetSlotSize - 10.f });
         icon.setPosition({ x + 5.f, y + 5.f });
         icon.setFillColor(getItemColor(item.id));
         window.draw(icon);
 
         sf::Text letter(font);
         letter.setString(getItemLetter(item.id));
-        letter.setCharacterSize(18);
+        letter.setCharacterSize(targetSlotSize > 56.f ? 22 : 18);
         letter.setFillColor(sf::Color::White);
-        letter.setPosition({ x + 12.f, y + 10.f });
+        letter.setPosition({ x + 14.f, y + 12.f });
         window.draw(letter);
+    }
+
+    if (item.quality != ItemQuality::Normal)
+    {
+        drawQualityStar(window, x + 12.f, y + targetSlotSize - 12.f, targetSlotSize > 56.f ? 6.5f : 5.5f, item.quality);
+    }
+
+    if (item.id == "watering_can")
+    {
+        float barW = targetSlotSize - 14.f;
+        float barH = (targetSlotSize > 56.f) ? 6.f : 5.f;
+        float bx = x + 7.f;
+        float by = y + targetSlotSize - barH - 6.f;
+
+        sf::RectangleShape barBg({ barW, barH });
+        barBg.setPosition({ bx, by });
+        barBg.setFillColor(sf::Color(22, 18, 16, 220));
+        barBg.setOutlineColor(sf::Color(70, 120, 165));
+        barBg.setOutlineThickness(1.f);
+        window.draw(barBg);
+
+        float pct = (displayMaxWater > 0) ? std::clamp(static_cast<float>(displayWaterLevel) / static_cast<float>(displayMaxWater), 0.f, 1.f) : 0.f;
+        if (pct > 0.f)
+        {
+            sf::RectangleShape fill({ (barW - 2.f) * pct, barH - 2.f });
+            fill.setPosition({ bx + 1.f, by + 1.f });
+            fill.setFillColor(pct > 0.25f ? sf::Color(70, 185, 255) : sf::Color(255, 130, 80));
+            window.draw(fill);
+        }
     }
 
     if (item.count > 1)
     {
         sf::Text shadow(font);
         shadow.setString(std::to_string(item.count));
-        shadow.setCharacterSize(14);
+        shadow.setCharacterSize(targetSlotSize > 56.f ? 16 : 14);
         shadow.setFillColor(sf::Color(0, 0, 0, 230));
-        shadow.setPosition({ x + 31.f, y + 29.f });
+        shadow.setPosition({ x + targetSlotSize - 21.f, y + targetSlotSize - 21.f });
         window.draw(shadow);
 
         sf::Text countText(font);
         countText.setString(std::to_string(item.count));
-        countText.setCharacterSize(14);
+        countText.setCharacterSize(targetSlotSize > 56.f ? 16 : 14);
         countText.setFillColor(sf::Color::White);
-        countText.setPosition({ x + 30.f, y + 28.f });
+        countText.setPosition({ x + targetSlotSize - 22.f, y + targetSlotSize - 22.f });
         window.draw(countText);
     }
 }
@@ -686,6 +1012,11 @@ void UI::drawDroppedItem(sf::RenderWindow& window, const DroppedItem& drop)
         letter.setFillColor(sf::Color::White);
         letter.setPosition({ x + 9.f, y + 2.f });
         window.draw(letter);
+    }
+
+    if (drop.item.quality != ItemQuality::Normal)
+    {
+        drawQualityStar(window, x + 7.f, y + 18.f, 4.5f, drop.item.quality);
     }
 }
 
@@ -790,7 +1121,7 @@ void UI::drawTooltip(sf::RenderWindow& window, sf::Vector2i mousePos, const std:
 // ============================================
 // ПОДРОБНАЯ КАРТОЧКА ПРЕДМЕТА ПРИ ЗАЖАТИИ ПКМ
 // ============================================
-void UI::drawDetailedItemCard(sf::RenderWindow& window, sf::Vector2i mousePos, const ItemData& data)
+void UI::drawDetailedItemCard(sf::RenderWindow& window, sf::Vector2i mousePos, const ItemData& data, ItemQuality quality)
 {
     float cardW = 310.f;
     float cardH = 195.f;
@@ -809,8 +1140,8 @@ void UI::drawDetailedItemCard(sf::RenderWindow& window, sf::Vector2i mousePos, c
     // Фон карточки
     sf::RectangleShape bg({ cardW, cardH });
     bg.setPosition({ posX, posY });
-    bg.setFillColor(sf::Color(18, 20, 26, 252));
-    bg.setOutlineColor(sf::Color(215, 170, 80));
+    bg.setFillColor(sf::Color(58, 42, 30, 252));
+    bg.setOutlineColor(sf::Color(225, 180, 90));
     bg.setOutlineThickness(2.5f);
     window.draw(bg);
 
@@ -818,33 +1149,44 @@ void UI::drawDetailedItemCard(sf::RenderWindow& window, sf::Vector2i mousePos, c
     sf::RectangleShape innerBorder({ cardW - 8.f, cardH - 8.f });
     innerBorder.setPosition({ posX + 4.f, posY + 4.f });
     innerBorder.setFillColor(sf::Color::Transparent);
-    innerBorder.setOutlineColor(sf::Color(80, 70, 55, 160));
+    innerBorder.setOutlineColor(sf::Color(150, 112, 68, 160));
     innerBorder.setOutlineThickness(1.f);
     window.draw(innerBorder);
 
-    // Иконка предмета
-    drawItemIcon(window, posX + 12.f, posY + 12.f, Item{ data.id, 1 });
+    // Иконка предмета (с учетом качества)
+    drawItemIcon(window, posX + 12.f, posY + 12.f, Item{ data.id, 1, quality });
 
     // Название предмета
     sf::Text nameTxt(font);
-    nameTxt.setString(toUtf8(data.name));
+    std::string titleStr = data.name + getQualityTag(quality);
+    if (data.id == "watering_can")
+    {
+        titleStr += " (" + std::to_string(displayWaterLevel) + "/" + std::to_string(displayMaxWater) + ")";
+    }
+    nameTxt.setString(toUtf8(titleStr));
     nameTxt.setCharacterSize(16);
-    nameTxt.setFillColor(sf::Color(255, 230, 130));
-    nameTxt.setPosition({ posX + 54.f, posY + 10.f });
+    nameTxt.setFillColor(quality == ItemQuality::Gold ? sf::Color(255, 225, 85) :
+                         (quality == ItemQuality::Silver ? sf::Color(215, 232, 250) : sf::Color(255, 230, 130)));
+    nameTxt.setPosition({ posX + 62.f, posY + 10.f });
     window.draw(nameTxt);
 
-    // Категория, стак и цена продажи
+    // Категория, стак и цена продажи (с учетом бонуса качества)
     sf::Text catTxt(font);
     std::string catStr = data.category.empty() ? "Предмет" : data.category;
     std::string infoStr = "[" + catStr + "] • Стак: до " + std::to_string(data.maxStack);
-    if (data.sellPrice > 0)
+    int actualPrice = applyQualityPrice(data.sellPrice, quality);
+    if (actualPrice > 0)
     {
-        infoStr += " • Продажа: " + std::to_string(data.sellPrice) + " G";
+        infoStr += " • Продажа: " + std::to_string(actualPrice) + " G";
+    }
+    else if (data.id == "watering_can")
+    {
+        infoStr += " • Вода: " + std::to_string(displayWaterLevel) + "/" + std::to_string(displayMaxWater);
     }
     catTxt.setString(toUtf8(infoStr));
     catTxt.setCharacterSize(11);
-    catTxt.setFillColor(data.sellPrice > 0 ? sf::Color(255, 225, 120) : sf::Color(140, 200, 240));
-    catTxt.setPosition({ posX + 54.f, posY + 32.f });
+    catTxt.setFillColor(actualPrice > 0 ? sf::Color(255, 225, 120) : sf::Color(140, 200, 240));
+    catTxt.setPosition({ posX + 62.f, posY + 32.f });
     window.draw(catTxt);
 
     // Золотой разделитель
@@ -914,8 +1256,8 @@ void UI::drawHeldItem(sf::RenderWindow& window, const Player& player, const Item
     // Покачивание при ходьбе
     float bob = player.isMoving ? std::sin(player.animTimer * 2.f) * 1.5f : 0.f;
 
-    // Масштаб: аккуратные ~22x22 на экране под пропорции персонажа
-    float baseScale = 22.f / 32.f;
+    // Масштаб: компактные ~18x18 в руке персонажа сбоку
+    float baseScale = 18.f / 32.f;
     sprite.setOrigin({ 16.f, 16.f });
 
     float ix = cx;
@@ -926,32 +1268,32 @@ void UI::drawHeldItem(sf::RenderWindow& window, const Player& player, const Item
 
     if (player.dirY > 0)
     {
-        // Взгляд вниз: предмет перед игроком в руках
-        ix = cx - 2.f;
+        // Взгляд вниз: инструмент сбоку в правой руке, не перекрывает лицо и грудь
+        ix = cx + 11.f;
         iy = cy + 4.f + bob;
-        rot = -12.f;
+        rot = 16.f;
     }
     else if (player.dirY < 0)
     {
-        // Взгляд вверх: персонаж виден со спины, предмет приподнят
-        ix = cx + 8.f;
-        iy = cy - 2.f + bob;
-        rot = 18.f;
+        // Взгляд вверх: персонаж со спины, инструмент чуть сбоку в руке
+        ix = cx + 11.f;
+        iy = cy - 4.f + bob;
+        rot = -14.f;
     }
     else if (player.dirX > 0)
     {
-        // Взгляд вправо: предмет в руках вперед
-        ix = cx + 8.f;
+        // Взгляд вправо: предмет вынесен вперед в руке
+        ix = cx + 12.f;
         iy = cy + 3.f + bob;
-        rot = 15.f;
+        rot = 12.f;
     }
     else if (player.dirX < 0)
     {
         // Взгляд влево: предмет развернут влево
-        ix = cx - 8.f;
+        ix = cx - 12.f;
         iy = cy + 3.f + bob;
         scaleX = -baseScale;
-        rot = -15.f;
+        rot = -12.f;
     }
 
     sprite.setScale({ scaleX, scaleY });
@@ -1154,15 +1496,15 @@ void UI::drawAlchemy(sf::RenderWindow& window, const Inventory& inv, const ItemD
 // ============================================
 sf::FloatRect UI::getCraftingRecipeRect(int index)
 {
-    float startX = 235.f;
-    float startY = 222.f;
-    float colW = 240.f;
-    float rowH = 56.f;
-    float gapY = 8.f;
-    float gapX = 10.f;
+    float startX = INV_X + 26.f;
+    float startY = INV_Y + 56.f;
+    float colW = 352.f;
+    float rowH = 92.f;
+    float gapY = 20.f;
+    float gapX = 24.f;
 
-    int col = (index >= 4) ? 1 : 0;
-    int row = (index >= 4) ? (index - 4) : index;
+    int col = (index >= 3) ? 1 : 0;
+    int row = (index >= 3) ? (index - 3) : index;
 
     float x = startX + col * (colW + gapX);
     float y = startY + row * (rowH + gapY);
@@ -1183,18 +1525,14 @@ void UI::drawCraftingTab(sf::RenderWindow& window, const Inventory& inv, const I
 
     bool canChest = (inv.countItem("wood") >= 20);
     bool canTable = (inv.countItem("wood") >= 15 && inv.countItem("stone") >= 10);
-    bool canCauldron = (inv.countItem("stone") >= 15 && inv.countItem("wood") >= 5);
     bool canBed = (inv.countItem("wood") >= 25 && inv.countItem("fiber") >= 10);
-    bool canCarpet = (inv.countItem("fiber") >= 12);
     bool canFlask = (inv.countItem("stone") >= 1);
     bool canSeeds = (inv.countItem("berry") >= 1);
 
     std::vector<CraftItem> list = {
         { "chest", "Сундук (хранилище)", "20 Дерева", canChest },
-        { "alchemist_table", "Стол алхимика (ступка)", "15 Дер. + 10 Кам.", canTable },
-        { "cauldron", "Алхимический котел", "15 Кам. + 5 Дер.", canCauldron },
-        { "bed", "Уютная кровать", "25 Дер. + 10 Вол.", canBed },
-        { "carpet", "Мягкий ковер", "12 Волокна", canCarpet },
+        { "alchemist_table", "Стол алхимика (ступка)", "15 Дерева + 10 Камня", canTable },
+        { "bed", "Уютная кровать", "25 Дерева + 10 Волокна", canBed },
         { "empty_flask", "Пустой стекл. флакон", "1 Камень", canFlask },
         { "seeds", "Пакетик семян (2 шт.)", "1 Ягода", canSeeds }
     };
@@ -1202,6 +1540,14 @@ void UI::drawCraftingTab(sf::RenderWindow& window, const Inventory& inv, const I
     sf::Vector2i mpos = getMousePos(window);
     float mx = static_cast<float>(mpos.x);
     float my = static_cast<float>(mpos.y);
+
+    sf::Text hdr(font);
+    hdr.setString(toUtf8("Мастерская ремесленника"));
+    hdr.setCharacterSize(19);
+    hdr.setStyle(sf::Text::Bold);
+    hdr.setFillColor(sf::Color(255, 228, 145));
+    hdr.setPosition({ INV_X + 26.f, INV_Y + 18.f });
+    window.draw(hdr);
 
     for (size_t i = 0; i < list.size(); i++)
     {
@@ -1217,291 +1563,404 @@ void UI::drawCraftingTab(sf::RenderWindow& window, const Inventory& inv, const I
         box.setPosition(r.position);
         if (list[i].canCraft)
         {
-            box.setFillColor(hovered ? sf::Color(45, 55, 45, 240) : sf::Color(32, 40, 35, 215));
-            box.setOutlineColor(hovered ? sf::Color(120, 230, 120) : sf::Color(80, 160, 85));
+            box.setFillColor(hovered ? sf::Color(72, 92, 52, 240) : sf::Color(58, 72, 42, 225));
+            box.setOutlineColor(hovered ? sf::Color(150, 245, 130) : sf::Color(105, 185, 95));
         }
         else
         {
-            box.setFillColor(sf::Color(28, 28, 32, 190));
-            box.setOutlineColor(sf::Color(65, 65, 75));
+            box.setFillColor(sf::Color(80, 58, 42, 220));
+            box.setOutlineColor(sf::Color(140, 106, 70));
         }
-        box.setOutlineThickness(1.5f);
+        box.setOutlineThickness(1.8f);
         window.draw(box);
 
-        drawItemIcon(window, r.position.x + 8.f - 9.f, r.position.y + 4.f - 9.f, Item{ list[i].resultId, 1 });
+        drawItemIcon(window, r.position.x + 14.f, r.position.y + 14.f, Item{ list[i].resultId, 1 }, INV_SLOT_SIZE);
 
         sf::Text nameTxt(font);
         nameTxt.setString(toUtf8(list[i].name));
-        nameTxt.setCharacterSize(13);
-        nameTxt.setFillColor(list[i].canCraft ? sf::Color(240, 240, 240) : sf::Color(140, 140, 140));
-        nameTxt.setPosition({ r.position.x + 50.f, r.position.y + 6.f });
+        nameTxt.setCharacterSize(16);
+        nameTxt.setStyle(sf::Text::Bold);
+        nameTxt.setFillColor(list[i].canCraft ? sf::Color(250, 245, 225) : sf::Color(200, 182, 160));
+        nameTxt.setPosition({ r.position.x + 88.f, r.position.y + 16.f });
         window.draw(nameTxt);
 
         sf::Text costTxt(font);
         costTxt.setString(toUtf8("Нужно: " + list[i].costText));
-        costTxt.setCharacterSize(11);
-        costTxt.setFillColor(list[i].canCraft ? sf::Color(255, 215, 110) : sf::Color(180, 90, 90));
-        costTxt.setPosition({ r.position.x + 50.f, r.position.y + 28.f });
+        costTxt.setCharacterSize(14);
+        costTxt.setFillColor(list[i].canCraft ? sf::Color(255, 225, 120) : sf::Color(235, 130, 115));
+        costTxt.setPosition({ r.position.x + 88.f, r.position.y + 46.f });
         window.draw(costTxt);
     }
 }
 
 // ============================================
-// ВКЛАДКА ДНЕВНИКА В ИНВЕНТАРЕ (СТРАНИЦЫ СЛЕВА, КАТЕГОРИИ СПРАВА)
+// ВКЛАДКА ДНЕВНИКА В ИНВЕНТАРЕ (КРУПНЫЙ И ЖИВОЙ)
 // ============================================
-void UI::drawJournalTab(sf::RenderWindow& window, int selectedCategory, const AlchemySystem* alchemy, const std::vector<QuestRecord>* dailyQuests, const Inventory* inv)
+void UI::drawJournalTab(sf::RenderWindow& window, int selectedCategory, const AlchemySystem* alchemy, const std::vector<QuestRecord>* dailyQuests, const Inventory* inv, int journalPage)
 {
-    float startX = 235.f;
-    float startY = 220.f;
-    float pageW = 350.f;
-    float pageH = 270.f;
+    float startX = INV_X + 20.f;
+    float startY = INV_Y + 18.f;
+    float pageW = 556.f;
+    float pageH = 414.f;
 
     sf::Vector2i mpos = getMousePos(window);
     float mx = static_cast<float>(mpos.x);
     float my = static_cast<float>(mpos.y);
 
-    // 1. Вкладки категорий СПРАВА (закладки книги: Задания, Зелья, Растения, Ремесло)
+    // 1. Вкладки категорий СПРАВА (закладки книги)
     const char* categoryNames[] = { "Задания", "Зелья", "Растения", "Ремесло" };
-    float tabX = startX + pageW + 10.f; // 595.f
-    float tabW = 120.f;
-    float tabH = 30.f;
+    const sf::Color catAccents[] = {
+        sf::Color(255, 215, 95),
+        sf::Color(200, 145, 255),
+        sf::Color(125, 230, 140),
+        sf::Color(245, 180, 105)
+    };
 
     for (int c = 0; c < 4; c++)
     {
-        float ty = startY + 12.f + c * 38.f;
+        sf::FloatRect cr = getJournalCategoryRect(c);
         bool isSel = (selectedCategory == c);
-        bool hovered = isInsideRect(mx, my, tabX, ty, tabW, tabH);
+        bool hovered = cr.contains({ mx, my });
 
-        sf::RectangleShape catTab({ tabW, tabH });
-        catTab.setPosition({ tabX, ty });
+        sf::RectangleShape catTab(cr.size);
+        catTab.setPosition(cr.position);
         if (isSel)
         {
-            catTab.setFillColor(sf::Color(55, 50, 65, 255));
-            catTab.setOutlineColor(sf::Color(255, 215, 80));
-            catTab.setOutlineThickness(2.f);
+            catTab.setFillColor(sf::Color(92, 65, 44, 255));
+            catTab.setOutlineColor(catAccents[c]);
+            catTab.setOutlineThickness(2.2f);
         }
         else
         {
-            catTab.setFillColor(hovered ? sf::Color(40, 38, 48) : sf::Color(28, 26, 35, 220));
-            catTab.setOutlineColor(sf::Color(90, 80, 70));
+            catTab.setFillColor(hovered ? sf::Color(78, 56, 39) : sf::Color(54, 39, 28, 230));
+            catTab.setOutlineColor(sf::Color(145, 110, 72));
             catTab.setOutlineThickness(1.5f);
         }
         window.draw(catTab);
 
+        sf::RectangleShape mark({ 6.f, cr.size.y - 8.f });
+        mark.setPosition({ cr.position.x + 5.f, cr.position.y + 4.f });
+        mark.setFillColor(catAccents[c]);
+        window.draw(mark);
+
         sf::Text catTxt(font);
         catTxt.setString(toUtf8(categoryNames[c]));
-        catTxt.setCharacterSize(13);
-        catTxt.setFillColor(isSel ? sf::Color(255, 230, 130) : sf::Color(175, 175, 185));
+        catTxt.setCharacterSize(15);
+        catTxt.setStyle(isSel ? sf::Text::Bold : sf::Text::Regular);
+        catTxt.setFillColor(isSel ? sf::Color(255, 238, 175) : sf::Color(220, 200, 175));
         sf::FloatRect cb = catTxt.getLocalBounds();
-        catTxt.setPosition({ tabX + (tabW - cb.size.x) / 2.f, ty + 6.f });
+        catTxt.setPosition({ cr.position.x + (cr.size.x - cb.size.x) / 2.f + 3.f, cr.position.y + 11.f });
         window.draw(catTxt);
     }
 
-    // 2. Страница СЛЕВА (пергаментная панель выбранной категории)
+    // 2. Страница СЛЕВА (тёплая пергаментная панель)
     sf::RectangleShape pageBg({ pageW, pageH });
     pageBg.setPosition({ startX, startY });
-    pageBg.setFillColor(sf::Color(24, 24, 30, 240));
-    pageBg.setOutlineColor(sf::Color(120, 95, 60));
-    pageBg.setOutlineThickness(1.5f);
+    pageBg.setFillColor(sf::Color(52, 37, 26, 245));
+    pageBg.setOutlineColor(sf::Color(180, 140, 82));
+    pageBg.setOutlineThickness(1.8f);
     window.draw(pageBg);
 
-    // Заголовок страницы
     sf::Text header(font);
-    header.setCharacterSize(15);
-    header.setFillColor(sf::Color(255, 220, 110));
-    header.setPosition({ startX + 12.f, startY + 10.f });
+    header.setCharacterSize(18);
+    header.setStyle(sf::Text::Bold);
+    header.setFillColor(sf::Color(255, 226, 130));
+    header.setPosition({ startX + 16.f, startY + 12.f });
 
-    if (selectedCategory == 0) // Задания (Ежедневные заказы)
+    if (selectedCategory == 0) // Задания
     {
         header.setString(toUtf8("Ежедневные заказы жителей"));
         window.draw(header);
 
         if (dailyQuests != nullptr && !dailyQuests->empty())
         {
-            float rowY = startY + 34.f;
+            float rowY = startY + 46.f;
             for (size_t i = 0; i < dailyQuests->size() && i < 3; i++)
             {
                 const auto& q = (*dailyQuests)[i];
-                sf::RectangleShape rowBox({ pageW - 20.f, 68.f });
-                rowBox.setPosition({ startX + 10.f, rowY });
-                rowBox.setFillColor(q.isCompleted ? sf::Color(30, 45, 34, 220) : sf::Color(32, 28, 38, 200));
-                rowBox.setOutlineColor(q.isCompleted ? sf::Color(100, 200, 120) : sf::Color(120, 95, 70));
-                rowBox.setOutlineThickness(1.f);
+                sf::RectangleShape rowBox({ pageW - 28.f, 108.f });
+                rowBox.setPosition({ startX + 14.f, rowY });
+                rowBox.setFillColor(q.isCompleted ? sf::Color(48, 72, 46, 235) : sf::Color(76, 56, 40, 230));
+                rowBox.setOutlineColor(q.isCompleted ? sf::Color(115, 210, 125) : sf::Color(165, 126, 78));
+                rowBox.setOutlineThickness(1.5f);
                 window.draw(rowBox);
 
-                drawItemIcon(window, startX + 14.f, rowY + 14.f, Item{ q.targetItemId, q.targetCount });
+                drawItemIcon(window, startX + 20.f, rowY + 20.f, Item{ q.targetItemId, q.targetCount }, INV_SLOT_SIZE);
 
-                // Клиент и название
                 sf::Text qTitle(font);
-                qTitle.setString(toUtf8(q.clientName + ": " + q.title));
-                qTitle.setCharacterSize(12);
-                qTitle.setFillColor(sf::Color(255, 225, 120));
-                qTitle.setPosition({ startX + 54.f, rowY + 6.f });
+                qTitle.setString(toUtf8(q.clientName + " • " + q.title));
+                qTitle.setCharacterSize(15);
+                qTitle.setStyle(sf::Text::Bold);
+                qTitle.setFillColor(sf::Color(255, 230, 135));
+                qTitle.setPosition({ startX + 94.f, rowY + 10.f });
                 window.draw(qTitle);
 
-                // Описание задачи
                 sf::Text qDesc(font);
                 qDesc.setString(toUtf8(q.description));
-                qDesc.setCharacterSize(11);
-                qDesc.setFillColor(sf::Color(210, 215, 230));
-                qDesc.setPosition({ startX + 54.f, rowY + 25.f });
+                qDesc.setCharacterSize(13);
+                qDesc.setFillColor(sf::Color(238, 226, 205));
+                qDesc.setPosition({ startX + 94.f, rowY + 34.f });
                 window.draw(qDesc);
 
-                // Статус
+                int hasCount = inv ? inv->countItem(q.targetItemId) : 0;
+                float pct = q.isCompleted ? 1.f : std::clamp(static_cast<float>(hasCount) / static_cast<float>(std::max(1, q.targetCount)), 0.f, 1.f);
+
+                sf::RectangleShape pBg({ pageW - 140.f, 10.f });
+                pBg.setPosition({ startX + 94.f, rowY + 58.f });
+                pBg.setFillColor(sf::Color(34, 24, 18));
+                pBg.setOutlineColor(sf::Color(125, 95, 62));
+                pBg.setOutlineThickness(1.f);
+                window.draw(pBg);
+
+                if (pct > 0.f)
+                {
+                    sf::RectangleShape pFill({ (pageW - 142.f) * pct, 8.f });
+                    pFill.setPosition({ startX + 95.f, rowY + 59.f });
+                    pFill.setFillColor(q.isCompleted ? sf::Color(110, 220, 125) : sf::Color(240, 195, 75));
+                    window.draw(pFill);
+                }
+
                 sf::Text qStatus(font);
                 if (q.isCompleted)
                 {
-                    qStatus.setString(toUtf8("[Сдано] Награда получена"));
-                    qStatus.setFillColor(sf::Color(130, 255, 150));
+                    qStatus.setString(toUtf8("Сдано! Награда " + std::to_string(q.rewardGold) + "G получена"));
+                    qStatus.setFillColor(sf::Color(145, 245, 155));
+                }
+                else if (hasCount >= q.targetCount)
+                {
+                    qStatus.setString(toUtf8("Готово (" + std::to_string(hasCount) + "/" + std::to_string(q.targetCount) + ") — сдайте на доске за +" + std::to_string(q.rewardGold) + "G!"));
+                    qStatus.setFillColor(sf::Color(255, 232, 95));
                 }
                 else
                 {
-                    int hasCount = inv ? inv->countItem(q.targetItemId) : 0;
-                    if (hasCount >= q.targetCount)
-                    {
-                        qStatus.setString(toUtf8("[Готово] Сдайте на доске! (+" + std::to_string(q.rewardGold) + "g)"));
-                        qStatus.setFillColor(sf::Color(255, 230, 90));
-                    }
-                    else
-                    {
-                        qStatus.setString(toUtf8("В наличии: " + std::to_string(hasCount) + "/" + std::to_string(q.targetCount) + " (Награда: " + std::to_string(q.rewardGold) + "g)"));
-                        qStatus.setFillColor(sf::Color(180, 180, 195));
-                    }
+                    qStatus.setString(toUtf8("Собрано: " + std::to_string(hasCount) + "/" + std::to_string(q.targetCount) + "  •  Награда: " + std::to_string(q.rewardGold) + "G"));
+                    qStatus.setFillColor(sf::Color(215, 198, 175));
                 }
-                qStatus.setCharacterSize(10);
-                qStatus.setPosition({ startX + 54.f, rowY + 46.f });
+                qStatus.setCharacterSize(13);
+                qStatus.setPosition({ startX + 94.f, rowY + 76.f });
                 window.draw(qStatus);
 
-                rowY += 74.f;
+                rowY += 116.f;
             }
         }
         else
         {
             sf::Text noQ(font);
-            noQ.setString(toUtf8("Нет активных поручений на сегодня.\nПроверьте доску заказов завтра!"));
-            noQ.setCharacterSize(12);
-            noQ.setFillColor(sf::Color(180, 180, 190));
-            noQ.setPosition({ startX + 20.f, startY + 60.f });
+            noQ.setString(toUtf8("На сегодня поручений пока нет.\nЗагляните к доске заказов завтра утром!"));
+            noQ.setCharacterSize(15);
+            noQ.setFillColor(sf::Color(215, 200, 180));
+            noQ.setPosition({ startX + 24.f, startY + 80.f });
             window.draw(noQ);
         }
     }
     else if (selectedCategory == 1) // Зелья
     {
-        header.setString(toUtf8("Книга рецептов зельеварения"));
+        int discovered = 0;
+        if (alchemy)
+        {
+            for (const auto& r : alchemy->getRecipes())
+            {
+                if (r.discovered) discovered++;
+            }
+        }
+        int totalRec = alchemy ? static_cast<int>(alchemy->getRecipes().size()) : 0;
+        header.setString(toUtf8("Книга рецептов (" + std::to_string(discovered) + " / " + std::to_string(totalRec) + ")"));
         window.draw(header);
 
         if (alchemy != nullptr)
         {
             const auto& rlist = alchemy->getRecipes();
-            float rowY = startY + 34.f;
-            int countShown = 0;
-            for (size_t i = 0; i < rlist.size() && countShown < 3; i++)
+            int totalPages = std::max(1, (totalRec + 2) / 3);
+            int curPage = std::clamp(journalPage, 0, totalPages - 1);
+            size_t startIdx = static_cast<size_t>(curPage * 3);
+
+            float rowY = startY + 46.f;
+            for (size_t i = startIdx; i < rlist.size() && i < startIdx + 3; i++)
             {
                 const auto& r = rlist[i];
-                if (!r.discovered && countShown >= 2) continue; // показать первые открытые или одну закрытую
-
-                sf::RectangleShape rowBox({ pageW - 20.f, 68.f });
-                rowBox.setPosition({ startX + 10.f, rowY });
-                rowBox.setFillColor(r.discovered ? sf::Color(35, 42, 38, 220) : sf::Color(28, 28, 34, 200));
-                rowBox.setOutlineColor(r.discovered ? sf::Color(100, 180, 110) : sf::Color(70, 70, 85));
-                rowBox.setOutlineThickness(1.f);
+                sf::RectangleShape rowBox({ pageW - 28.f, 102.f });
+                rowBox.setPosition({ startX + 14.f, rowY });
+                rowBox.setFillColor(r.discovered ? sf::Color(64, 46, 78, 230) : sf::Color(46, 35, 30, 215));
+                rowBox.setOutlineColor(r.discovered ? sf::Color(175, 130, 235) : sf::Color(125, 96, 68));
+                rowBox.setOutlineThickness(1.4f);
                 window.draw(rowBox);
 
                 if (r.discovered)
                 {
-                    drawItemIcon(window, startX + 14.f, rowY + 14.f, Item{ r.resultId, 1 });
+                    drawItemIcon(window, startX + 20.f, rowY + 19.f, Item{ r.resultId, 1 }, INV_SLOT_SIZE);
 
                     sf::Text rName(font);
                     rName.setString(toUtf8(r.name));
-                    rName.setCharacterSize(13);
-                    rName.setFillColor(sf::Color(255, 225, 120));
-                    rName.setPosition({ startX + 54.f, rowY + 6.f });
+                    rName.setCharacterSize(15);
+                    rName.setStyle(sf::Text::Bold);
+                    rName.setFillColor(sf::Color(255, 228, 135));
+                    rName.setPosition({ startX + 94.f, rowY + 8.f });
                     window.draw(rName);
 
                     sf::Text rForm(font);
-                    rForm.setString(toUtf8("Рецепт: " + r.formulaText));
-                    rForm.setCharacterSize(11);
-                    rForm.setFillColor(sf::Color(170, 225, 255));
-                    rForm.setPosition({ startX + 54.f, rowY + 26.f });
+                    rForm.setString(toUtf8("Вода + " + r.formulaText));
+                    rForm.setCharacterSize(13);
+                    rForm.setFillColor(sf::Color(175, 225, 255));
+                    rForm.setPosition({ startX + 94.f, rowY + 32.f });
                     window.draw(rForm);
 
                     sf::Text rEff(font);
-                    rEff.setString(toUtf8("Эффект: " + r.effectText));
-                    rEff.setCharacterSize(10);
-                    rEff.setFillColor(sf::Color(190, 235, 180));
-                    rEff.setPosition({ startX + 54.f, rowY + 44.f });
+                    rEff.setString(toUtf8(wrapString(font, r.effectText, 12, pageW - 122.f)));
+                    rEff.setCharacterSize(12);
+                    rEff.setFillColor(sf::Color(165, 245, 175));
+                    rEff.setPosition({ startX + 94.f, rowY + 55.f });
                     window.draw(rEff);
                 }
                 else
                 {
+                    drawItemIcon(window, startX + 20.f, rowY + 19.f, Item{ "empty_flask", 1 }, INV_SLOT_SIZE);
+
                     sf::Text rName(font);
-                    rName.setString(toUtf8("??? Запечатанный рецепт"));
-                    rName.setCharacterSize(13);
-                    rName.setFillColor(sf::Color(160, 160, 175));
-                    rName.setPosition({ startX + 18.f, rowY + 10.f });
+                    rName.setString(toUtf8("??? Неизученный рецепт"));
+                    rName.setCharacterSize(15);
+                    rName.setStyle(sf::Text::Bold);
+                    rName.setFillColor(sf::Color(190, 170, 155));
+                    rName.setPosition({ startX + 94.f, rowY + 20.f });
                     window.draw(rName);
 
                     sf::Text rHint(font);
-                    rHint.setString(toUtf8("Экспериментируйте у котла (клавиша R)\nс чистой водой, травами и порошками!"));
-                    rHint.setCharacterSize(11);
-                    rHint.setFillColor(sf::Color(130, 130, 145));
-                    rHint.setPosition({ startX + 18.f, rowY + 30.f });
+                    rHint.setString(toUtf8("Смешайте воду с травами или порошками в котле [R]!"));
+                    rHint.setCharacterSize(13);
+                    rHint.setFillColor(sf::Color(165, 148, 132));
+                    rHint.setPosition({ startX + 94.f, rowY + 48.f });
                     window.draw(rHint);
                 }
 
-                rowY += 74.f;
-                countShown++;
+                rowY += 107.f;
             }
+
+            // Перелистывание страниц
+            sf::FloatRect prevR = getJournalPrevPageRect();
+            sf::FloatRect nextR = getJournalNextPageRect();
+            bool hPrev = prevR.contains({ mx, my });
+            bool hNext = nextR.contains({ mx, my });
+
+            sf::RectangleShape prevB(prevR.size);
+            prevB.setPosition(prevR.position);
+            prevB.setFillColor((curPage > 0 && hPrev) ? sf::Color(112, 82, 56) : sf::Color(72, 52, 36));
+            prevB.setOutlineColor(sf::Color(215, 175, 95));
+            prevB.setOutlineThickness(1.4f);
+            window.draw(prevB);
+
+            sf::Text pTxt(font);
+            pTxt.setString("<");
+            pTxt.setCharacterSize(16);
+            pTxt.setFillColor(sf::Color(255, 235, 180));
+            pTxt.setPosition({ prevR.position.x + 15.f, prevR.position.y + 4.f });
+            window.draw(pTxt);
+
+            sf::Text pgNum(font);
+            pgNum.setString(toUtf8("Стр. " + std::to_string(curPage + 1) + " / " + std::to_string(totalPages)));
+            pgNum.setCharacterSize(14);
+            pgNum.setFillColor(sf::Color(245, 225, 165));
+            pgNum.setPosition({ prevR.position.x + 62.f, prevR.position.y + 5.f });
+            window.draw(pgNum);
+
+            sf::RectangleShape nextB(nextR.size);
+            nextB.setPosition(nextR.position);
+            nextB.setFillColor((curPage < totalPages - 1 && hNext) ? sf::Color(112, 82, 56) : sf::Color(72, 52, 36));
+            nextB.setOutlineColor(sf::Color(215, 175, 95));
+            nextB.setOutlineThickness(1.4f);
+            window.draw(nextB);
+
+            sf::Text nTxt(font);
+            nTxt.setString(">");
+            nTxt.setCharacterSize(16);
+            nTxt.setFillColor(sf::Color(255, 235, 180));
+            nTxt.setPosition({ nextR.position.x + 15.f, nextR.position.y + 4.f });
+            window.draw(nTxt);
         }
     }
-    else if (selectedCategory == 2) // Растения
+    else if (selectedCategory == 2) // Растения и природа
     {
-        header.setString(toUtf8("Атлас трав, культур и погоды"));
+        header.setString(toUtf8("Атлас культур, деревьев и полива"));
         window.draw(header);
 
-        sf::Text body(font);
-        body.setString(toUtf8(
-            "- Аптечная ромашка:\n"
-            "  Выращивается из семян. Основа для отваров и чая.\n"
-            "  Защищает от ночного обморока и восстанавливает силы!\n\n"
-            "- Лесная ягода:\n"
-            "  Растет на полях фермы. Дает мгновенный заряд бодрости\n"
-            "  или перетирается в ступке в алхимический порошок.\n\n"
-            "- Ромашковая пыльца и порошки (1 порошок = 2 сырья):\n"
-            "  Максимальная насыщенность зелий достигается только\n"
-            "  через тонкий помол в ступке алхимического стола!\n\n"
-            "- Полив и погода:\n"
-            "  Поливайте грядки лейкой каждый день. В дождь\n"
-            "  все вспаханные грядки поливаются автоматически!"
-        ));
-        body.setCharacterSize(11);
-        body.setFillColor(sf::Color(215, 225, 220));
-        body.setPosition({ startX + 12.f, startY + 34.f });
-        window.draw(body);
+        struct PlantCard { std::string icon; std::string title; std::string text; sf::Color accent; };
+        const PlantCard pCards[4] = {
+            { "berry", "Лесная ягода", "Растёт 3 дня на политой грядке. Восстанавливает +15 энергии и перетирается в ягодный порошок.", sf::Color(245, 125, 145) },
+            { "chamomile", "Аптечная ромашка", "Созревает 4 дня. Основа целебных отваров, защищает от ночного обморока. Часто возвращает семечко.", sf::Color(145, 235, 145) },
+            { "acorn", "Дубы и жёлуди", "Посадите жёлудь на свободную землю — со временем вырастет взрослый дуб (даёт 4 бревна и жёлуди).", sf::Color(225, 180, 105) },
+            { "watering_can", "Лейка, пруд и качество", "В лейке 12 порций воды — пополняйте у пруда [E]! Навык Травничества открывает Серебряный и Золотой урожай.", sf::Color(125, 210, 255) }
+        };
+
+        float ry = startY + 46.f;
+        for (int i = 0; i < 4; ++i)
+        {
+            sf::RectangleShape card({ pageW - 28.f, 82.f });
+            card.setPosition({ startX + 14.f, ry });
+            card.setFillColor(sf::Color(74, 54, 38, 230));
+            card.setOutlineColor(sf::Color(150, 114, 74));
+            card.setOutlineThickness(1.3f);
+            window.draw(card);
+
+            drawItemIcon(window, startX + 20.f, ry + 9.f, Item{ pCards[i].icon, 1 }, INV_SLOT_SIZE);
+
+            sf::Text tTitle(font);
+            tTitle.setString(toUtf8(pCards[i].title));
+            tTitle.setCharacterSize(14);
+            tTitle.setStyle(sf::Text::Bold);
+            tTitle.setFillColor(pCards[i].accent);
+            tTitle.setPosition({ startX + 94.f, ry + 8.f });
+            window.draw(tTitle);
+
+            sf::Text tBody(font);
+            tBody.setString(toUtf8(wrapString(font, pCards[i].text, 12, pageW - 126.f)));
+            tBody.setCharacterSize(12);
+            tBody.setFillColor(sf::Color(236, 226, 208));
+            tBody.setPosition({ startX + 94.f, ry + 30.f });
+            window.draw(tBody);
+
+            ry += 90.f;
+        }
     }
-    else // Ремесло
+    else // Ремесло и советы
     {
-        header.setString(toUtf8("Руководство мастера и усадьба"));
+        header.setString(toUtf8("Справочник мастера и советы"));
         window.draw(header);
 
-        sf::Text body(font);
-        body.setString(toUtf8(
-            "- Уютный дом и сон:\n"
-            "  Нажмите [E] у кровати, чтобы восстановить силы.\n"
-            "  Ложитесь до 02:00, чтобы избежать обморока!\n\n"
-            "- Доска объявлений и заказов:\n"
-            "  Выполняйте ежедневные заказы жителей долины за\n"
-            "  золото и покупайте семена ромашки в лавке.\n\n"
-            "- Ящик сбыта товаров (Shipping Bin):\n"
-            "  Складывайте урожай и зелья — ночью они\n"
-            "  автоматически продаются с подробным отчетом!\n\n"
-            "- Котел и ступка:\n"
-            "  Измельчайте сырье и варите чудодейственные зелья."
-        ));
-        body.setCharacterSize(11);
-        body.setFillColor(sf::Color(230, 225, 210));
-        body.setPosition({ startX + 12.f, startY + 34.f });
-        window.draw(body);
+        struct CraftGuide { std::string icon; std::string title; std::string text; sf::Color accent; };
+        const CraftGuide gCards[4] = {
+            { "cauldron", "Котёл и ступка алхимика", "Мелите травы в ступке (1 порошок = 2 сырья) для мощных эликсиров. Качество трав повышает силу и цену зелья.", sf::Color(200, 145, 255) },
+            { "chest", "Сундуки, ящик сбыта и перенос", "Двойной клик быстро переносит вещи между сундуком, рюкзаком и хотбаром. Ночью товары из ящика сбыта продаются.", sf::Color(255, 215, 105) },
+            { "bed", "Сон, комендантский час и дом", "Ложитесь спать [E] до 02:00! Иначе утром останется 50% сил (или 100%, если выпили ромашковый отвар).", sf::Color(150, 225, 255) },
+            { "pickaxe", "Перестановка и осмотр", "Удерживайте ПКМ на предмете, чтобы узнать цену и эффекты. Мебель переносится 3 ударами кирки или топора.", sf::Color(165, 235, 165) }
+        };
+
+        float ry = startY + 46.f;
+        for (int i = 0; i < 4; ++i)
+        {
+            sf::RectangleShape card({ pageW - 28.f, 82.f });
+            card.setPosition({ startX + 14.f, ry });
+            card.setFillColor(sf::Color(74, 54, 38, 230));
+            card.setOutlineColor(sf::Color(150, 114, 74));
+            card.setOutlineThickness(1.3f);
+            window.draw(card);
+
+            drawItemIcon(window, startX + 20.f, ry + 9.f, Item{ gCards[i].icon, 1 }, INV_SLOT_SIZE);
+
+            sf::Text tTitle(font);
+            tTitle.setString(toUtf8(gCards[i].title));
+            tTitle.setCharacterSize(14);
+            tTitle.setStyle(sf::Text::Bold);
+            tTitle.setFillColor(gCards[i].accent);
+            tTitle.setPosition({ startX + 94.f, ry + 8.f });
+            window.draw(tTitle);
+
+            sf::Text tBody(font);
+            tBody.setString(toUtf8(wrapString(font, gCards[i].text, 12, pageW - 126.f)));
+            tBody.setCharacterSize(12);
+            tBody.setFillColor(sf::Color(236, 226, 208));
+            tBody.setPosition({ startX + 94.f, ry + 30.f });
+            window.draw(tBody);
+
+            ry += 90.f;
+        }
     }
 }
 
@@ -1539,6 +1998,7 @@ void UI::drawMortarStation(sf::RenderWindow& window,
 sf::FloatRect UI::getMainMenuButtonRect(int index) { return MenuUI::getMainMenuButtonRect(index); }
 sf::FloatRect UI::getPauseMenuButtonRect(int index) { return MenuUI::getPauseMenuButtonRect(index); }
 sf::FloatRect UI::getAboutBackButtonRect() { return MenuUI::getAboutBackButtonRect(); }
+sf::FloatRect UI::getControlsBackButtonRect() { return MenuUI::getControlsBackButtonRect(); }
 sf::FloatRect UI::getSettingsBackButtonRect() { return MenuUI::getSettingsBackButtonRect(); }
 sf::FloatRect UI::getSettingsSoundMinusRect() { return MenuUI::getSettingsSoundMinusRect(); }
 sf::FloatRect UI::getSettingsSoundPlusRect() { return MenuUI::getSettingsSoundPlusRect(); }
@@ -1579,6 +2039,11 @@ void UI::drawAboutModal(sf::RenderWindow& window, int hoveredButton)
     MenuUI::drawAboutModal(window, font, hoveredButton);
 }
 
+void UI::drawControlsModal(sf::RenderWindow& window, int hoveredButton)
+{
+    MenuUI::drawControlsModal(window, font, hoveredButton);
+}
+
 // Отчёт о сне
 sf::FloatRect UI::getSleepReportNextButtonRect() { return SleepReportUI::getNextButtonRect(); }
 void UI::drawSleepReport(sf::RenderWindow& window, const SleepReport& report, float animTime, bool isNextHovered)
@@ -1595,4 +2060,327 @@ sf::FloatRect UI::getOrdersBoardShopBuyButtonRect(int itemIndex) { return Orders
 void UI::drawOrdersBoardModal(sf::RenderWindow& window, int activeTab, const std::vector<QuestRecord>& quests, const std::vector<ShopCatalogItem>& shopItems, const Inventory& inv, int playerGold, const ItemDatabase& itemDB, sf::Vector2f mousePos)
 {
     OrdersBoardUI::draw(window, font, *this, activeTab, quests, shopItems, inv, playerGold, itemDB, mousePos);
+}
+
+// ============================================
+// ВКЛАДКА «НАВЫКИ» (КРУПНЫМИ СТОЛБИКАМИ, v2.2.0)
+// ============================================
+void UI::drawSkillsTab(sf::RenderWindow& window, const SkillSystem* skills)
+{
+    float startX = INV_X + 24.f;
+    float startY = INV_Y + 18.f;
+
+    sf::Text hdr(font);
+    hdr.setString(toUtf8("Навыки фермера и алхимика"));
+    hdr.setCharacterSize(19);
+    hdr.setStyle(sf::Text::Bold);
+    hdr.setFillColor(sf::Color(255, 228, 145));
+    hdr.setPosition({ startX + 2.f, startY });
+    window.draw(hdr);
+
+    if (!skills) return;
+
+    struct SkillCol {
+        SkillType type;
+        std::string iconId;
+        sf::Color accent;
+        std::string b1;
+        std::string b2;
+        std::string b3;
+        std::string nextHint;
+    };
+
+    int herbSilv = static_cast<int>(std::round(skills->getSilverCropChance() * 100.f));
+    int herbGold = static_cast<int>(std::round(skills->getGoldCropChance() * 100.f));
+    int herbSave = static_cast<int>(std::round(skills->getHerbalismEnergySaveChance() * 100.f));
+
+    int forDrop = static_cast<int>(std::round(skills->getForagingBonusDropChance() * 100.f));
+    int forSave = static_cast<int>(std::round(skills->getForagingEnergySaveChance() * 100.f));
+
+    int alcDbl = static_cast<int>(std::round(skills->getDoubleBrewChance() * 100.f));
+    int alcUpg = static_cast<int>(std::round(skills->getPotionUpgradeChance() * 100.f));
+
+    const SkillCol cols[3] = {
+        {
+            SkillType::Herbalism,
+            "chamomile",
+            sf::Color(115, 225, 130),
+            "Серебр. урожай: " + std::to_string(herbSilv) + "%",
+            "Золотой урожай: " + std::to_string(herbGold) + "%",
+            "Эконом. энергии: " + std::to_string(herbSave) + "%",
+            "След. ур.: +1.5% сер., +1% зол., +2% экон."
+        },
+        {
+            SkillType::Foraging,
+            "axe",
+            sf::Color(245, 185, 95),
+            "Доп. ресурс: +" + std::to_string(forDrop) + "%",
+            "Эконом. энергии: " + std::to_string(forSave) + "%",
+            "Опыт: рубка и камень",
+            "След. ур.: +2.5% дроп, +2% экон."
+        },
+        {
+            SkillType::Alchemy,
+            "berry_elixir",
+            sf::Color(200, 145, 255),
+            "Двойная варка: " + std::to_string(alcDbl) + "%",
+            "Апгрейд зелья: " + std::to_string(alcUpg) + "%",
+            "Опыт: ступка и котел",
+            "След. ур.: +1.5% x2 варка, +2% апгр."
+        }
+    };
+
+    float colW = 232.f;
+    float colH = 374.f;
+    float gap = 18.f;
+    float cardY = INV_Y + 54.f;
+
+    for (int i = 0; i < 3; ++i)
+    {
+        const auto& c = cols[i];
+        float cx = startX + i * (colW + gap);
+        int lvl = skills->getLevel(c.type);
+        int xp = skills->getXp(c.type);
+        int need = skills->getXpForNextLevel(lvl);
+
+        sf::RectangleShape card({ colW, colH });
+        card.setPosition({ cx, cardY });
+        card.setFillColor(sf::Color(54, 39, 28, 240));
+        card.setOutlineColor(sf::Color(165, 126, 78));
+        card.setOutlineThickness(1.8f);
+        window.draw(card);
+
+        // Иконка навыка сверху по центру
+        sf::RectangleShape iconBox({ 62.f, 62.f });
+        iconBox.setPosition({ cx + (colW - 62.f) / 2.f, cardY + 18.f });
+        iconBox.setFillColor(sf::Color(78, 56, 40));
+        iconBox.setOutlineColor(c.accent);
+        iconBox.setOutlineThickness(2.2f);
+        window.draw(iconBox);
+
+        auto it = itemIcons.find(c.iconId);
+        if (it != itemIcons.end())
+        {
+            sf::Sprite sp(it->second);
+            sp.setScale({ 1.45f, 1.45f });
+            sp.setPosition({ cx + (colW - 46.f) / 2.f, cardY + 26.f });
+            window.draw(sp);
+        }
+
+        // Название навыка по центру
+        sf::Text sName(font);
+        sName.setString(toUtf8(SkillSystem::getSkillName(c.type)));
+        sName.setCharacterSize(17);
+        sName.setStyle(sf::Text::Bold);
+        sName.setFillColor(c.accent);
+        sf::FloatRect nb = sName.getLocalBounds();
+        sName.setPosition({ cx + (colW - nb.size.x) / 2.f - nb.position.x, cardY + 92.f });
+        window.draw(sName);
+
+        // Уровень
+        sf::Text lvlTxt(font);
+        lvlTxt.setString(toUtf8("Уровень " + std::to_string(lvl) + " / " + std::to_string(SkillSystem::MAX_LEVEL)));
+        lvlTxt.setCharacterSize(15);
+        lvlTxt.setFillColor(sf::Color(250, 242, 225));
+        sf::FloatRect lb = lvlTxt.getLocalBounds();
+        lvlTxt.setPosition({ cx + (colW - lb.size.x) / 2.f - lb.position.x, cardY + 120.f });
+        window.draw(lvlTxt);
+
+        // Полоска прогресса XP
+        float barX = cx + 20.f;
+        float barY = cardY + 152.f;
+        float barW = colW - 40.f;
+        float barH = 14.f;
+
+        sf::RectangleShape barBg({ barW, barH });
+        barBg.setPosition({ barX, barY });
+        barBg.setFillColor(sf::Color(34, 24, 18));
+        barBg.setOutlineColor(sf::Color(125, 95, 62));
+        barBg.setOutlineThickness(1.2f);
+        window.draw(barBg);
+
+        float pct = (lvl >= SkillSystem::MAX_LEVEL || need <= 0) ? 1.f : std::clamp(static_cast<float>(xp) / static_cast<float>(need), 0.f, 1.f);
+        if (pct > 0.f)
+        {
+            sf::RectangleShape barFill({ (barW - 2.f) * pct, barH - 2.f });
+            barFill.setPosition({ barX + 1.f, barY + 1.f });
+            barFill.setFillColor(c.accent);
+            window.draw(barFill);
+        }
+
+        sf::Text xpTxt(font);
+        std::string xpStr = (lvl >= SkillSystem::MAX_LEVEL)
+            ? "МАКС. УРОВЕНЬ"
+            : (std::to_string(xp) + " / " + std::to_string(need) + " XP");
+        xpTxt.setString(toUtf8(xpStr));
+        xpTxt.setCharacterSize(13);
+        xpTxt.setFillColor(sf::Color(225, 210, 185));
+        sf::FloatRect xb = xpTxt.getLocalBounds();
+        xpTxt.setPosition({ cx + (colW - xb.size.x) / 2.f - xb.position.x, cardY + 174.f });
+        window.draw(xpTxt);
+
+        // Разделитель
+        sf::RectangleShape sep({ colW - 32.f, 1.5f });
+        sep.setPosition({ cx + 16.f, cardY + 206.f });
+        sep.setFillColor(sf::Color(140, 106, 70));
+        window.draw(sep);
+
+        // Бонусы столбиком
+        const std::string lines[3] = { c.b1, c.b2, c.b3 };
+        for (int li = 0; li < 3; ++li)
+        {
+            sf::Text bTxt(font);
+            bTxt.setString(toUtf8(lines[li]));
+            bTxt.setCharacterSize(14);
+            bTxt.setFillColor(li < 2 ? sf::Color(242, 234, 218) : sf::Color(195, 180, 158));
+            bTxt.setPosition({ cx + 16.f, cardY + 220.f + li * 34.f });
+            window.draw(bTxt);
+        }
+
+        // Подсказка цели на следующий уровень
+        sf::RectangleShape goalBox({ colW - 24.f, 34.f });
+        goalBox.setPosition({ cx + 12.f, cardY + colH - 46.f });
+        goalBox.setFillColor(sf::Color(42, 30, 22));
+        goalBox.setOutlineColor(sf::Color(125, 96, 62, 160));
+        goalBox.setOutlineThickness(1.f);
+        window.draw(goalBox);
+
+        sf::Text nextTxt(font);
+        nextTxt.setString(toUtf8(lvl >= SkillSystem::MAX_LEVEL ? "Все бонусы максимальны!" : c.nextHint));
+        nextTxt.setCharacterSize(11);
+        nextTxt.setFillColor(lvl >= SkillSystem::MAX_LEVEL ? sf::Color(255, 225, 95) : c.accent);
+        sf::FloatRect nxb = nextTxt.getLocalBounds();
+        nextTxt.setPosition({ cx + (colW - nxb.size.x) / 2.f - nxb.position.x, cardY + colH - 36.f });
+        window.draw(nextTxt);
+    }
+}
+
+// ============================================
+// ВКЛАДКА «СТАТИСТИКА» (ПОДРОБНАЯ, КРУПНАЯ)
+// ============================================
+void UI::drawStatsTab(sf::RenderWindow& window, const SkillSystem* skills, int currentDay)
+{
+    float startX = INV_X + 24.f;
+    float startY = INV_Y + 18.f;
+
+    sf::Text hdr(font);
+    hdr.setString(toUtf8("Подробная статистика фермы"));
+    hdr.setCharacterSize(19);
+    hdr.setStyle(sf::Text::Bold);
+    hdr.setFillColor(sf::Color(255, 228, 145));
+    hdr.setPosition({ startX + 2.f, startY });
+    window.draw(hdr);
+
+    if (!skills) return;
+
+    struct StatCard {
+        std::string title;
+        std::string iconId;
+        sf::Color accent;
+        std::vector<std::pair<std::string, std::string>> rows;
+    };
+
+    const auto& st = skills->stats;
+    const StatCard cards[3] = {
+        {
+            "Поле и Природа",
+            "seeds",
+            sf::Color(125, 230, 140),
+            {
+                { "Посажено семян:", std::to_string(st.cropsPlanted) },
+                { "Урожая всего:", std::to_string(st.cropsHarvested) },
+                { "  Ягод:", std::to_string(st.berriesHarvested) },
+                { "  Ромашки:", std::to_string(st.chamomileHarvested) },
+                { "Срублено дубов:", std::to_string(st.treesChopped) },
+                { "Разбито камней:", std::to_string(st.rocksBroken) },
+                { "Убрано сорняков:", std::to_string(st.weedsCleared) }
+            }
+        },
+        {
+            "Алхимия",
+            "cauldron",
+            sf::Color(200, 145, 255),
+            {
+                { "Порошков:", std::to_string(st.powdersGround) },
+                { "Сварено зелий:", std::to_string(st.potionsBrewed) },
+                { "Выпито зелий:", std::to_string(st.potionsUsed) },
+                { "Серебряного кач.:", std::to_string(st.silverItemsFound) },
+                { "Золотого кач.:", std::to_string(st.goldItemsFound) }
+            }
+        },
+        {
+            "Экономика и Быт",
+            "chest",
+            sf::Color(255, 215, 95),
+            {
+                { "Текущий день:", std::to_string(currentDay) },
+                { "Сдано заказов:", std::to_string(st.questsCompleted) },
+                { "Продано товаров:", std::to_string(st.itemsSoldCount) },
+                { "Заработано:", std::to_string(st.totalGoldEarned) + " G" },
+                { "Потрачено:", std::to_string(st.totalGoldSpent) + " G" },
+                { "Чистая прибыль:", std::to_string(st.totalGoldEarned - st.totalGoldSpent) + " G" }
+            }
+        }
+    };
+
+    float colW = 232.f;
+    float colH = 374.f;
+    float gap = 18.f;
+    float cardY = INV_Y + 54.f;
+
+    for (int i = 0; i < 3; ++i)
+    {
+        const auto& c = cards[i];
+        float cx = startX + i * (colW + gap);
+
+        sf::RectangleShape card({ colW, colH });
+        card.setPosition({ cx, cardY });
+        card.setFillColor(sf::Color(54, 39, 28, 240));
+        card.setOutlineColor(sf::Color(165, 126, 78));
+        card.setOutlineThickness(1.8f);
+        window.draw(card);
+
+        auto it = itemIcons.find(c.iconId);
+        if (it != itemIcons.end())
+        {
+            sf::Sprite sp(it->second);
+            sp.setPosition({ cx + 14.f, cardY + 12.f });
+            window.draw(sp);
+        }
+
+        sf::Text cTitle(font);
+        cTitle.setString(toUtf8(c.title));
+        cTitle.setCharacterSize(15);
+        cTitle.setStyle(sf::Text::Bold);
+        cTitle.setFillColor(c.accent);
+        cTitle.setPosition({ cx + 54.f, cardY + 18.f });
+        window.draw(cTitle);
+
+        sf::RectangleShape sep({ colW - 28.f, 1.5f });
+        sep.setPosition({ cx + 14.f, cardY + 52.f });
+        sep.setFillColor(sf::Color(140, 106, 70));
+        window.draw(sep);
+
+        float ry = cardY + 68.f;
+        for (const auto& row : c.rows)
+        {
+            sf::Text lbl(font);
+            lbl.setString(toUtf8(row.first));
+            lbl.setCharacterSize(14);
+            lbl.setFillColor(sf::Color(228, 214, 194));
+            lbl.setPosition({ cx + 14.f, ry });
+            window.draw(lbl);
+
+            sf::Text val(font);
+            val.setString(toUtf8(row.second));
+            val.setCharacterSize(14);
+            val.setStyle(sf::Text::Bold);
+            val.setFillColor(c.accent);
+            sf::FloatRect vb = val.getLocalBounds();
+            val.setPosition({ cx + colW - vb.size.x - 14.f - vb.position.x, ry });
+            window.draw(val);
+
+            ry += 40.f;
+        }
+    }
 }

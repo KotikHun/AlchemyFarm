@@ -70,10 +70,12 @@ struct Player {
     float actionTimer = 0.f;
     PlayerAction currentAction = PlayerAction::None;
 
-    // Энергия (стамина)
+    // Энергия (стамина) и запас воды в лейке
+    static constexpr int MAX_WATER = 12;
     float energy = 100.f;
     float maxEnergy = 100.f;
     bool isExhausted = false;
+    int waterLevel = MAX_WATER;
 
     // Кошелек игрока (золото)
     int gold = 100;

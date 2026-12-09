@@ -117,7 +117,8 @@ bool SaveManager::saveGame(int slot,
                            const House& house,
                            const std::vector<Chest>& chests,
                            const std::vector<Furniture>& furniture,
-                           const AlchemySystem& alchemy)
+                           const AlchemySystem& alchemy,
+                           const SkillSystem* skills)
 {
     if (slot < 1 || slot > MAX_SLOTS) return false;
 
@@ -139,6 +140,7 @@ bool SaveManager::saveGame(int slot,
             { "energy", player.energy },
             { "maxEnergy", player.maxEnergy },
             { "isExhausted", player.isExhausted },
+            { "waterLevel", player.waterLevel },
             { "gold", player.gold },
             { "dirX", player.dirX },
             { "dirY", player.dirY }
@@ -163,7 +165,8 @@ bool SaveManager::saveGame(int slot,
             const Item& itm = inv.getSlot(i);
             invArr.push_back({
                 { "id", itm.id },
-                { "count", itm.count }
+                { "count", itm.count },
+                { "q", static_cast<int>(itm.quality) }
             });
         }
         j["inventory"] = invArr;
@@ -235,7 +238,8 @@ bool SaveManager::saveGame(int slot,
                 const Item& ci = c.inventory.getSlot(i);
                 cInv.push_back({
                     { "id", ci.id },
-                    { "count", ci.count }
+                    { "count", ci.count },
+                    { "q", static_cast<int>(ci.quality) }
                 });
             }
             cJson["items"] = cInv;
@@ -269,26 +273,64 @@ bool SaveManager::saveGame(int slot,
         alcJson["unlocked"] = discRecipes;
         alcJson["cauldronBase"] = {
             { "id", alchemy.cauldronBase.id },
-            { "count", alchemy.cauldronBase.count }
+            { "count", alchemy.cauldronBase.count },
+            { "q", static_cast<int>(alchemy.cauldronBase.quality) }
         };
         json cIngArr = json::array();
         for (int i = 0; i < 6; i++)
         {
             cIngArr.push_back({
                 { "id", alchemy.cauldronIngredients[i].id },
-                { "count", alchemy.cauldronIngredients[i].count }
+                { "count", alchemy.cauldronIngredients[i].count },
+                { "q", static_cast<int>(alchemy.cauldronIngredients[i].quality) }
             });
         }
         alcJson["cauldronIngredients"] = cIngArr;
         alcJson["mortarInput"] = {
             { "id", alchemy.mortarInput.id },
-            { "count", alchemy.mortarInput.count }
+            { "count", alchemy.mortarInput.count },
+            { "q", static_cast<int>(alchemy.mortarInput.quality) }
         };
         alcJson["mortarOutput"] = {
             { "id", alchemy.mortarOutput.id },
-            { "count", alchemy.mortarOutput.count }
+            { "count", alchemy.mortarOutput.count },
+            { "q", static_cast<int>(alchemy.mortarOutput.quality) }
         };
         j["alchemy"] = alcJson;
+
+        // 9. Навыки и статистика фермы (v2.2.0)
+        if (skills != nullptr)
+        {
+            json skJson;
+            json skArr = json::array();
+            for (int i = 0; i < SkillSystem::SKILL_COUNT; i++)
+            {
+                skArr.push_back({
+                    { "level", skills->skills[i].level },
+                    { "xp", skills->skills[i].xp }
+                });
+            }
+            skJson["list"] = skArr;
+            skJson["stats"] = {
+                { "cropsPlanted", skills->stats.cropsPlanted },
+                { "cropsHarvested", skills->stats.cropsHarvested },
+                { "berriesHarvested", skills->stats.berriesHarvested },
+                { "chamomileHarvested", skills->stats.chamomileHarvested },
+                { "treesChopped", skills->stats.treesChopped },
+                { "rocksBroken", skills->stats.rocksBroken },
+                { "weedsCleared", skills->stats.weedsCleared },
+                { "powdersGround", skills->stats.powdersGround },
+                { "potionsBrewed", skills->stats.potionsBrewed },
+                { "potionsUsed", skills->stats.potionsUsed },
+                { "silverItemsFound", skills->stats.silverItemsFound },
+                { "goldItemsFound", skills->stats.goldItemsFound },
+                { "questsCompleted", skills->stats.questsCompleted },
+                { "itemsSoldCount", skills->stats.itemsSoldCount },
+                { "totalGoldEarned", skills->stats.totalGoldEarned },
+                { "totalGoldSpent", skills->stats.totalGoldSpent }
+            };
+            j["skills"] = skJson;
+        }
 
         std::ofstream out(getSaveFilePath(slot));
         if (!out.is_open()) return false;
@@ -310,7 +352,8 @@ bool SaveManager::loadGame(int slot,
                            House& house,
                            std::vector<Chest>& chests,
                            std::vector<Furniture>& furniture,
-                           AlchemySystem& alchemy)
+                           AlchemySystem& alchemy,
+                           SkillSystem* skills)
 {
     if (slot < 1 || slot > MAX_SLOTS) return false;
 
@@ -339,6 +382,7 @@ bool SaveManager::loadGame(int slot,
             player.energy = pj.value("energy", 100.f);
             player.maxEnergy = pj.value("maxEnergy", 100.f);
             player.isExhausted = pj.value("isExhausted", false);
+            player.waterLevel = std::clamp(pj.value("waterLevel", Player::MAX_WATER), 0, Player::MAX_WATER);
             player.gold = pj.value("gold", 100);
             player.dirX = pj.value("dirX", 0);
             player.dirY = pj.value("dirY", 1);
@@ -370,9 +414,10 @@ bool SaveManager::loadGame(int slot,
             {
                 std::string id = invArr[i].value("id", "");
                 int count = invArr[i].value("count", 0);
+                int q = std::clamp(invArr[i].value("q", 0), 0, 2);
                 if (!id.empty() && count > 0)
                 {
-                    inv.setSlot(static_cast<int>(i), Item{ id, count });
+                    inv.setSlot(static_cast<int>(i), Item{ id, count, static_cast<ItemQuality>(q) });
                 }
             }
         }
@@ -450,9 +495,10 @@ bool SaveManager::loadGame(int slot,
                     {
                         std::string id = cInv[i].value("id", "");
                         int count = cInv[i].value("count", 0);
+                        int q = std::clamp(cInv[i].value("q", 0), 0, 2);
                         if (!id.empty() && count > 0)
                         {
-                            c.inventory.setSlot(static_cast<int>(i), Item{ id, count });
+                            c.inventory.setSlot(static_cast<int>(i), Item{ id, count, static_cast<ItemQuality>(q) });
                         }
                     }
                 }
@@ -502,7 +548,8 @@ bool SaveManager::loadGame(int slot,
             {
                 alchemy.cauldronBase = Item{
                     aj["cauldronBase"].value("id", ""),
-                    aj["cauldronBase"].value("count", 0)
+                    aj["cauldronBase"].value("count", 0),
+                    static_cast<ItemQuality>(std::clamp(aj["cauldronBase"].value("q", 0), 0, 2))
                 };
             }
             if (aj.contains("cauldronIngredients"))
@@ -512,7 +559,8 @@ bool SaveManager::loadGame(int slot,
                 {
                     alchemy.cauldronIngredients[i] = Item{
                         ciArr[i].value("id", ""),
-                        ciArr[i].value("count", 0)
+                        ciArr[i].value("count", 0),
+                        static_cast<ItemQuality>(std::clamp(ciArr[i].value("q", 0), 0, 2))
                     };
                 }
             }
@@ -520,14 +568,16 @@ bool SaveManager::loadGame(int slot,
             {
                 alchemy.mortarInput = Item{
                     aj["mortarInput"].value("id", ""),
-                    aj["mortarInput"].value("count", 0)
+                    aj["mortarInput"].value("count", 0),
+                    static_cast<ItemQuality>(std::clamp(aj["mortarInput"].value("q", 0), 0, 2))
                 };
             }
             if (aj.contains("mortarOutput"))
             {
                 alchemy.mortarOutput = Item{
                     aj["mortarOutput"].value("id", ""),
-                    aj["mortarOutput"].value("count", 0)
+                    aj["mortarOutput"].value("count", 0),
+                    static_cast<ItemQuality>(std::clamp(aj["mortarOutput"].value("q", 0), 0, 2))
                 };
             }
             alchemy.isCauldronOpen = false;
@@ -535,6 +585,45 @@ bool SaveManager::loadGame(int slot,
             alchemy.showRecipes = false;
             alchemy.isBrewing = false;
             alchemy.isGrinding = false;
+        }
+
+        // 9. Навыки и статистика фермы (обратная совместимость со старыми сохранениями)
+        if (skills != nullptr)
+        {
+            skills->reset();
+            if (j.contains("skills"))
+            {
+                const auto& skj = j["skills"];
+                if (skj.contains("list"))
+                {
+                    const auto& arr = skj["list"];
+                    for (size_t i = 0; i < SkillSystem::SKILL_COUNT && i < arr.size(); i++)
+                    {
+                        skills->skills[i].level = std::clamp(arr[i].value("level", 0), 0, SkillSystem::MAX_LEVEL);
+                        skills->skills[i].xp = std::max(0, arr[i].value("xp", 0));
+                    }
+                }
+                if (skj.contains("stats"))
+                {
+                    const auto& stj = skj["stats"];
+                    skills->stats.cropsPlanted = stj.value("cropsPlanted", 0);
+                    skills->stats.cropsHarvested = stj.value("cropsHarvested", 0);
+                    skills->stats.berriesHarvested = stj.value("berriesHarvested", 0);
+                    skills->stats.chamomileHarvested = stj.value("chamomileHarvested", 0);
+                    skills->stats.treesChopped = stj.value("treesChopped", 0);
+                    skills->stats.rocksBroken = stj.value("rocksBroken", 0);
+                    skills->stats.weedsCleared = stj.value("weedsCleared", 0);
+                    skills->stats.powdersGround = stj.value("powdersGround", 0);
+                    skills->stats.potionsBrewed = stj.value("potionsBrewed", 0);
+                    skills->stats.potionsUsed = stj.value("potionsUsed", 0);
+                    skills->stats.silverItemsFound = stj.value("silverItemsFound", 0);
+                    skills->stats.goldItemsFound = stj.value("goldItemsFound", 0);
+                    skills->stats.questsCompleted = stj.value("questsCompleted", 0);
+                    skills->stats.itemsSoldCount = stj.value("itemsSoldCount", 0);
+                    skills->stats.totalGoldEarned = stj.value("totalGoldEarned", 0);
+                    skills->stats.totalGoldSpent = stj.value("totalGoldSpent", 0);
+                }
+            }
         }
 
         return true;

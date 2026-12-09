@@ -11,6 +11,7 @@
 #include "Chest.hpp"
 #include "Furniture.hpp"
 #include "AlchemySystem.hpp"
+#include "SkillSystem.hpp"
 
 // ============================================
 // ИНФОРМАЦИЯ О СЛОТЕ СОХРАНЕНИЯ (МЕТАДАННЫЕ)
@@ -56,7 +57,8 @@ public:
                          const House& house,
                          const std::vector<Chest>& chests,
                          const std::vector<Furniture>& furniture,
-                         const AlchemySystem& alchemy);
+                         const AlchemySystem& alchemy,
+                         const SkillSystem* skills = nullptr);
 
     // Загрузка полного состояния игры
     static bool loadGame(int slot,
@@ -67,7 +69,8 @@ public:
                          House& house,
                          std::vector<Chest>& chests,
                          std::vector<Furniture>& furniture,
-                         AlchemySystem& alchemy);
+                         AlchemySystem& alchemy,
+                         SkillSystem* skills = nullptr);
 
 private:
     static std::string getCurrentTimestampString();

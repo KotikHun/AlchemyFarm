@@ -11,18 +11,18 @@
 namespace {
     constexpr float MINIMAP_X = 16.f;
     constexpr float MINIMAP_Y = 16.f;
-    constexpr float MINIMAP_MAP_SIZE = 136.f;
-    constexpr float MINIMAP_PAD = 4.f;
-    constexpr float MINIMAP_BOX_W = MINIMAP_MAP_SIZE + MINIMAP_PAD * 2.f; // 144
-    constexpr float MINIMAP_BOX_H = MINIMAP_MAP_SIZE + MINIMAP_PAD * 2.f + 22.f; // 166
-    constexpr int   MINIMAP_VIEW_TILES = 28; // 28x28 тайлов -> ~4.85 px/тайл
+    constexpr float MINIMAP_MAP_SIZE = 142.f;
+    constexpr float MINIMAP_PAD = 6.f;
+    constexpr float MINIMAP_BOX_W = MINIMAP_MAP_SIZE + MINIMAP_PAD * 2.f; // 154
+    constexpr float MINIMAP_BOX_H = MINIMAP_MAP_SIZE + MINIMAP_PAD * 2.f + 24.f; // 178
+    constexpr int   MINIMAP_VIEW_TILES = 28; // 28x28 тайлов
 
-    constexpr float FULL_WIN_W = 820.f;
-    constexpr float FULL_WIN_H = 610.f;
-    constexpr float FULL_WIN_X = (960.f - FULL_WIN_W) / 2.f; // 70
-    constexpr float FULL_WIN_Y = (800.f - FULL_WIN_H) / 2.f; // 95
-    constexpr float FULL_CANVAS_X = FULL_WIN_X + 20.f;       // 90
-    constexpr float FULL_CANVAS_Y = FULL_WIN_Y + 50.f;       // 145
+    constexpr float FULL_WIN_W = 860.f;
+    constexpr float FULL_WIN_H = 640.f;
+    constexpr float FULL_WIN_X = (960.f - FULL_WIN_W) / 2.f; // 50
+    constexpr float FULL_WIN_Y = (800.f - FULL_WIN_H) / 2.f; // 80
+    constexpr float FULL_CANVAS_X = FULL_WIN_X + 24.f;       // 74
+    constexpr float FULL_CANVAS_Y = FULL_WIN_Y + 56.f;       // 136
     constexpr float FULL_CANVAS_SIZE = 540.f;                // 60 * 9 = 540
 }
 
@@ -321,26 +321,27 @@ void MapUI::drawMinimap(sf::RenderWindow& window,
 
         sf::RectangleShape bar(btn.size);
         bar.setPosition(btn.position);
-        bar.setFillColor(hovered ? sf::Color(36, 38, 48, 240) : sf::Color(22, 24, 30, 225));
-        bar.setOutlineColor(sf::Color(180, 140, 70));
+        bar.setFillColor(hovered ? sf::Color(86, 61, 42, 242) : sf::Color(64, 45, 31, 236));
+        bar.setOutlineColor(sf::Color(225, 180, 90));
         bar.setOutlineThickness(2.f);
         window.draw(bar);
 
         sf::Text txt(font);
         txt.setString(toUtf8("[M] Карта  [N] Радар"));
-        txt.setCharacterSize(12);
-        txt.setFillColor(sf::Color(245, 220, 140));
-        txt.setPosition({ btn.position.x + 10.f, btn.position.y + 5.f });
+        txt.setCharacterSize(13);
+        txt.setStyle(sf::Text::Bold);
+        txt.setFillColor(sf::Color(255, 228, 145));
+        txt.setPosition({ btn.position.x + 10.f, btn.position.y + 4.f });
         window.draw(txt);
         return;
     }
 
-    // 1. Рамка мини-карты
+    // 1. Тёплая деревянная рамка мини-карты с золотым контуром
     sf::RectangleShape frame({ MINIMAP_BOX_W, MINIMAP_BOX_H });
     frame.setPosition({ MINIMAP_X, MINIMAP_Y });
-    frame.setFillColor(sf::Color(22, 24, 30, 232));
-    frame.setOutlineColor(sf::Color(180, 140, 70));
-    frame.setOutlineThickness(2.f);
+    frame.setFillColor(sf::Color(64, 45, 31, 242));
+    frame.setOutlineColor(sf::Color(225, 180, 90));
+    frame.setOutlineThickness(2.2f);
     window.draw(frame);
 
     // 2. Определение координат игрока (снаружи или у двери дома)
@@ -403,43 +404,45 @@ void MapUI::drawMinimap(sf::RenderWindow& window,
     bool colHover = colBtn.contains(mousePos);
     sf::RectangleShape colBg(colBtn.size);
     colBg.setPosition(colBtn.position);
-    colBg.setFillColor(colHover ? sf::Color(70, 58, 38, 235) : sf::Color(24, 26, 34, 210));
-    colBg.setOutlineColor(sf::Color(180, 140, 70));
-    colBg.setOutlineThickness(1.f);
+    colBg.setFillColor(colHover ? sf::Color(112, 82, 56, 245) : sf::Color(72, 50, 35, 230));
+    colBg.setOutlineColor(sf::Color(225, 180, 90));
+    colBg.setOutlineThickness(1.2f);
     window.draw(colBg);
 
     sf::Text colTxt(font);
     colTxt.setString("-");
     colTxt.setCharacterSize(14);
-    colTxt.setFillColor(sf::Color(255, 225, 140));
+    colTxt.setFillColor(sf::Color(255, 230, 145));
     colTxt.setPosition({ colBtn.position.x + 6.f, colBtn.position.y - 1.f });
     window.draw(colTxt);
 
     // Небольшая плашка-подсказка [M]
-    sf::RectangleShape mBadge({ 24.f, 16.f });
-    mBadge.setPosition({ MINIMAP_X + 6.f, MINIMAP_Y + 6.f });
-    mBadge.setFillColor(sf::Color(20, 22, 28, 200));
-    mBadge.setOutlineColor(sf::Color(150, 120, 65));
-    mBadge.setOutlineThickness(1.f);
+    sf::RectangleShape mBadge({ 24.f, 17.f });
+    mBadge.setPosition({ MINIMAP_X + 8.f, MINIMAP_Y + 8.f });
+    mBadge.setFillColor(sf::Color(64, 45, 31, 225));
+    mBadge.setOutlineColor(sf::Color(225, 180, 90));
+    mBadge.setOutlineThickness(1.2f);
     window.draw(mBadge);
 
     sf::Text mTxt(font);
     mTxt.setString("M");
-    mTxt.setCharacterSize(11);
-    mTxt.setFillColor(sf::Color(255, 225, 130));
-    mTxt.setPosition({ MINIMAP_X + 12.f, MINIMAP_Y + 7.f });
+    mTxt.setCharacterSize(12);
+    mTxt.setStyle(sf::Text::Bold);
+    mTxt.setFillColor(sf::Color(255, 230, 140));
+    mTxt.setPosition({ MINIMAP_X + 14.f, MINIMAP_Y + 9.f });
     window.draw(mTxt);
 
     // 5. Название текущей зоны внизу радара
     std::string zone = getZoneName(pTx, pTy, house.isInside);
     sf::Text zoneTxt(font);
     zoneTxt.setString(toUtf8(zone));
-    zoneTxt.setCharacterSize(11);
-    zoneTxt.setFillColor(sf::Color(235, 225, 195));
+    zoneTxt.setCharacterSize(12);
+    zoneTxt.setStyle(sf::Text::Bold);
+    zoneTxt.setFillColor(sf::Color(250, 235, 195));
     sf::FloatRect zb = zoneTxt.getLocalBounds();
     zoneTxt.setPosition({
         MINIMAP_X + (MINIMAP_BOX_W - zb.size.x) / 2.f - zb.position.x,
-        MINIMAP_Y + MINIMAP_PAD + MINIMAP_MAP_SIZE + 4.f
+        MINIMAP_Y + MINIMAP_PAD + MINIMAP_MAP_SIZE + 5.f
     });
     window.draw(zoneTxt);
 }
@@ -457,24 +460,31 @@ void MapUI::drawFullMap(sf::RenderWindow& window,
 
     // 1. Полупрозрачный фон на весь виртуальный экран
     sf::RectangleShape backdrop({ 960.f, 800.f });
-    backdrop.setFillColor(sf::Color(10, 12, 18, 195));
+    backdrop.setFillColor(sf::Color(12, 9, 7, 185));
     window.draw(backdrop);
 
-    // 2. Главное окно карты
+    // 2. Главное тёплое деревянное окно карты с золотой рамкой
     sf::RectangleShape panel({ FULL_WIN_W, FULL_WIN_H });
     panel.setPosition({ FULL_WIN_X, FULL_WIN_Y });
-    panel.setFillColor(sf::Color(24, 24, 30, 248));
-    panel.setOutlineColor(sf::Color(190, 150, 75));
+    panel.setFillColor(sf::Color(68, 48, 34, 250));
+    panel.setOutlineColor(sf::Color(225, 180, 90));
     panel.setOutlineThickness(2.5f);
     window.draw(panel);
+
+    sf::RectangleShape panelInner({ FULL_WIN_W - 10.f, FULL_WIN_H - 10.f });
+    panelInner.setPosition({ FULL_WIN_X + 5.f, FULL_WIN_Y + 5.f });
+    panelInner.setFillColor(sf::Color::Transparent);
+    panelInner.setOutlineColor(sf::Color(155, 118, 72, 160));
+    panelInner.setOutlineThickness(1.2f);
+    window.draw(panelInner);
 
     // Заголовок
     sf::Text title(font);
     title.setString(toUtf8("КАРТА ФЕРМЫ АЛХИМИКА (60x60)"));
-    title.setCharacterSize(20);
+    title.setCharacterSize(21);
     title.setStyle(sf::Text::Bold);
-    title.setFillColor(sf::Color(255, 225, 130));
-    title.setPosition({ FULL_WIN_X + 22.f, FULL_WIN_Y + 12.f });
+    title.setFillColor(sf::Color(255, 228, 135));
+    title.setPosition({ FULL_WIN_X + 24.f, FULL_WIN_Y + 14.f });
     window.draw(title);
 
     // Кнопка закрытия [X]
@@ -482,8 +492,8 @@ void MapUI::drawFullMap(sf::RenderWindow& window,
     bool closeHovered = closeRect.contains(mousePos);
     sf::RectangleShape closeBtn(closeRect.size);
     closeBtn.setPosition(closeRect.position);
-    closeBtn.setFillColor(closeHovered ? sf::Color(175, 55, 55) : sf::Color(70, 35, 38));
-    closeBtn.setOutlineColor(sf::Color(200, 130, 130));
+    closeBtn.setFillColor(closeHovered ? sf::Color(155, 45, 48) : sf::Color(94, 38, 38));
+    closeBtn.setOutlineColor(sf::Color(225, 125, 120));
     closeBtn.setOutlineThickness(1.5f);
     window.draw(closeBtn);
 
@@ -496,10 +506,10 @@ void MapUI::drawFullMap(sf::RenderWindow& window,
     window.draw(xTxt);
 
     // 3. Область карты 540x540 (9 px на 1 тайл)
-    sf::RectangleShape canvasFrame({ FULL_CANVAS_SIZE + 4.f, FULL_CANVAS_SIZE + 4.f });
-    canvasFrame.setPosition({ FULL_CANVAS_X - 2.f, FULL_CANVAS_Y - 2.f });
-    canvasFrame.setFillColor(sf::Color(14, 16, 20));
-    canvasFrame.setOutlineColor(sf::Color(145, 115, 60));
+    sf::RectangleShape canvasFrame({ FULL_CANVAS_SIZE + 6.f, FULL_CANVAS_SIZE + 6.f });
+    canvasFrame.setPosition({ FULL_CANVAS_X - 3.f, FULL_CANVAS_Y - 3.f });
+    canvasFrame.setFillColor(sf::Color(36, 26, 18));
+    canvasFrame.setOutlineColor(sf::Color(215, 175, 88));
     canvasFrame.setOutlineThickness(2.f);
     window.draw(canvasFrame);
 
@@ -512,45 +522,48 @@ void MapUI::drawFullMap(sf::RenderWindow& window,
         window.draw(fullSprite);
     }
 
-    // Координатная сетка каждые 15 тайлов для удобства ориентирования
+    // Координатная сетка каждые 15 тайлов
     for (int g = 15; g < World::WIDTH; g += 15)
     {
         sf::RectangleShape vLine({ 1.f, FULL_CANVAS_SIZE });
         vLine.setPosition({ FULL_CANVAS_X + g * tileScale, FULL_CANVAS_Y });
-        vLine.setFillColor(sf::Color(255, 255, 255, 25));
+        vLine.setFillColor(sf::Color(255, 240, 200, 32));
         window.draw(vLine);
 
         sf::RectangleShape hLine({ FULL_CANVAS_SIZE, 1.f });
         hLine.setPosition({ FULL_CANVAS_X, FULL_CANVAS_Y + g * tileScale });
-        hLine.setFillColor(sf::Color(255, 255, 255, 25));
+        hLine.setFillColor(sf::Color(255, 240, 200, 32));
         window.draw(hLine);
     }
 
-    // 4. Подписи ключевых ориентиров на карте
+    // 4. Подписи ключевых ориентиров на карте (красивые таблички с золотой рамкой)
     auto drawMapLabel = [&](float tx, float ty, const std::string& label, sf::Color color) {
         sf::Text lbl(font);
         lbl.setString(toUtf8(label));
-        lbl.setCharacterSize(11);
+        lbl.setCharacterSize(13);
+        lbl.setStyle(sf::Text::Bold);
         lbl.setFillColor(color);
         sf::FloatRect b = lbl.getLocalBounds();
 
         float lx = FULL_CANVAS_X + tx * tileScale - b.size.x / 2.f;
-        float ly = FULL_CANVAS_Y + ty * tileScale - 8.f;
+        float ly = FULL_CANVAS_Y + ty * tileScale - 9.f;
 
-        sf::RectangleShape pill({ b.size.x + 8.f, 16.f });
-        pill.setPosition({ lx - 4.f, ly - 1.f });
-        pill.setFillColor(sf::Color(15, 18, 22, 175));
+        sf::RectangleShape pill({ b.size.x + 12.f, 20.f });
+        pill.setPosition({ lx - 6.f, ly - 2.f });
+        pill.setFillColor(sf::Color(52, 36, 24, 215));
+        pill.setOutlineColor(sf::Color(200, 158, 82, 200));
+        pill.setOutlineThickness(1.f);
         window.draw(pill);
 
         lbl.setPosition({ lx - b.position.x, ly });
         window.draw(lbl);
     };
 
-    drawMapLabel(6.5f, 11.2f, "Дом", sf::Color(255, 230, 170));
-    drawMapLabel(19.5f, 12.f, "Пруд", sf::Color(180, 230, 255));
-    drawMapLabel(43.f, 44.5f, "Лесное озеро", sf::Color(180, 230, 255));
-    drawMapLabel(10.f, 38.f, "Карьер", sf::Color(215, 220, 230));
-    drawMapLabel(45.f, 20.f, "Дубовый лес", sf::Color(175, 240, 170));
+    drawMapLabel(6.5f, 11.2f, "Дом", sf::Color(255, 232, 175));
+    drawMapLabel(19.5f, 12.f, "Пруд", sf::Color(180, 235, 255));
+    drawMapLabel(43.f, 44.5f, "Лесное озеро", sf::Color(180, 235, 255));
+    drawMapLabel(10.f, 38.f, "Карьер", sf::Color(230, 230, 238));
+    drawMapLabel(45.f, 20.f, "Дубовый лес", sf::Color(180, 245, 175));
 
     // 5. Маркер игрока
     float playerTileX = 7.f;
@@ -569,7 +582,7 @@ void MapUI::drawFullMap(sf::RenderWindow& window,
         FULL_CANVAS_X + playerTileX * tileScale,
         FULL_CANVAS_Y + playerTileY * tileScale
     };
-    drawPlayerArrow(window, playerMapPos, player.dirX, player.dirY, 7.5f, sf::Color(255, 240, 80));
+    drawPlayerArrow(window, playerMapPos, player.dirX, player.dirY, 8.f, sf::Color(255, 240, 80));
 
     // 6. Подсветка наведённого курсором тайла
     int hoverTx = -1;
@@ -623,55 +636,54 @@ void MapUI::drawFullMap(sf::RenderWindow& window,
         }
     }
 
-    // 7. Правая панель (Позиция, Легенда, Сводка фермы)
-    float sideX = FULL_CANVAS_X + FULL_CANVAS_SIZE + 20.f;
+    // 7. Правая панель (крупный текст + тёплые карточки)
+    float sideX = FULL_CANVAS_X + FULL_CANVAS_SIZE + 18.f;
     float sideY = FULL_CANVAS_Y;
-    float sideW = FULL_WIN_X + FULL_WIN_W - sideX - 18.f;
+    float sideW = FULL_WIN_X + FULL_WIN_W - sideX - 20.f;
 
     sf::RectangleShape sideBg({ sideW, FULL_CANVAS_SIZE });
     sideBg.setPosition({ sideX, sideY });
-    sideBg.setFillColor(sf::Color(18, 19, 25, 220));
-    sideBg.setOutlineColor(sf::Color(105, 85, 50));
-    sideBg.setOutlineThickness(1.5f);
+    sideBg.setFillColor(sf::Color(54, 39, 28, 240));
+    sideBg.setOutlineColor(sf::Color(175, 136, 80));
+    sideBg.setOutlineThickness(1.6f);
     window.draw(sideBg);
 
-    float cy = sideY + 12.f;
+    float cy = sideY + 14.f;
 
     // Позиция игрока
     sf::Text posHeader(font);
     posHeader.setString(toUtf8("ВАШЕ ПОЛОЖЕНИЕ"));
-    posHeader.setCharacterSize(13);
+    posHeader.setCharacterSize(15);
     posHeader.setStyle(sf::Text::Bold);
-    posHeader.setFillColor(sf::Color(255, 215, 110));
-    posHeader.setPosition({ sideX + 12.f, cy });
+    posHeader.setFillColor(sf::Color(255, 224, 120));
+    posHeader.setPosition({ sideX + 14.f, cy });
     window.draw(posHeader);
-    cy += 20.f;
+    cy += 24.f;
 
     sf::Text posDetails(font);
     posDetails.setString(toUtf8(getZoneName(pTx, pTy, house.isInside) +
         "\nКоординаты: " + std::to_string(pTx) + ", " + std::to_string(pTy)));
-    posDetails.setCharacterSize(13);
-    posDetails.setFillColor(sf::Color(225, 225, 235));
-    posDetails.setPosition({ sideX + 12.f, cy });
+    posDetails.setCharacterSize(14);
+    posDetails.setFillColor(sf::Color(245, 235, 215));
+    posDetails.setPosition({ sideX + 14.f, cy });
     window.draw(posDetails);
     cy += 48.f;
 
-    // Разделитель
-    sf::RectangleShape div1({ sideW - 24.f, 1.f });
-    div1.setPosition({ sideX + 12.f, cy });
-    div1.setFillColor(sf::Color(110, 90, 55));
+    sf::RectangleShape div1({ sideW - 28.f, 1.5f });
+    div1.setPosition({ sideX + 14.f, cy });
+    div1.setFillColor(sf::Color(150, 114, 70));
     window.draw(div1);
     cy += 12.f;
 
     // Легенда
     sf::Text legHeader(font);
     legHeader.setString(toUtf8("ЛЕГЕНДА"));
-    legHeader.setCharacterSize(13);
+    legHeader.setCharacterSize(15);
     legHeader.setStyle(sf::Text::Bold);
-    legHeader.setFillColor(sf::Color(255, 215, 110));
-    legHeader.setPosition({ sideX + 12.f, cy });
+    legHeader.setFillColor(sf::Color(255, 224, 120));
+    legHeader.setPosition({ sideX + 14.f, cy });
     window.draw(legHeader);
-    cy += 22.f;
+    cy += 24.f;
 
     struct LegendEntry { sf::Color col; std::string label; };
     const LegendEntry entries[] = {
@@ -688,26 +700,26 @@ void MapUI::drawFullMap(sf::RenderWindow& window,
 
     for (const auto& entry : entries)
     {
-        sf::RectangleShape swatch({ 12.f, 12.f });
-        swatch.setPosition({ sideX + 14.f, cy + 2.f });
+        sf::RectangleShape swatch({ 13.f, 13.f });
+        swatch.setPosition({ sideX + 14.f, cy + 3.f });
         swatch.setFillColor(entry.col);
-        swatch.setOutlineColor(sf::Color(10, 10, 12));
-        swatch.setOutlineThickness(1.f);
+        swatch.setOutlineColor(sf::Color(30, 20, 12));
+        swatch.setOutlineThickness(1.2f);
         window.draw(swatch);
 
         sf::Text lTxt(font);
         lTxt.setString(toUtf8(entry.label));
-        lTxt.setCharacterSize(12);
-        lTxt.setFillColor(sf::Color(215, 220, 230));
-        lTxt.setPosition({ sideX + 32.f, cy });
+        lTxt.setCharacterSize(13);
+        lTxt.setFillColor(sf::Color(236, 224, 204));
+        lTxt.setPosition({ sideX + 34.f, cy });
         window.draw(lTxt);
-        cy += 21.f;
+        cy += 23.f;
     }
 
     cy += 8.f;
-    sf::RectangleShape div2({ sideW - 24.f, 1.f });
-    div2.setPosition({ sideX + 12.f, cy });
-    div2.setFillColor(sf::Color(110, 90, 55));
+    sf::RectangleShape div2({ sideW - 28.f, 1.5f });
+    div2.setPosition({ sideX + 14.f, cy });
+    div2.setFillColor(sf::Color(150, 114, 70));
     window.draw(div2);
     cy += 12.f;
 
@@ -740,48 +752,48 @@ void MapUI::drawFullMap(sf::RenderWindow& window,
 
     sf::Text statHeader(font);
     statHeader.setString(toUtf8("СВОДКА ФЕРМЫ"));
-    statHeader.setCharacterSize(13);
+    statHeader.setCharacterSize(15);
     statHeader.setStyle(sf::Text::Bold);
-    statHeader.setFillColor(sf::Color(255, 215, 110));
-    statHeader.setPosition({ sideX + 12.f, cy });
+    statHeader.setFillColor(sf::Color(255, 224, 120));
+    statHeader.setPosition({ sideX + 14.f, cy });
     window.draw(statHeader);
-    cy += 22.f;
+    cy += 24.f;
 
     sf::Text statTxt(font);
     statTxt.setString(toUtf8(
         "Грядок: " + std::to_string(totalFarmland) + " (созрело: " + std::to_string(ripeCrops) + ")\n" +
-        "Дубов: " + std::to_string(matureTrees) + "  | Саженцев: " + std::to_string(saplings) + "\n" +
+        "Дубов: " + std::to_string(matureTrees) + "  |  Саженцев: " + std::to_string(saplings) + "\n" +
         "Камней и пней: " + std::to_string(rocksAndStumps)
     ));
-    statTxt.setCharacterSize(12);
-    statTxt.setFillColor(sf::Color(200, 215, 200));
-    statTxt.setPosition({ sideX + 12.f, cy });
+    statTxt.setCharacterSize(13);
+    statTxt.setFillColor(sf::Color(215, 232, 205));
+    statTxt.setPosition({ sideX + 14.f, cy });
     window.draw(statTxt);
-    cy += 64.f;
+    cy += 62.f;
 
     // Информация под курсором мыши
     if (hoverTx != -1)
     {
-        sf::RectangleShape hovBox({ sideW - 24.f, 48.f });
-        hovBox.setPosition({ sideX + 12.f, cy });
-        hovBox.setFillColor(sf::Color(35, 38, 48));
-        hovBox.setOutlineColor(sf::Color(180, 150, 80));
-        hovBox.setOutlineThickness(1.f);
+        sf::RectangleShape hovBox({ sideW - 28.f, 48.f });
+        hovBox.setPosition({ sideX + 14.f, cy });
+        hovBox.setFillColor(sf::Color(76, 56, 40));
+        hovBox.setOutlineColor(sf::Color(225, 180, 90));
+        hovBox.setOutlineThickness(1.3f);
         window.draw(hovBox);
 
         sf::Text hovTxt(font);
         hovTxt.setString(toUtf8("Тайл [" + std::to_string(hoverTx) + ", " + std::to_string(hoverTy) + "]\n" + hoverInfo));
-        hovTxt.setCharacterSize(12);
+        hovTxt.setCharacterSize(13);
         hovTxt.setFillColor(sf::Color(255, 235, 155));
-        hovTxt.setPosition({ sideX + 18.f, cy + 6.f });
+        hovTxt.setPosition({ sideX + 22.f, cy + 6.f });
         window.draw(hovTxt);
     }
 
     // Подсказка в самом низу панели
     sf::Text hintTxt(font);
-    hintTxt.setString(toUtf8("[M] или [Esc] — закрыть"));
-    hintTxt.setCharacterSize(12);
-    hintTxt.setFillColor(sf::Color(170, 175, 190));
-    hintTxt.setPosition({ sideX + 16.f, sideY + FULL_CANVAS_SIZE - 24.f });
+    hintTxt.setString(toUtf8("[M] или [Esc] — закрыть карту"));
+    hintTxt.setCharacterSize(13);
+    hintTxt.setFillColor(sf::Color(215, 198, 172));
+    hintTxt.setPosition({ sideX + 16.f, sideY + FULL_CANVAS_SIZE - 26.f });
     window.draw(hintTxt);
 }

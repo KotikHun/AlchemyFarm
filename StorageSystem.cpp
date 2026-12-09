@@ -1,7 +1,45 @@
 #include "StorageSystem.hpp"
 #include <algorithm>
 
-void StorageSystem::transferToChest(Inventory& srcInv,
+namespace {
+    // Общий помощник переноса стека src в диапазон слотов [rangeStart, rangeEnd)
+    bool transferToSlotRange(Inventory& dstInv, int rangeStart, int rangeEnd, Item& src, int maxStack)
+    {
+        bool movedAny = false;
+        // 1. Сначала дополняем существующие стеки того же id и качества
+        for (int i = rangeStart; i < rangeEnd; i++)
+        {
+            Item& slot = dstInv.slots[i];
+            if (slot.id == src.id && slot.quality == src.quality && slot.count < maxStack)
+            {
+                int space = maxStack - slot.count;
+                int toMove = std::min(src.count, space);
+                slot.count += toMove;
+                src.count -= toMove;
+                movedAny = true;
+                if (src.count <= 0)
+                {
+                    src = Item{};
+                    return true;
+                }
+            }
+        }
+        // 2. Потом ищем пустые слоты
+        for (int i = rangeStart; i < rangeEnd; i++)
+        {
+            Item& slot = dstInv.slots[i];
+            if (slot.isEmpty())
+            {
+                slot = src;
+                src = Item{};
+                return true;
+            }
+        }
+        return movedAny;
+    }
+}
+
+bool StorageSystem::transferToChest(Inventory& srcInv,
                                     int srcSlot,
                                     Chest& chest,
                                     const ItemDatabase& itemDB,
@@ -9,7 +47,7 @@ void StorageSystem::transferToChest(Inventory& srcInv,
                                     sf::Vector2f playerPos)
 {
     Item src = srcInv.getSlot(srcSlot);
-    if (src.isEmpty()) return;
+    if (src.isEmpty()) return false;
 
     if (chest.type == "shipping_bin")
     {
@@ -23,7 +61,7 @@ void StorageSystem::transferToChest(Inventory& srcInv,
             ft.color = sf::Color(255, 120, 120);
             ft.timer = 1.8f;
             floatingTexts.push_back(ft);
-            return;
+            return false;
         }
     }
 
@@ -31,72 +69,90 @@ void StorageSystem::transferToChest(Inventory& srcInv,
     const ItemData* d = itemDB.find(src.id);
     if (d && d->maxStack > 0) maxStack = d->maxStack;
 
-    // 1. Ищем существующие стаки
-    for (int i = 0; i < chest.slotCount; i++)
-    {
-        Item& slot = chest.inventory.slots[i];
-        if (slot.id == src.id && slot.count < maxStack)
-        {
-            int space = maxStack - slot.count;
-            int toMove = std::min(src.count, space);
-            slot.count += toMove;
-            src.count -= toMove;
-            if (src.count <= 0)
-            {
-                srcInv.setSlot(srcSlot, Item{});
-                return;
-            }
-        }
-    }
-    // 2. Ищем пустые слоты
-    for (int i = 0; i < chest.slotCount; i++)
-    {
-        Item& slot = chest.inventory.slots[i];
-        if (slot.isEmpty())
-        {
-            slot = src;
-            srcInv.setSlot(srcSlot, Item{});
-            return;
-        }
-    }
+    bool moved = transferToSlotRange(chest.inventory, 0, chest.slotCount, src, maxStack);
     srcInv.setSlot(srcSlot, src);
+    return moved;
 }
 
-void StorageSystem::transferToPlayer(Chest& chest, int chestSlot, Inventory& playerInv, const ItemDatabase& itemDB)
+bool StorageSystem::transferToPlayer(Chest& chest, int chestSlot, Inventory& playerInv, const ItemDatabase& itemDB)
 {
     Item src = chest.inventory.getSlot(chestSlot);
-    if (src.isEmpty()) return;
+    if (src.isEmpty()) return false;
+
     int maxStack = 99;
     const ItemData* d = itemDB.find(src.id);
     if (d && d->maxStack > 0) maxStack = d->maxStack;
 
-    // 1. Ищем существующие стаки
-    for (int i = 0; i < Inventory::SIZE; i++)
+    bool moved = transferToSlotRange(playerInv, 0, Inventory::SIZE, src, maxStack);
+    chest.inventory.setSlot(chestSlot, src);
+    return moved;
+}
+
+bool StorageSystem::transferBetweenHotbarAndBackpack(Inventory& inv, int srcSlot, const ItemDatabase& itemDB)
+{
+    if (srcSlot < 0 || srcSlot >= Inventory::SIZE) return false;
+    Item src = inv.getSlot(srcSlot);
+    if (src.isEmpty()) return false;
+
+    int maxStack = 99;
+    const ItemData* d = itemDB.find(src.id);
+    if (d && d->maxStack > 0) maxStack = d->maxStack;
+
+    bool moved = false;
+    if (srcSlot < Inventory::HOTBAR_SIZE)
     {
-        Item& slot = playerInv.slots[i];
-        if (slot.id == src.id && slot.count < maxStack)
+        // Из хотбара -> в рюкзак (9..35)
+        moved = transferToSlotRange(inv, Inventory::HOTBAR_SIZE, Inventory::SIZE, src, maxStack);
+    }
+    else
+    {
+        // Из рюкзака -> в хотбар (0..8)
+        moved = transferToSlotRange(inv, 0, Inventory::HOTBAR_SIZE, src, maxStack);
+    }
+
+    inv.setSlot(srcSlot, src);
+    return moved;
+}
+
+int StorageSystem::transferMatchingToChest(Inventory& srcInv, Chest& chest, const ItemDatabase& itemDB)
+{
+    if (chest.type == "shipping_bin") return 0;
+    int totalMoved = 0;
+
+    for (int s = 0; s < Inventory::SIZE; ++s)
+    {
+        Item src = srcInv.getSlot(s);
+        if (src.isEmpty()) continue;
+
+        const ItemData* d = itemDB.find(src.id);
+        if (src.id == "hoe" || src.id == "watering_can" || src.id == "axe" || src.id == "pickaxe" ||
+            (d && d->isTool))
         {
-            int space = maxStack - slot.count;
-            int toMove = std::min(src.count, space);
-            slot.count += toMove;
-            src.count -= toMove;
-            if (src.count <= 0)
+            continue;
+        }
+
+        bool hasMatch = false;
+        for (int c = 0; c < chest.slotCount; ++c)
+        {
+            const Item& cs = chest.inventory.getSlot(c);
+            if (!cs.isEmpty() && cs.id == src.id)
             {
-                chest.inventory.setSlot(chestSlot, Item{});
-                return;
+                hasMatch = true;
+                break;
             }
         }
-    }
-    // 2. Ищем пустые слоты
-    for (int i = 0; i < Inventory::SIZE; i++)
-    {
-        Item& slot = playerInv.slots[i];
-        if (slot.isEmpty())
+        if (!hasMatch) continue;
+
+        int maxStack = 99;
+        if (d && d->maxStack > 0) maxStack = d->maxStack;
+
+        int before = src.count;
+        if (transferToSlotRange(chest.inventory, 0, chest.slotCount, src, maxStack))
         {
-            slot = src;
-            chest.inventory.setSlot(chestSlot, Item{});
-            return;
+            totalMoved += (before - src.count);
+            srcInv.setSlot(s, src);
         }
     }
-    chest.inventory.setSlot(chestSlot, src);
+
+    return totalMoved;
 }

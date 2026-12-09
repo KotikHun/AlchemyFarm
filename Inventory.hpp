@@ -7,7 +7,9 @@
 enum class InventoryTab {
     Backpack,
     Crafting,
-    Journal
+    Journal,
+    Skills,
+    Stats
 };
 
 // ============================================
@@ -22,15 +24,21 @@ struct Inventory {
 
     std::array<Item, SIZE> slots;
 
-    // Добавить предмет. true = уместилось.
-    // maxStack берётся из itemDB (нужен для правильного стека).
-    bool addItem(const std::string& id, int count, int maxStack);
+    // Добавить предмет с учетом качества. true = уместилось.
+    bool addItem(const std::string& id, int count, int maxStack, ItemQuality quality = ItemQuality::Normal);
 
-    // Убрать предмет. true = хватило.
+    // Убрать предмет (умно: сначала обычные, затем серебряные, затем золотые).
     bool removeItem(const std::string& id, int count);
 
-    // Сколько всего в инвентаре.
+    // Убрать предмет строго указанного качества.
+    bool removeItemWithQuality(const std::string& id, int count, ItemQuality quality);
+
+    // Убрать count штук из конкретного слота инвентаря.
+    bool removeFromSlot(int index, int count);
+
+    // Сколько всего в инвентаре (всех качеств) и конкретного качества.
     int countItem(const std::string& id) const;
+    int countItemWithQuality(const std::string& id, ItemQuality quality) const;
 
     // Получить слот (для UI и т.д.).
     const Item& getSlot(int index) const;

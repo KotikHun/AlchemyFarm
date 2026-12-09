@@ -14,6 +14,7 @@ enum class MenuModal {
     None,
     Saves,
     Settings,
+    Controls,
     About
 };
 
@@ -43,6 +44,7 @@ public:
     static sf::FloatRect getPauseMenuButtonRect(int index);
 
     static sf::FloatRect getAboutBackButtonRect();
+    static sf::FloatRect getControlsBackButtonRect();
 
     static sf::FloatRect getSettingsBackButtonRect();
     static sf::FloatRect getSettingsSoundMinusRect();
@@ -96,4 +98,8 @@ public:
     static void drawAboutModal(sf::RenderWindow& window,
                                const sf::Font& font,
                                int hoveredButton);
+
+    static void drawControlsModal(sf::RenderWindow& window,
+                                  const sf::Font& font,
+                                  int hoveredButton);
 };

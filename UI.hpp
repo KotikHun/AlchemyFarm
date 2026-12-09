@@ -12,6 +12,7 @@
 
 struct Player;
 class AlchemySystem;
+class SkillSystem;
 struct SaveSlotInfo;
 struct QuestRecord;
 
@@ -52,12 +53,30 @@ struct UI {
     // Текст под курсором для тултипа
     std::string hoveredItemName;
 
-    // Константы
+    // Константы единой раскладки инвентаря и сундука (крупные и читаемые окна)
     static constexpr int HOTBAR_SLOTS = 9;
-    static constexpr float SLOT_SIZE = 50.f;
-    static constexpr float SLOT_PADDING = 5.f;
+    static constexpr float SLOT_SIZE = 52.f;        // Размер ячеек нижнего HUD-хотбара
+    static constexpr float SLOT_PADDING = 6.f;
+    static constexpr float INV_SLOT_SIZE = 64.f;    // Размер ячеек в открытом инвентаре и сундуке
+    static constexpr float INV_SLOT_PADDING = 10.f;
     static constexpr float HOTBAR_MARGIN = 10.f;
     static constexpr float CHEST_OFFSET_Y = 170.f;
+
+    static constexpr float INV_W = 780.f;
+    static constexpr float INV_H = 450.f;
+    static constexpr float INV_CHEST_H = 348.f;
+    static constexpr float INV_X = 90.f;        // (960 - 780) / 2
+    static constexpr float INV_Y = 150.f;
+    static constexpr float INV_CHEST_Y = 295.f;
+    static constexpr float CHEST_X = 90.f;
+    static constexpr float CHEST_Y = 75.f;
+    static constexpr float CHEST_W = 780.f;
+    static constexpr float CHEST_H = 205.f;
+    static constexpr float GRID_OFFSET_X = 62.f; // (780 - (9*64 + 8*10)) / 2
+
+    int displayWaterLevel = 12;
+    int displayMaxWater = 12;
+    void setWaterDisplay(int current, int maxVal) { displayWaterLevel = current; displayMaxWater = maxVal; }
 
     UI();
 
@@ -65,13 +84,20 @@ struct UI {
     static sf::Color getItemColor(const std::string& id);
     static std::string getItemLetter(const std::string& id);
 
-    void drawItemIcon(sf::RenderWindow& window, float x, float y, const Item& item) const;
+    void drawItemIcon(sf::RenderWindow& window, float x, float y, const Item& item, float targetSlotSize = SLOT_SIZE) const;
     void drawDroppedItem(sf::RenderWindow& window, const DroppedItem& drop);
 
     void drawHotbar(sf::RenderWindow& window, const Inventory& inv, int activeSlot, const ItemDatabase& itemDB);
     void drawHUD(sf::RenderWindow& window, int currentDay, const std::string& timeStr, bool isCurfew, int hour, int gold = 0);
     void drawTexts(sf::RenderWindow& window, int currentDay, int seeds, int leaves);
     void drawDayBar(sf::RenderWindow& window, float dayProgress);
+
+    static sf::FloatRect getInventoryTabRect(int tabIndex);
+    static sf::FloatRect getTrashSlotRect();
+    static sf::FloatRect getJournalCategoryRect(int catIndex);
+    static sf::FloatRect getJournalPrevPageRect();
+    static sf::FloatRect getJournalNextPageRect();
+    static sf::FloatRect getChestDepositSimilarRect();
 
     void drawInventory(sf::RenderWindow& window,
         const Inventory& inv,
@@ -83,10 +109,16 @@ struct UI {
         int currentTab = 0,
         int journalCategory = 0,
         const AlchemySystem* alchemy = nullptr,
-        const std::vector<QuestRecord>* dailyQuests = nullptr);
+        const std::vector<QuestRecord>* dailyQuests = nullptr,
+        const SkillSystem* skills = nullptr,
+        int selectedInvSlot = -1,
+        int currentDay = 1,
+        int journalPage = 0);
 
     void drawCraftingTab(sf::RenderWindow& window, const Inventory& inv, const ItemDatabase& itemDB);
-    void drawJournalTab(sf::RenderWindow& window, int selectedCategory, const AlchemySystem* alchemy, const std::vector<QuestRecord>* dailyQuests = nullptr, const Inventory* inv = nullptr);
+    void drawJournalTab(sf::RenderWindow& window, int selectedCategory, const AlchemySystem* alchemy, const std::vector<QuestRecord>* dailyQuests = nullptr, const Inventory* inv = nullptr, int journalPage = 0);
+    void drawSkillsTab(sf::RenderWindow& window, const SkillSystem* skills);
+    void drawStatsTab(sf::RenderWindow& window, const SkillSystem* skills, int currentDay);
 
     void drawInteractiveCauldron(sf::RenderWindow& window,
         const Inventory& inv,
@@ -103,7 +135,8 @@ struct UI {
         int slotCount,
         bool isOpen,
         const ItemDatabase& itemDB,
-        const std::string& customTitle = "");
+        const std::string& customTitle = "",
+        int selectedChestSlot = -1);
 
     // Экран ночного отчёта о доходах и сне
     static sf::FloatRect getSleepReportNextButtonRect();
@@ -122,7 +155,7 @@ struct UI {
     void drawTooltip(sf::RenderWindow& window, sf::Vector2i mousePos, const std::string& text);
 
     // Подробная карточка предмета при зажатии ПКМ
-    void drawDetailedItemCard(sf::RenderWindow& window, sf::Vector2i mousePos, const ItemData& data);
+    void drawDetailedItemCard(sf::RenderWindow& window, sf::Vector2i mousePos, const ItemData& data, ItemQuality quality = ItemQuality::Normal);
 
     // Всплывающее окно рецептов в котле
     void drawCauldronRecipeBook(sf::RenderWindow& window, float winX, float winY, const AlchemySystem& alchemy, const ItemDatabase& itemDB);
@@ -140,8 +173,9 @@ struct UI {
     static sf::FloatRect getMainMenuButtonRect(int index);
     static sf::FloatRect getPauseMenuButtonRect(int index);
 
-    // Модальные окна (Об игре, Настройки, Сохранения)
+    // Модальные окна (Об игре, Управление, Настройки, Сохранения)
     static sf::FloatRect getAboutBackButtonRect();
+    static sf::FloatRect getControlsBackButtonRect();
 
     static sf::FloatRect getSettingsBackButtonRect();
     static sf::FloatRect getSettingsSoundMinusRect();
@@ -188,6 +222,9 @@ struct UI {
         int pendingDeleteSlot);
 
     void drawAboutModal(sf::RenderWindow& window,
+        int hoveredButton);
+
+    void drawControlsModal(sf::RenderWindow& window,
         int hoveredButton);
 
     // Доска объявлений (Заказы жителей и лавка)

@@ -3,6 +3,7 @@
 #include "Inventory.hpp"
 #include "Player.hpp"
 #include "SoundManager.hpp"
+#include "SkillSystem.hpp"
 #include "FloatingText.hpp"
 
 QuestManager::QuestManager()
@@ -167,7 +168,8 @@ void QuestManager::handleEvents(const sf::Event& event,
                                 Inventory& inv,
                                 Player& player,
                                 SoundManager& sound,
-                                std::vector<FloatingText>& floatingTexts)
+                                std::vector<FloatingText>& floatingTexts,
+                                SkillSystem* skills)
 {
     if (const auto* mouseBtn = event.getIf<sf::Event::MouseButtonPressed>())
     {
@@ -204,6 +206,11 @@ void QuestManager::handleEvents(const sf::Event& event,
                         {
                             inv.removeItem(q.targetItemId, q.targetCount);
                             player.gold += q.rewardGold;
+                            if (skills)
+                            {
+                                skills->stats.totalGoldEarned += q.rewardGold;
+                                skills->stats.questsCompleted++;
+                            }
                             q.isCompleted = true;
                             sound.playCoin();
 
@@ -230,6 +237,7 @@ void QuestManager::handleEvents(const sf::Event& event,
                         {
                             int count = (item.itemId == "wood" || item.itemId == "stone") ? 3 : 1;
                             player.gold -= item.price;
+                            if (skills) skills->stats.totalGoldSpent += item.price;
                             inv.addItem(item.itemId, count, 99);
                             sound.playCoin();
 

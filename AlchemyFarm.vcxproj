@@ -184,6 +184,7 @@
     <ClCompile Include="InventoryController.cpp" />
     <ClCompile Include="PlayerInteractionController.cpp" />
     <ClCompile Include="MapUI.cpp" />
+    <ClCompile Include="SkillSystem.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="CameraSystem.hpp" />
@@ -216,6 +217,7 @@
     <ClInclude Include="InventoryController.hpp" />
     <ClInclude Include="PlayerInteractionController.hpp" />
     <ClInclude Include="MapUI.hpp" />
+    <ClInclude Include="SkillSystem.hpp" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="icon.rc" />

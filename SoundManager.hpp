@@ -35,6 +35,7 @@ public:
     sf::SoundBuffer doorBuffer;
     sf::SoundBuffer cricketBuffer;
     sf::SoundBuffer rainLoopBuffer;
+    sf::SoundBuffer levelUpBuffer;
 
     float volume = 80.f;       // 0 - 100 (звуковые эффекты)
     float musicVolume = 60.f;  // 0 - 100 (фоновая музыка)
@@ -73,6 +74,7 @@ public:
     void playRustle();
     void playDoor();
     void playCricket();
+    void playLevelUp();
 
     void updateAmbience(float dt, bool isPlaying, bool isRaining, bool isInside, int hour);
 

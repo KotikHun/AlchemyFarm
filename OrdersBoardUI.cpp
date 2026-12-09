@@ -6,32 +6,40 @@
 
 sf::FloatRect OrdersBoardUI::getTabRect(int tabIndex)
 {
-    float winX = (960.f - 620.f) / 2.f;
-    float winY = (800.f - 540.f) / 2.f;
-    return sf::FloatRect({ winX + 30.f + tabIndex * 210.f, winY + 62.f }, { 200.f, 36.f });
+    float winW = 740.f;
+    float winH = 590.f;
+    float winX = (960.f - winW) / 2.f; // 110
+    float winY = (800.f - winH) / 2.f; // 105
+    return sf::FloatRect({ winX + 30.f + tabIndex * 246.f, winY + 66.f }, { 232.f, 40.f });
 }
 
 sf::FloatRect OrdersBoardUI::getCloseButtonRect()
 {
-    float winX = (960.f - 620.f) / 2.f;
-    float winY = (800.f - 540.f) / 2.f;
-    return sf::FloatRect({ winX + 620.f - 40.f, winY + 16.f }, { 26.f, 26.f });
+    float winW = 740.f;
+    float winH = 590.f;
+    float winX = (960.f - winW) / 2.f;
+    float winY = (800.f - winH) / 2.f;
+    return sf::FloatRect({ winX + winW - 46.f, winY + 16.f }, { 30.f, 30.f });
 }
 
 sf::FloatRect OrdersBoardUI::getQuestButtonRect(int questIndex)
 {
-    float winX = (960.f - 620.f) / 2.f;
-    float winY = (800.f - 540.f) / 2.f;
-    float startY = winY + 115.f + questIndex * 122.f;
-    return sf::FloatRect({ winX + 620.f - 180.f, startY + 40.f }, { 150.f, 38.f });
+    float winW = 740.f;
+    float winH = 590.f;
+    float winX = (960.f - winW) / 2.f;
+    float winY = (800.f - winH) / 2.f;
+    float startY = winY + 124.f + questIndex * 144.f;
+    return sf::FloatRect({ winX + winW - 205.f, startY + 56.f }, { 160.f, 42.f });
 }
 
 sf::FloatRect OrdersBoardUI::getShopBuyButtonRect(int itemIndex)
 {
-    float winX = (960.f - 620.f) / 2.f;
-    float winY = (800.f - 540.f) / 2.f;
-    float startY = winY + 115.f + itemIndex * 72.f;
-    return sf::FloatRect({ winX + 620.f - 145.f, startY + 16.f }, { 115.f, 34.f });
+    float winW = 740.f;
+    float winH = 590.f;
+    float winX = (960.f - winW) / 2.f;
+    float winY = (800.f - winH) / 2.f;
+    float startY = winY + 124.f + itemIndex * 88.f;
+    return sf::FloatRect({ winX + winW - 170.f, startY + 20.f }, { 126.f, 38.f });
 }
 
 void OrdersBoardUI::draw(sf::RenderWindow& window,
@@ -45,40 +53,54 @@ void OrdersBoardUI::draw(sf::RenderWindow& window,
                          const ItemDatabase& itemDB,
                          sf::Vector2f mousePos)
 {
-    float winW = 620.f;
-    float winH = 540.f;
+    float winW = 740.f;
+    float winH = 590.f;
     float winX = (960.f - winW) / 2.f;
     float winY = (800.f - winH) / 2.f;
 
     // Затемняющая подложка
     sf::RectangleShape dimRect({ 960.f, 800.f });
-    dimRect.setFillColor(sf::Color(0, 0, 0, 160));
+    dimRect.setFillColor(sf::Color(10, 8, 6, 165));
     window.draw(dimRect);
 
-    // Главное окно
+    // Главное деревянное окно в тёплой палитре с золотой рамкой
     sf::RectangleShape bg({ winW, winH });
     bg.setPosition({ winX, winY });
-    bg.setFillColor(sf::Color(22, 19, 18, 252));
-    bg.setOutlineColor(sf::Color(215, 170, 80));
+    bg.setFillColor(sf::Color(68, 48, 34, 252));
+    bg.setOutlineColor(sf::Color(225, 180, 90));
     bg.setOutlineThickness(2.5f);
     window.draw(bg);
 
+    sf::RectangleShape innerFrame({ winW - 10.f, winH - 10.f });
+    innerFrame.setPosition({ winX + 5.f, winY + 5.f });
+    innerFrame.setFillColor(sf::Color::Transparent);
+    innerFrame.setOutlineColor(sf::Color(155, 118, 72, 160));
+    innerFrame.setOutlineThickness(1.2f);
+    window.draw(innerFrame);
+
     // Заголовок
     sf::Text header(font);
-    header.setString(toUtf8("ДОСКА ОБЪЯВЛЕНИЙ И ЗАКАЗОВ"));
+    header.setString(toUtf8("ДОСКА ОБЪЯВЛЕНИЙ И ЛАВКА"));
     header.setCharacterSize(21);
-    header.setFillColor(sf::Color(255, 220, 120));
+    header.setFillColor(sf::Color(255, 228, 135));
     header.setStyle(sf::Text::Bold);
     header.setPosition({ winX + 30.f, winY + 18.f });
     window.draw(header);
 
-    // Золото игрока
+    // Золотая монетка и баланс игрока
+    sf::CircleShape coin(8.f);
+    coin.setPosition({ winX + winW - 220.f, winY + 23.f });
+    coin.setFillColor(sf::Color(255, 212, 45));
+    coin.setOutlineColor(sf::Color(165, 115, 22));
+    coin.setOutlineThickness(1.5f);
+    window.draw(coin);
+
     sf::Text goldTxt(font);
     goldTxt.setString(toUtf8("Золото: " + std::to_string(playerGold) + " g"));
-    goldTxt.setCharacterSize(14);
-    goldTxt.setFillColor(sf::Color(255, 230, 100));
+    goldTxt.setCharacterSize(16);
+    goldTxt.setFillColor(sf::Color(255, 232, 110));
     goldTxt.setStyle(sf::Text::Bold);
-    goldTxt.setPosition({ winX + winW - 175.f, winY + 22.f });
+    goldTxt.setPosition({ winX + winW - 196.f, winY + 20.f });
     window.draw(goldTxt);
 
     // Кнопка [ X ] закрытия
@@ -86,21 +108,21 @@ void OrdersBoardUI::draw(sf::RenderWindow& window,
     bool isCloseHov = closeRect.contains(mousePos);
     sf::RectangleShape closeBtn(closeRect.size);
     closeBtn.setPosition(closeRect.position);
-    closeBtn.setFillColor(isCloseHov ? sf::Color(140, 40, 40) : sf::Color(65, 30, 30));
-    closeBtn.setOutlineColor(sf::Color(200, 120, 120));
+    closeBtn.setFillColor(isCloseHov ? sf::Color(150, 42, 45) : sf::Color(92, 38, 38));
+    closeBtn.setOutlineColor(sf::Color(225, 125, 120));
     closeBtn.setOutlineThickness(1.5f);
     window.draw(closeBtn);
 
     sf::Text closeTxt(font);
-    closeTxt.setString(toUtf8("X"));
-    closeTxt.setCharacterSize(14);
+    closeTxt.setString("X");
+    closeTxt.setCharacterSize(16);
     closeTxt.setFillColor(sf::Color::White);
     closeTxt.setStyle(sf::Text::Bold);
     sf::FloatRect ctb = closeTxt.getLocalBounds();
-    closeTxt.setPosition({ closeRect.position.x + (closeRect.size.x - ctb.size.x) / 2.f, closeRect.position.y + 4.f });
+    closeTxt.setPosition({ closeRect.position.x + (closeRect.size.x - ctb.size.x) / 2.f, closeRect.position.y + 5.f });
     window.draw(closeTxt);
 
-    // Вкладки: 0 = "Заказы жителей", 1 = "Лавка припасов"
+    // Вкладки (без сломанных эмодзи — с векторными иконками)
     for (int t = 0; t < 2; t++)
     {
         sf::FloatRect tr = getTabRect(t);
@@ -111,37 +133,68 @@ void OrdersBoardUI::draw(sf::RenderWindow& window,
         tabShape.setPosition(tr.position);
         if (isCurTab)
         {
-            tabShape.setFillColor(sf::Color(55, 42, 30));
-            tabShape.setOutlineColor(sf::Color(255, 215, 100));
-            tabShape.setOutlineThickness(2.f);
+            tabShape.setFillColor(sf::Color(96, 68, 46));
+            tabShape.setOutlineColor(sf::Color(255, 218, 90));
+            tabShape.setOutlineThickness(2.2f);
         }
         else if (isTabHov)
         {
-            tabShape.setFillColor(sf::Color(40, 32, 25));
-            tabShape.setOutlineColor(sf::Color(180, 140, 75));
+            tabShape.setFillColor(sf::Color(82, 58, 40));
+            tabShape.setOutlineColor(sf::Color(210, 168, 92));
             tabShape.setOutlineThickness(1.5f);
         }
         else
         {
-            tabShape.setFillColor(sf::Color(28, 22, 18));
-            tabShape.setOutlineColor(sf::Color(110, 85, 55));
-            tabShape.setOutlineThickness(1.f);
+            tabShape.setFillColor(sf::Color(54, 39, 28));
+            tabShape.setOutlineColor(sf::Color(145, 110, 70));
+            tabShape.setOutlineThickness(1.2f);
         }
         window.draw(tabShape);
 
+        // Векторный значок слева на вкладке
+        float ix = tr.position.x + 18.f;
+        float iy = tr.position.y + 11.f;
+        if (t == 0) // Свиток заказа
+        {
+            sf::RectangleShape scroll({ 14.f, 18.f });
+            scroll.setPosition({ ix, iy });
+            scroll.setFillColor(sf::Color(242, 228, 192));
+            scroll.setOutlineColor(sf::Color(120, 88, 52));
+            scroll.setOutlineThickness(1.2f);
+            window.draw(scroll);
+
+            sf::RectangleShape l1({ 8.f, 2.f });
+            l1.setPosition({ ix + 3.f, iy + 5.f });
+            l1.setFillColor(sf::Color(135, 95, 58));
+            window.draw(l1);
+
+            sf::RectangleShape l2({ 8.f, 2.f });
+            l2.setPosition({ ix + 3.f, iy + 10.f });
+            l2.setFillColor(sf::Color(135, 95, 58));
+            window.draw(l2);
+        }
+        else // Золотая монета лавки
+        {
+            sf::CircleShape mCoin(8.f);
+            mCoin.setPosition({ ix - 1.f, iy + 1.f });
+            mCoin.setFillColor(sf::Color(255, 212, 48));
+            mCoin.setOutlineColor(sf::Color(150, 105, 22));
+            mCoin.setOutlineThickness(1.4f);
+            window.draw(mCoin);
+        }
+
         sf::Text tabTxt(font);
-        tabTxt.setString(toUtf8(t == 0 ? "📋 Заказы жителей" : "🛒 Лавка припасов"));
-        tabTxt.setCharacterSize(14);
-        tabTxt.setFillColor(isCurTab ? sf::Color(255, 235, 160) : (isTabHov ? sf::Color(230, 210, 170) : sf::Color(170, 150, 125)));
+        tabTxt.setString(toUtf8(t == 0 ? "Заказы жителей" : "Лавка припасов"));
+        tabTxt.setCharacterSize(15);
+        tabTxt.setFillColor(isCurTab ? sf::Color(255, 236, 165) : (isTabHov ? sf::Color(238, 218, 185) : sf::Color(200, 180, 155)));
         tabTxt.setStyle(isCurTab ? sf::Text::Bold : sf::Text::Regular);
-        sf::FloatRect ttb = tabTxt.getLocalBounds();
-        tabTxt.setPosition({ tr.position.x + (tr.size.x - ttb.size.x) / 2.f, tr.position.y + 8.f });
+        tabTxt.setPosition({ tr.position.x + 42.f, tr.position.y + 10.f });
         window.draw(tabTxt);
     }
 
     sf::RectangleShape sepLine({ winW - 60.f, 1.5f });
-    sepLine.setPosition({ winX + 30.f, winY + 104.f });
-    sepLine.setFillColor(sf::Color(140, 105, 65));
+    sepLine.setPosition({ winX + 30.f, winY + 114.f });
+    sepLine.setFillColor(sf::Color(165, 126, 75));
     window.draw(sepLine);
 
     // ============================================
@@ -152,68 +205,69 @@ void OrdersBoardUI::draw(sf::RenderWindow& window,
         for (size_t i = 0; i < quests.size() && i < 3; i++)
         {
             const auto& q = quests[i];
-            float qy = winY + 115.f + static_cast<float>(i) * 122.f;
+            float qy = winY + 124.f + static_cast<float>(i) * 144.f;
 
-            // Карточка заказа
-            sf::RectangleShape card({ winW - 60.f, 112.f });
+            sf::RectangleShape card({ winW - 60.f, 130.f });
             card.setPosition({ winX + 30.f, qy });
-            card.setFillColor(q.isCompleted ? sf::Color(24, 32, 24, 230) : sf::Color(32, 26, 22, 230));
-            card.setOutlineColor(q.isCompleted ? sf::Color(90, 160, 90) : sf::Color(130, 100, 65));
-            card.setOutlineThickness(1.5f);
+            card.setFillColor(q.isCompleted ? sf::Color(50, 74, 46, 235) : sf::Color(54, 39, 28, 238));
+            card.setOutlineColor(q.isCompleted ? sf::Color(115, 210, 125) : sf::Color(165, 126, 78));
+            card.setOutlineThickness(1.6f);
             window.draw(card);
 
-            // Имя заказчика (бэйдж)
+            // Иконка требуемого предмета
+            sf::RectangleShape iconSlot({ 60.f, 60.f });
+            iconSlot.setPosition({ winX + 46.f, qy + 34.f });
+            iconSlot.setFillColor(sf::Color(86, 62, 44));
+            iconSlot.setOutlineColor(sf::Color(175, 135, 82));
+            iconSlot.setOutlineThickness(1.5f);
+            window.draw(iconSlot);
+            ui.drawItemIcon(window, winX + 44.f, qy + 32.f, Item{ q.targetItemId, q.targetCount }, UI::INV_SLOT_SIZE);
+
             sf::Text clientTxt(font);
-            clientTxt.setString(toUtf8("От: " + q.clientName));
-            clientTxt.setCharacterSize(14);
-            clientTxt.setFillColor(sf::Color(255, 210, 100));
+            clientTxt.setString(toUtf8("От: " + q.clientName + "  (" + q.title + ")"));
+            clientTxt.setCharacterSize(16);
+            clientTxt.setFillColor(sf::Color(255, 224, 120));
             clientTxt.setStyle(sf::Text::Bold);
-            clientTxt.setPosition({ winX + 45.f, qy + 10.f });
+            clientTxt.setPosition({ winX + 122.f, qy + 12.f });
             window.draw(clientTxt);
 
-            // Название / Описание задачи
             sf::Text descTxt(font);
-            descTxt.setString(toUtf8(wrapString(font, q.description, 13, 380.f)));
-            descTxt.setCharacterSize(13);
-            descTxt.setFillColor(sf::Color(230, 225, 215));
-            descTxt.setPosition({ winX + 45.f, qy + 31.f });
+            descTxt.setString(toUtf8(wrapString(font, q.description, 14, 390.f)));
+            descTxt.setCharacterSize(14);
+            descTxt.setFillColor(sf::Color(242, 232, 215));
+            descTxt.setPosition({ winX + 122.f, qy + 38.f });
             window.draw(descTxt);
 
-            // Подсказка / Лор
             if (!q.hint.empty())
             {
                 sf::Text hintTxt(font);
-                hintTxt.setString(toUtf8(wrapString(font, q.hint, 11, 380.f)));
-                hintTxt.setCharacterSize(11);
-                hintTxt.setFillColor(sf::Color(150, 175, 160));
-                hintTxt.setStyle(sf::Text::Italic);
-                hintTxt.setPosition({ winX + 45.f, qy + 50.f });
+                hintTxt.setString(toUtf8(wrapString(font, q.hint, 12, 390.f)));
+                hintTxt.setCharacterSize(12);
+                hintTxt.setFillColor(sf::Color(185, 215, 190));
+                hintTxt.setPosition({ winX + 122.f, qy + 64.f });
                 window.draw(hintTxt);
             }
 
-            // Наличие в инвентаре
             int inInv = inv.countItem(q.targetItemId);
             bool hasEnough = (inInv >= q.targetCount);
 
             sf::Text invTxt(font);
             std::string invStr = "В наличии: " + std::to_string(inInv) + " / " + std::to_string(q.targetCount);
             invTxt.setString(toUtf8(invStr));
-            invTxt.setCharacterSize(12);
-            invTxt.setFillColor(hasEnough ? sf::Color(120, 240, 120) : sf::Color(230, 120, 100));
+            invTxt.setCharacterSize(13);
+            invTxt.setFillColor(hasEnough ? sf::Color(140, 245, 140) : sf::Color(245, 140, 118));
             invTxt.setStyle(sf::Text::Bold);
-            invTxt.setPosition({ winX + 45.f, qy + 84.f });
+            invTxt.setPosition({ winX + 122.f, qy + 98.f });
             window.draw(invTxt);
 
-            // Награда
             sf::Text rewardTxt(font);
             rewardTxt.setString(toUtf8("Награда: +" + std::to_string(q.rewardGold) + " g"));
-            rewardTxt.setCharacterSize(13);
-            rewardTxt.setFillColor(sf::Color(255, 225, 80));
+            rewardTxt.setCharacterSize(15);
+            rewardTxt.setFillColor(sf::Color(255, 228, 95));
             rewardTxt.setStyle(sf::Text::Bold);
-            rewardTxt.setPosition({ winX + 620.f - 180.f, qy + 12.f });
+            rewardTxt.setPosition({ winX + winW - 205.f, qy + 18.f });
             window.draw(rewardTxt);
 
-            // Кнопка сдачи заказа
             sf::FloatRect btnRect = getQuestButtonRect(static_cast<int>(i));
             bool isBtnHov = btnRect.contains(mousePos);
 
@@ -221,37 +275,37 @@ void OrdersBoardUI::draw(sf::RenderWindow& window,
             qBtn.setPosition(btnRect.position);
 
             sf::Text btnTxt(font);
-            btnTxt.setCharacterSize(13);
+            btnTxt.setCharacterSize(14);
             btnTxt.setStyle(sf::Text::Bold);
 
             if (q.isCompleted)
             {
-                qBtn.setFillColor(sf::Color(35, 65, 35));
-                qBtn.setOutlineColor(sf::Color(80, 150, 80));
-                qBtn.setOutlineThickness(1.5f);
-                btnTxt.setString(toUtf8("✔ ВЫПОЛНЕНО"));
-                btnTxt.setFillColor(sf::Color(160, 230, 160));
+                qBtn.setFillColor(sf::Color(55, 92, 54));
+                qBtn.setOutlineColor(sf::Color(115, 210, 125));
+                qBtn.setOutlineThickness(1.8f);
+                btnTxt.setString(toUtf8("ВЫПОЛНЕНО"));
+                btnTxt.setFillColor(sf::Color(175, 245, 175));
             }
             else if (hasEnough)
             {
-                qBtn.setFillColor(isBtnHov ? sf::Color(90, 70, 30) : sf::Color(65, 50, 22));
-                qBtn.setOutlineColor(isBtnHov ? sf::Color(255, 230, 90) : sf::Color(210, 160, 60));
-                qBtn.setOutlineThickness(2.f);
+                qBtn.setFillColor(isBtnHov ? sf::Color(126, 88, 42) : sf::Color(92, 65, 32));
+                qBtn.setOutlineColor(isBtnHov ? sf::Color(255, 230, 95) : sf::Color(225, 178, 78));
+                qBtn.setOutlineThickness(2.2f);
                 btnTxt.setString(toUtf8("СДАТЬ ЗАКАЗ"));
-                btnTxt.setFillColor(isBtnHov ? sf::Color(255, 255, 230) : sf::Color(240, 220, 160));
+                btnTxt.setFillColor(isBtnHov ? sf::Color(255, 250, 225) : sf::Color(250, 232, 175));
             }
             else
             {
-                qBtn.setFillColor(sf::Color(35, 30, 28));
-                qBtn.setOutlineColor(sf::Color(75, 65, 60));
-                qBtn.setOutlineThickness(1.f);
+                qBtn.setFillColor(sf::Color(68, 50, 38));
+                qBtn.setOutlineColor(sf::Color(120, 92, 65));
+                qBtn.setOutlineThickness(1.2f);
                 btnTxt.setString(toUtf8("НЕ ХВАТАЕТ"));
-                btnTxt.setFillColor(sf::Color(140, 130, 125));
+                btnTxt.setFillColor(sf::Color(185, 165, 145));
             }
             window.draw(qBtn);
 
             sf::FloatRect btb = btnTxt.getLocalBounds();
-            btnTxt.setPosition({ btnRect.position.x + (btnRect.size.x - btb.size.x) / 2.f, btnRect.position.y + 10.f });
+            btnTxt.setPosition({ btnRect.position.x + (btnRect.size.x - btb.size.x) / 2.f, btnRect.position.y + 11.f });
             window.draw(btnTxt);
         }
     }
@@ -263,43 +317,48 @@ void OrdersBoardUI::draw(sf::RenderWindow& window,
         for (size_t i = 0; i < shopItems.size() && i < 5; i++)
         {
             const auto& item = shopItems[i];
-            float iy = winY + 115.f + static_cast<float>(i) * 74.f;
+            float iy = winY + 124.f + static_cast<float>(i) * 88.f;
 
-            // Карточка товара
-            sf::RectangleShape card({ winW - 60.f, 66.f });
+            sf::RectangleShape card({ winW - 60.f, 78.f });
             card.setPosition({ winX + 30.f, iy });
-            card.setFillColor(sf::Color(32, 26, 22, 230));
-            card.setOutlineColor(sf::Color(120, 95, 60));
-            card.setOutlineThickness(1.5f);
+            card.setFillColor(sf::Color(54, 39, 28, 238));
+            card.setOutlineColor(sf::Color(165, 126, 78));
+            card.setOutlineThickness(1.6f);
             window.draw(card);
 
-            // Название предмета
+            // Иконка товара
+            sf::RectangleShape iconSlot({ 54.f, 54.f });
+            iconSlot.setPosition({ winX + 44.f, iy + 12.f });
+            iconSlot.setFillColor(sf::Color(86, 62, 44));
+            iconSlot.setOutlineColor(sf::Color(175, 135, 82));
+            iconSlot.setOutlineThickness(1.4f);
+            window.draw(iconSlot);
+            int qty = (item.itemId == "wood" || item.itemId == "stone") ? 3 : 1;
+            ui.drawItemIcon(window, winX + 45.f, iy + 13.f, Item{ item.itemId, qty });
+
             sf::Text nameTxt(font);
             nameTxt.setString(toUtf8(item.name));
-            nameTxt.setCharacterSize(14);
-            nameTxt.setFillColor(sf::Color(255, 225, 140));
+            nameTxt.setCharacterSize(16);
+            nameTxt.setFillColor(sf::Color(255, 228, 145));
             nameTxt.setStyle(sf::Text::Bold);
-            nameTxt.setPosition({ winX + 45.f, iy + 10.f });
+            nameTxt.setPosition({ winX + 112.f, iy + 13.f });
             window.draw(nameTxt);
 
-            // Описание
             sf::Text descTxt(font);
             descTxt.setString(toUtf8(item.desc));
-            descTxt.setCharacterSize(12);
-            descTxt.setFillColor(sf::Color(180, 170, 160));
-            descTxt.setPosition({ winX + 45.f, iy + 34.f });
+            descTxt.setCharacterSize(13);
+            descTxt.setFillColor(sf::Color(225, 212, 192));
+            descTxt.setPosition({ winX + 112.f, iy + 40.f });
             window.draw(descTxt);
 
-            // Цена
             sf::Text priceTxt(font);
             priceTxt.setString(toUtf8("Цена: " + std::to_string(item.price) + " g"));
-            priceTxt.setCharacterSize(13);
-            priceTxt.setFillColor(sf::Color(255, 215, 80));
+            priceTxt.setCharacterSize(15);
+            priceTxt.setFillColor(sf::Color(255, 225, 95));
             priceTxt.setStyle(sf::Text::Bold);
-            priceTxt.setPosition({ winX + 620.f - 250.f, iy + 22.f });
+            priceTxt.setPosition({ winX + winW - 285.f, iy + 28.f });
             window.draw(priceTxt);
 
-            // Кнопка покупки
             sf::FloatRect buyRect = getShopBuyButtonRect(static_cast<int>(i));
             bool isBuyHov = buyRect.contains(mousePos);
             bool canAfford = (playerGold >= item.price);
@@ -309,27 +368,27 @@ void OrdersBoardUI::draw(sf::RenderWindow& window,
 
             sf::Text bTxt(font);
             bTxt.setString(toUtf8("КУПИТЬ"));
-            bTxt.setCharacterSize(13);
+            bTxt.setCharacterSize(14);
             bTxt.setStyle(sf::Text::Bold);
 
             if (canAfford)
             {
-                buyBtn.setFillColor(isBuyHov ? sf::Color(90, 70, 30) : sf::Color(65, 50, 22));
-                buyBtn.setOutlineColor(isBuyHov ? sf::Color(255, 230, 90) : sf::Color(210, 160, 60));
-                buyBtn.setOutlineThickness(2.f);
-                bTxt.setFillColor(isBuyHov ? sf::Color(255, 255, 230) : sf::Color(240, 220, 160));
+                buyBtn.setFillColor(isBuyHov ? sf::Color(126, 88, 42) : sf::Color(92, 65, 32));
+                buyBtn.setOutlineColor(isBuyHov ? sf::Color(255, 230, 95) : sf::Color(225, 178, 78));
+                buyBtn.setOutlineThickness(2.2f);
+                bTxt.setFillColor(isBuyHov ? sf::Color(255, 250, 225) : sf::Color(250, 232, 175));
             }
             else
             {
-                buyBtn.setFillColor(sf::Color(35, 30, 28));
-                buyBtn.setOutlineColor(sf::Color(75, 65, 60));
-                buyBtn.setOutlineThickness(1.f);
-                bTxt.setFillColor(sf::Color(140, 130, 125));
+                buyBtn.setFillColor(sf::Color(68, 50, 38));
+                buyBtn.setOutlineColor(sf::Color(120, 92, 65));
+                buyBtn.setOutlineThickness(1.2f);
+                bTxt.setFillColor(sf::Color(185, 165, 145));
             }
             window.draw(buyBtn);
 
             sf::FloatRect btb = bTxt.getLocalBounds();
-            bTxt.setPosition({ buyRect.position.x + (buyRect.size.x - btb.size.x) / 2.f, buyRect.position.y + 8.f });
+            bTxt.setPosition({ buyRect.position.x + (buyRect.size.x - btb.size.x) / 2.f, buyRect.position.y + 10.f });
             window.draw(bTxt);
         }
     }

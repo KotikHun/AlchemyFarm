@@ -8,6 +8,7 @@
 struct Inventory;
 struct Player;
 class SoundManager;
+class SkillSystem;
 struct FloatingText;
 
 // ============================================
@@ -50,5 +51,6 @@ public:
                       Inventory& inv,
                       Player& player,
                       SoundManager& sound,
-                      std::vector<FloatingText>& floatingTexts);
+                      std::vector<FloatingText>& floatingTexts,
+                      SkillSystem* skills = nullptr);
 };

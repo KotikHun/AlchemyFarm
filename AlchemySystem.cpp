@@ -263,12 +263,32 @@ bool AlchemySystem::tryStartBrewing(std::string& outError)
     return true;
 }
 
-BrewResult AlchemySystem::finishBrewing()
+BrewResult AlchemySystem::finishBrewing(float doubleBrewChance, float upgradeQualityChance)
 {
     isBrewing = false;
     brewTimer = 0.f;
 
     const PotionRecipe* matched = findMatchingRecipe();
+
+    // Вычисляем среднее качество положенных ингредиентов
+    int totalIngCount = 0;
+    int totalQualitySum = 0;
+    for (const auto& itm : cauldronIngredients)
+    {
+        if (!itm.isEmpty())
+        {
+            totalIngCount += itm.count;
+            totalQualitySum += static_cast<int>(itm.quality) * itm.count;
+        }
+    }
+
+    ItemQuality baseQuality = ItemQuality::Normal;
+    if (totalIngCount > 0)
+    {
+        float avgQ = static_cast<float>(totalQualitySum) / static_cast<float>(totalIngCount);
+        if (avgQ >= 1.5f) baseQuality = ItemQuality::Gold;
+        else if (avgQ >= 0.7f) baseQuality = ItemQuality::Silver;
+    }
 
     // Очищаем ингредиенты в ячейках
     for (auto& itm : cauldronIngredients)
@@ -279,12 +299,36 @@ BrewResult AlchemySystem::finishBrewing()
     BrewResult res;
     if (matched != nullptr)
     {
+        // Шанс повысить качество от уровня навыка Алхимии
+        ItemQuality finalQuality = baseQuality;
+        if (finalQuality != ItemQuality::Gold && upgradeQualityChance > 0.f)
+        {
+            float roll = static_cast<float>(std::rand() % 1000) / 1000.f;
+            if (roll < upgradeQualityChance)
+            {
+                finalQuality = (finalQuality == ItemQuality::Normal) ? ItemQuality::Silver : ItemQuality::Gold;
+            }
+        }
+
+        // Шанс сварить двойную порцию от уровня Алхимии
+        int brewCount = 1;
+        if (doubleBrewChance > 0.f)
+        {
+            float roll = static_cast<float>(std::rand() % 1000) / 1000.f;
+            if (roll < doubleBrewChance)
+            {
+                brewCount = 2;
+            }
+        }
+
         // Успешная варка!
         res.success = true;
         res.resultId = matched->resultId;
         res.resultName = matched->name;
-        res.message = "+1 " + matched->name + " сварено!";
-        cauldronBase = Item{ matched->resultId, 1 };
+        res.resultQuality = finalQuality;
+        res.resultCount = brewCount;
+        res.message = "+" + std::to_string(brewCount) + " " + matched->name + getQualityTag(finalQuality) + " сварено!";
+        cauldronBase = Item{ matched->resultId, brewCount, finalQuality };
 
         // Разблокируем рецепт
         unlockRecipe(matched->name);
@@ -307,10 +351,10 @@ bool AlchemySystem::canGrind() const
     std::string resId = getGrindResultId();
     if (resId.empty()) return false;
 
-    // Выходная ячейка должна быть свободна или содержать тот же порошок (не более 99)
+    // Выходная ячейка должна быть свободна или содержать тот же порошок того же качества (не более 99)
     if (!mortarOutput.isEmpty())
     {
-        if (mortarOutput.id != resId || mortarOutput.count >= 99)
+        if (mortarOutput.id != resId || mortarOutput.quality != mortarInput.quality || mortarOutput.count >= 99)
             return false;
     }
     return true;
@@ -340,11 +384,14 @@ bool AlchemySystem::finishGrinding()
     std::string resId = getGrindResultId();
     if (resId.empty()) return false;
 
-    // Защита: если выходная ячейка занята другим предметом или переполнена, не тратим сырьё
-    if (!mortarOutput.isEmpty() && (mortarOutput.id != resId || mortarOutput.count >= 99))
+    // Защита: если выходная ячейка занята другим предметом / другим качеством или переполнена, не тратим сырьё
+    if (!mortarOutput.isEmpty() &&
+        (mortarOutput.id != resId || mortarOutput.quality != mortarInput.quality || mortarOutput.count >= 99))
     {
         return false;
     }
+
+    ItemQuality inQual = mortarInput.quality;
 
     // Тратим 1 входной предмет
     mortarInput.count--;
@@ -353,12 +400,12 @@ bool AlchemySystem::finishGrinding()
         mortarInput = Item{};
     }
 
-    // Добавляем в выход (новый предмет или увеличиваем стак)
+    // Добавляем в выход (порошок наследует качество сырья)
     if (mortarOutput.isEmpty())
     {
-        mortarOutput = Item{ resId, 1 };
+        mortarOutput = Item{ resId, 1, inQual };
     }
-    else if (mortarOutput.id == resId)
+    else if (mortarOutput.id == resId && mortarOutput.quality == inQual)
     {
         mortarOutput.count++;
     }

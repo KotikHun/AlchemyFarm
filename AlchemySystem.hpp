@@ -30,6 +30,8 @@ struct BrewResult {
     std::string resultId;
     std::string resultName;
     std::string message;
+    ItemQuality resultQuality = ItemQuality::Normal;
+    int resultCount = 1;
 };
 
 // ============================================
@@ -65,8 +67,8 @@ public:
     // Запуск варки
     bool tryStartBrewing(std::string& outError);
 
-    // Завершение варки
-    BrewResult finishBrewing();
+    // Завершение варки (с бонусами навыка Алхимии)
+    BrewResult finishBrewing(float doubleBrewChance = 0.f, float upgradeQualityChance = 0.f);
 
     // Ступка и пестик на алхимическом столе
     bool canGrind() const;

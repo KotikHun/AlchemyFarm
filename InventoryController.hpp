@@ -18,6 +18,8 @@ public:
     static bool handleTabClicks(float mx, float my,
                                 InventoryTab& currentTab,
                                 int& journalCategory,
+                                int& journalPage,
+                                int totalJournalPotionPages,
                                 SoundManager& sound);
 
     static bool handleCraftingClick(float mx, float my,
@@ -53,4 +55,29 @@ public:
                                   SoundManager& sound,
                                   std::vector<FloatingText>& floatingTexts,
                                   sf::Vector2f playerPos);
+
+    // Разделить стопку пополам в режим переноса на курсоре
+    static bool trySplitStack(sf::Vector2i mousePixel,
+                              bool isInventoryOpen,
+                              Chest* nearbyChest,
+                              Inventory& inv,
+                              bool& isDragging,
+                              bool& isStickyDrag,
+                              Item& draggedItem,
+                              int& draggedFromSlot,
+                              bool& draggedFromChest,
+                              bool& draggedFromHotbar);
+
+    // Выложить 1 предмет из перетаскиваемой стопки в слот под курсором
+    static bool tryPlaceOneFromDragged(sf::Vector2i mousePixel,
+                                       bool& isDragging,
+                                       bool& isStickyDrag,
+                                       Item& draggedItem,
+                                       int& draggedFromSlot,
+                                       bool& draggedFromChest,
+                                       Chest* nearbyChest,
+                                       Inventory& inv,
+                                       const ItemDatabase& itemDB,
+                                       std::vector<FloatingText>& floatingTexts,
+                                       sf::Vector2f playerPos);
 };

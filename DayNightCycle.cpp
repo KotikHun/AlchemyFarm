@@ -25,7 +25,8 @@ void DayNightCycle::triggerSleep(bool fullRest,
                                  bool& isInventoryOpen,
                                  AlchemySystem& alchemy,
                                  Chest* nearbyChest,
-                                 bool& isSleepNextHovered)
+                                 bool& isSleepNextHovered,
+                                 SkillSystem* skills)
 {
     sleepReport.fullRest = fullRest;
     sleepReport.dayNumber = timeSystem.currentDay;
@@ -46,30 +47,36 @@ void DayNightCycle::triggerSleep(bool fullRest,
 
     if (shippingBin != nullptr)
     {
-        std::map<std::string, int> aggregated;
+        std::map<std::pair<std::string, ItemQuality>, int> aggregated;
         for (int i = 0; i < shippingBin->slotCount; i++)
         {
             const Item& itm = shippingBin->inventory.getSlot(i);
             if (!itm.isEmpty())
             {
-                aggregated[itm.id] += itm.count;
+                aggregated[{ itm.id, itm.quality }] += itm.count;
             }
         }
 
-        for (const auto& [id, count] : aggregated)
+        for (const auto& [key, count] : aggregated)
         {
+            const std::string& id = key.first;
+            ItemQuality qual = key.second;
+
             const ItemData* d = itemDB.find(id);
-            int priceEach = d ? d->sellPrice : 0;
+            int basePrice = d ? d->sellPrice : 0;
+            int priceEach = applyQualityPrice(basePrice, qual);
             int total = priceEach * count;
 
             SoldItemRecord rec;
             rec.id = id;
-            rec.name = d ? d->name : id;
+            rec.name = (d ? d->name : id) + getQualityTag(qual);
+            rec.quality = qual;
             rec.count = count;
             rec.priceEach = priceEach;
             rec.totalPrice = total;
             sleepReport.soldItems.push_back(rec);
             sleepReport.totalEarned += total;
+            if (skills) skills->stats.itemsSoldCount += count;
         }
 
         // Очищаем ящик сбыта после ночной продажи
@@ -78,6 +85,7 @@ void DayNightCycle::triggerSleep(bool fullRest,
     }
 
     player.gold += sleepReport.totalEarned;
+    if (skills) skills->stats.totalGoldEarned += sleepReport.totalEarned;
     sleepReport.currentGold = player.gold;
 
     // Закрываем любые открытые окна
@@ -102,7 +110,8 @@ void DayNightCycle::wakeUpFromSleep(SleepReport& sleepReport,
                                     AlchemySystem& alchemy,
                                     std::vector<FloatingText>& floatingTexts,
                                     int currentSaveSlot,
-                                    std::vector<SaveSlotInfo>& cachedSaveSlots)
+                                    std::vector<SaveSlotInfo>& cachedSaveSlots,
+                                    SkillSystem* skills)
 {
     timeSystem.advanceDay(sleepReport.fullRest);
     world.updateGrowth();
@@ -174,6 +183,6 @@ void DayNightCycle::wakeUpFromSleep(SleepReport& sleepReport,
     }
 
     // Автоматическое сохранение прогресса в активный слот при пробуждении
-    SaveManager::saveGame(currentSaveSlot, player, inv, timeSystem, world, house, chests, furniture, alchemy);
+    SaveManager::saveGame(currentSaveSlot, player, inv, timeSystem, world, house, chests, furniture, alchemy, skills);
     cachedSaveSlots = SaveManager::getAllSlotsInfo();
 }
