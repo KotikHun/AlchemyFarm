@@ -1,13 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <Filter Include="Source Files">
+    <Filter Include="src">
       <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
-      <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
     </Filter>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
-      <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
+    <Filter Include="src\core">
+      <UniqueIdentifier>{A1C8D501-4B3A-4F81-9F10-100000000001}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\world">
+      <UniqueIdentifier>{A1C8D501-4B3A-4F81-9F10-100000000002}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\player">
+      <UniqueIdentifier>{A1C8D501-4B3A-4F81-9F10-100000000003}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\items">
+      <UniqueIdentifier>{A1C8D501-4B3A-4F81-9F10-100000000004}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\alchemy">
+      <UniqueIdentifier>{A1C8D501-4B3A-4F81-9F10-100000000005}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\quests">
+      <UniqueIdentifier>{A1C8D501-4B3A-4F81-9F10-100000000006}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\ui">
+      <UniqueIdentifier>{A1C8D501-4B3A-4F81-9F10-100000000007}</UniqueIdentifier>
     </Filter>
     <Filter Include="Resource Files">
       <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
@@ -15,106 +31,198 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="main.cpp">
-      <Filter>Source Files</Filter>
+    <ClCompile Include="src\main.cpp">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Player.cpp">
-      <Filter>Source Files</Filter>
+    <ClCompile Include="src\core\CameraSystem.cpp">
+      <Filter>src\core</Filter>
     </ClCompile>
-    <ClCompile Include="World.cpp">
-      <Filter>Source Files</Filter>
+    <ClCompile Include="src\core\Game.cpp">
+      <Filter>src\core</Filter>
     </ClCompile>
-    <ClCompile Include="UI.cpp">
-      <Filter>Source Files</Filter>
+    <ClCompile Include="src\core\SaveManager.cpp">
+      <Filter>src\core</Filter>
     </ClCompile>
-    <ClCompile Include="Game.cpp">
-      <Filter>Source Files</Filter>
+    <ClCompile Include="src\core\SoundManager.cpp">
+      <Filter>src\core</Filter>
     </ClCompile>
-    <ClCompile Include="ItemDatabase.cpp">
-      <Filter>Source Files</Filter>
+    <ClCompile Include="src\world\DayNightCycle.cpp">
+      <Filter>src\world</Filter>
     </ClCompile>
-    <ClCompile Include="SaveManager.cpp">
-      <Filter>Исходные файлы</Filter>
+    <ClCompile Include="src\world\House.cpp">
+      <Filter>src\world</Filter>
     </ClCompile>
-    <ClCompile Include="SoundManager.cpp">
-      <Filter>Source Files</Filter>
+    <ClCompile Include="src\world\TimeSystem.cpp">
+      <Filter>src\world</Filter>
     </ClCompile>
-    <ClCompile Include="Inventory.cpp">
-      <Filter>Source Files</Filter>
+    <ClCompile Include="src\world\WeatherSystem.cpp">
+      <Filter>src\world</Filter>
     </ClCompile>
-    <ClCompile Include="MapUI.cpp">
-      <Filter>Source Files</Filter>
+    <ClCompile Include="src\world\World.cpp">
+      <Filter>src\world</Filter>
     </ClCompile>
-    <ClCompile Include="SkillSystem.cpp">
-      <Filter>Source Files</Filter>
+    <ClCompile Include="src\player\Player.cpp">
+      <Filter>src\player</Filter>
+    </ClCompile>
+    <ClCompile Include="src\player\PlayerInteractionController.cpp">
+      <Filter>src\player</Filter>
+    </ClCompile>
+    <ClCompile Include="src\player\SkillSystem.cpp">
+      <Filter>src\player</Filter>
+    </ClCompile>
+    <ClCompile Include="src\items\Inventory.cpp">
+      <Filter>src\items</Filter>
+    </ClCompile>
+    <ClCompile Include="src\items\InventoryController.cpp">
+      <Filter>src\items</Filter>
+    </ClCompile>
+    <ClCompile Include="src\items\ItemDatabase.cpp">
+      <Filter>src\items</Filter>
+    </ClCompile>
+    <ClCompile Include="src\items\PlacementSystem.cpp">
+      <Filter>src\items</Filter>
+    </ClCompile>
+    <ClCompile Include="src\items\StorageSystem.cpp">
+      <Filter>src\items</Filter>
+    </ClCompile>
+    <ClCompile Include="src\alchemy\AlchemyController.cpp">
+      <Filter>src\alchemy</Filter>
+    </ClCompile>
+    <ClCompile Include="src\alchemy\AlchemySystem.cpp">
+      <Filter>src\alchemy</Filter>
+    </ClCompile>
+    <ClCompile Include="src\quests\QuestManager.cpp">
+      <Filter>src\quests</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ui\AlchemyUI.cpp">
+      <Filter>src\ui</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ui\MapUI.cpp">
+      <Filter>src\ui</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ui\MenuUI.cpp">
+      <Filter>src\ui</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ui\OrdersBoardUI.cpp">
+      <Filter>src\ui</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ui\SleepReportUI.cpp">
+      <Filter>src\ui</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ui\UI.cpp">
+      <Filter>src\ui</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="Tile.hpp">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="src\core\CameraSystem.hpp">
+      <Filter>src\core</Filter>
     </ClInclude>
-    <ClInclude Include="Inventory.hpp">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="src\core\Game.hpp">
+      <Filter>src\core</Filter>
     </ClInclude>
-    <ClInclude Include="Player.hpp">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="src\core\SaveManager.hpp">
+      <Filter>src\core</Filter>
     </ClInclude>
-    <ClInclude Include="World.hpp">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="src\core\SoundManager.hpp">
+      <Filter>src\core</Filter>
     </ClInclude>
-    <ClInclude Include="WorldObject.hpp">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="src\world\DayNightCycle.hpp">
+      <Filter>src\world</Filter>
     </ClInclude>
-    <ClInclude Include="Tree.hpp">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="src\world\DroppedItem.hpp">
+      <Filter>src\world</Filter>
     </ClInclude>
-    <ClInclude Include="FloatingText.hpp">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="src\world\Furniture.hpp">
+      <Filter>src\world</Filter>
     </ClInclude>
-    <ClInclude Include="UI.hpp">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="src\world\House.hpp">
+      <Filter>src\world</Filter>
     </ClInclude>
-    <ClInclude Include="Item.hpp">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="src\world\Tile.hpp">
+      <Filter>src\world</Filter>
     </ClInclude>
-    <ClInclude Include="ItemDatabase.hpp">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="src\world\TimeSystem.hpp">
+      <Filter>src\world</Filter>
     </ClInclude>
-    <ClInclude Include="Game.hpp">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="src\world\Tree.hpp">
+      <Filter>src\world</Filter>
     </ClInclude>
-    <ClInclude Include="DroppedItem.hpp">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="src\world\WeatherSystem.hpp">
+      <Filter>src\world</Filter>
     </ClInclude>
-    <ClInclude Include="SaveManager.hpp">
-      <Filter>Файлы заголовков</Filter>
+    <ClInclude Include="src\world\World.hpp">
+      <Filter>src\world</Filter>
     </ClInclude>
-    <ClInclude Include="SoundManager.hpp">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="src\world\WorldObject.hpp">
+      <Filter>src\world</Filter>
     </ClInclude>
-    <ClInclude Include="Chest.hpp">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="src\player\Player.hpp">
+      <Filter>src\player</Filter>
     </ClInclude>
-    <ClInclude Include="DayNightCycle.hpp">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="src\player\PlayerInteractionController.hpp">
+      <Filter>src\player</Filter>
     </ClInclude>
-    <ClInclude Include="AlchemyController.hpp">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="src\player\SkillSystem.hpp">
+      <Filter>src\player</Filter>
     </ClInclude>
-    <ClInclude Include="StorageSystem.hpp">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="src\items\Chest.hpp">
+      <Filter>src\items</Filter>
     </ClInclude>
-    <ClInclude Include="InventoryController.hpp">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="src\items\Inventory.hpp">
+      <Filter>src\items</Filter>
     </ClInclude>
-    <ClInclude Include="PlayerInteractionController.hpp">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="src\items\InventoryController.hpp">
+      <Filter>src\items</Filter>
     </ClInclude>
-    <ClInclude Include="MapUI.hpp">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="src\items\Item.hpp">
+      <Filter>src\items</Filter>
     </ClInclude>
-    <ClInclude Include="SkillSystem.hpp">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="src\items\ItemDatabase.hpp">
+      <Filter>src\items</Filter>
     </ClInclude>
+    <ClInclude Include="src\items\PlacementSystem.hpp">
+      <Filter>src\items</Filter>
+    </ClInclude>
+    <ClInclude Include="src\items\StorageSystem.hpp">
+      <Filter>src\items</Filter>
+    </ClInclude>
+    <ClInclude Include="src\alchemy\AlchemyController.hpp">
+      <Filter>src\alchemy</Filter>
+    </ClInclude>
+    <ClInclude Include="src\alchemy\AlchemySystem.hpp">
+      <Filter>src\alchemy</Filter>
+    </ClInclude>
+    <ClInclude Include="src\quests\QuestManager.hpp">
+      <Filter>src\quests</Filter>
+    </ClInclude>
+    <ClInclude Include="src\ui\AlchemyUI.hpp">
+      <Filter>src\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="src\ui\FloatingText.hpp">
+      <Filter>src\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="src\ui\MapUI.hpp">
+      <Filter>src\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="src\ui\MenuUI.hpp">
+      <Filter>src\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="src\ui\OrdersBoardUI.hpp">
+      <Filter>src\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="src\ui\SleepReportUI.hpp">
+      <Filter>src\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="src\ui\UI.hpp">
+      <Filter>src\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="src\ui\UIUtils.hpp">
+      <Filter>src\ui</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="icon.rc">
+      <Filter>Resource Files</Filter>
+    </ResourceCompile>
   </ItemGroup>
 </Project>
