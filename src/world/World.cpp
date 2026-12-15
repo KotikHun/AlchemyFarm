@@ -118,9 +118,37 @@ World::World()
         furrowFillSprite = std::make_unique<sf::Sprite>(furrowFillTexture);
         furrowFillSprite->setScale({ 1.f, 1.f });
     }
+    if (fenceTexture.loadFromFile("assets/sprites/fence_atlas.png"))
+    {
+        fenceSprite = std::make_unique<sf::Sprite>(fenceTexture);
+    }
+    if (overgrownSoilTexture.loadFromFile("assets/sprites/overgrown_soil.png"))
+    {
+        overgrownSoilSprite = std::make_unique<sf::Sprite>(overgrownSoilTexture);
+    }
 
     // Генерация карты
     generateNewMap(0);
+}
+
+const std::array<World::GardenPlot, 4>& World::getGardenPlots()
+{
+    static const std::array<GardenPlot, 4> plots = {{
+        { 0,  2, 23,  8, 30, false, "Юго-западный участок" }, // Закрыт
+        { 1, 17, 23, 24, 30, true,  "Центральный огород" },   // Открыт со старта (вход слева со стороны тропы)
+        { 2, 32, 11, 39, 18, false, "Восточный участок" },    // Закрыт
+        { 3, 42,  3, 48,  9, false, "Угловой участок" }       // Закрыт
+    }};
+    return plots;
+}
+
+bool World::isPlotUnlocked(int plotId)
+{
+    for (const auto& p : getGardenPlots())
+    {
+        if (p.id == plotId) return p.unlocked;
+    }
+    return false;
 }
 
 // ============================================
@@ -141,6 +169,9 @@ void World::generateNewMap(int seed)
             map[y][x].watered = false;
             map[y][x].plantStage = 0;
             map[y][x].daysGrown = 0;
+            map[y][x].overgrown = false;
+            map[y][x].emptyDays = 0;
+            map[y][x].plotId = -1;
             int hash = (((x + seed * 13) * 73856093) ^ ((y + seed * 17) * 19349663)) & 0x7FFFFFFF;
             int roll = hash % 100;
             int v = 0;
@@ -240,6 +271,43 @@ void World::generateNewMap(int seed)
     // Юго-западная тропа вдоль карьера (будущий выход в Руины и Шахту)
     drawWindingPath({ { 9, 12 }, { 8, 17 }, { 10, 21 }, { 9, 26 }, { 12, 31 }, { 15, 36 }, { 18, 40 }, { 19, 43 } });
 
+    // 2.7. Четыре огороженных огородных загона (открыт только центральный участок #1)
+    for (const auto& plot : getGardenPlots())
+    {
+        for (int py = plot.y0; py <= plot.y1; ++py)
+        {
+            for (int px = plot.x0; px <= plot.x1; ++px)
+            {
+                bool isBorder = (px == plot.x0 || px == plot.x1 || py == plot.y0 || py == plot.y1);
+                if (isBorder)
+                {
+                    // Открытый вход (2 клетки на левой стороне со стороны центральной тропинки) только для стартового участка #1
+                    if (plot.unlocked && px == plot.x0 && (py == 26 || py == 27))
+                    {
+                        map[py][px].type = 0;
+                        map[py][px].plotId = -1;
+                    }
+                    else
+                    {
+                        map[py][px].type = 4; // Забор
+                        map[py][px].plotId = plot.id;
+                    }
+                }
+                else
+                {
+                    // Внутренние грядки на День 1 заросшие — требуется мотыга!
+                    map[py][px].type = 1;
+                    map[py][px].overgrown = true;
+                    map[py][px].emptyDays = 5;
+                    map[py][px].watered = false;
+                    map[py][px].plantStage = 0;
+                    map[py][px].daysGrown = 0;
+                    map[py][px].plotId = plot.id;
+                }
+            }
+        }
+    }
+
     // 3. Пограничный вековой лес по периметру карты (непроходимая естественная граница с проёмами для будущих троп)
     auto isPathExitGap = [&](int tx, int ty) {
         if (ty == 1 && tx >= 25 && tx <= 28) return true;            // Северная арка (в Деревню)
@@ -287,12 +355,12 @@ void World::generateNewMap(int seed)
     trees.push_back(Tree::createAtTile(3, 18, 4));
     trees.push_back(Tree::createAtTile(15, 5, 4));
     trees.push_back(Tree::createAtTile(31, 7, 4));
-    trees.push_back(Tree::createAtTile(31, 14, 4));
+    trees.push_back(Tree::createAtTile(28, 25, 4));
     trees.push_back(Tree::createAtTile(15, 23, 4));
 
     // Восточная и южная дубовая роща
     trees.push_back(Tree::createAtTile(38, 6, 4));
-    trees.push_back(Tree::createAtTile(45, 10, 4));
+    trees.push_back(Tree::createAtTile(46, 13, 4));
     trees.push_back(Tree::createAtTile(40, 14, 4));
     trees.push_back(Tree::createAtTile(46, 27, 4));
     trees.push_back(Tree::createAtTile(27, 28, 4));
@@ -301,17 +369,22 @@ void World::generateNewMap(int seed)
     trees.push_back(Tree::createAtTile(4, 41, 4));
 
     // Молодые деревца и саженцы в роще
-    trees.push_back(Tree::createAtTile(35, 10, 1));
+    trees.push_back(Tree::createAtTile(35, 8, 1));
     trees.push_back(Tree::createAtTile(44, 17, 0));
     trees.push_back(Tree::createAtTile(31, 25, 1));
     trees.push_back(Tree::createAtTile(29, 36, 0));
 
-    // 4.5. Зарезервированная зона: Дом + двор, доска заказов, пруды, тропинки и деревья
+    // 4.5. Зарезервированная зона: Дом + двор, доска заказов, пруды, тропинки, загоны и деревья
     auto inReservedZone = [&](int x, int y) {
         if (x <= 12 && y <= 11) return true; // Чистая зона дома и веранды
         if (x >= 12 && x <= 16 && y == 10) return true; // Зона сундука, котла и доски
         if (x >= 19 && x <= 30 && y >= 9 && y <= 18) return true; // Первый водоем
         if (x >= 32 && x <= 44 && y >= 29 && y <= 40) return true; // Второе озеро
+        for (const auto& plot : getGardenPlots())
+        {
+            if (x >= plot.x0 - 1 && x <= plot.x1 + 1 && y >= plot.y0 - 1 && y <= plot.y1 + 1)
+                return true;
+        }
         for (const auto& tr : trees)
         {
             sf::FloatRect tb = tr.getTrunkBounds();
@@ -526,10 +599,23 @@ void World::draw(sf::RenderWindow& window)
                 drawGrassTile(px, py, t.variant);
                 farmlandSprite->setTextureRect(getFarmlandRect(x, y));
                 farmlandSprite->setPosition({ px, py });
-                // При поливе затемняется сама влажная земля грядки без тёмного квадрата поверх травы
-                farmlandSprite->setColor(t.watered ? sf::Color(152, 130, 124) : sf::Color::White);
+                // При поливе затемняется только очищенная влажная грядка
+                farmlandSprite->setColor((!t.overgrown && t.watered) ? sf::Color(152, 130, 124) : sf::Color::White);
                 window.draw(*farmlandSprite);
                 farmlandSprite->setColor(sf::Color::White);
+
+                if (t.overgrown && overgrownSoilSprite)
+                {
+                    int ogVar = ((x * 13 + y * 29) & 1);
+                    overgrownSoilSprite->setTextureRect(sf::IntRect({ ogVar * 32, 0 }, { 32, 32 }));
+                    overgrownSoilSprite->setPosition({ px, py });
+                    window.draw(*overgrownSoilSprite);
+                }
+            }
+            else if (t.type == 4)
+            {
+                // Трава под забором (сам забор рисуется с Y-сортировкой вокруг игрока)
+                drawGrassTile(px, py, t.variant);
             }
             else if (t.type == 2)
             {
@@ -589,8 +675,8 @@ void World::draw(sf::RenderWindow& window)
                 }
             }
 
-            // Отрисовка растения (стадии роста, отцентрировано в бороздке)
-            if (t.type == 1 && t.plantStage > 0)
+            // Отрисовка растения (только на очищенной грядке)
+            if (t.type == 1 && !t.overgrown && t.plantStage > 0)
             {
                 if (furrowFillSprite)
                 {
@@ -790,46 +876,127 @@ void World::drawTreesInFront(sf::RenderWindow& window, const Player& player)
     }
 }
 
+void World::drawSingleFence(sf::RenderWindow& window, int tx, int ty)
+{
+    if (!fenceSprite) return;
+    int mask = 0;
+    if (ty > 0 && map[ty - 1][tx].type == 4)         mask |= 1; // Up
+    if (tx + 1 < WIDTH && map[ty][tx + 1].type == 4) mask |= 2; // Right
+    if (ty + 1 < HEIGHT && map[ty + 1][tx].type == 4) mask |= 4; // Down
+    if (tx > 0 && map[ty][tx - 1].type == 4)         mask |= 8; // Left
+
+    int col = mask % 4;
+    int row = mask / 4;
+    fenceSprite->setTextureRect(sf::IntRect({ col * 32, row * 32 }, { 32, 32 }));
+    fenceSprite->setPosition({ tx * TILE_SIZE, ty * TILE_SIZE });
+    window.draw(*fenceSprite);
+}
+
+void World::drawFencesBehind(sf::RenderWindow& window, const Player& player)
+{
+    if (!fenceSprite) return;
+    sf::View view = window.getView();
+    sf::Vector2f center = view.getCenter();
+    sf::Vector2f size = view.getSize();
+    int startX = std::max(0, static_cast<int>(std::floor((center.x - size.x / 2.f) / TILE_SIZE)) - 1);
+    int endX = std::min(WIDTH - 1, static_cast<int>(std::ceil((center.x + size.x / 2.f) / TILE_SIZE)) + 1);
+    int startY = std::max(0, static_cast<int>(std::floor((center.y - size.y / 2.f) / TILE_SIZE)) - 1);
+    int endY = std::min(HEIGHT - 1, static_cast<int>(std::ceil((center.y + size.y / 2.f) / TILE_SIZE)) + 1);
+
+    float pGroundY = player.getGroundPosition().y;
+    for (int y = startY; y <= endY; y++)
+    {
+        if (y * TILE_SIZE + 22.f > pGroundY) continue;
+        for (int x = startX; x <= endX; x++)
+        {
+            if (map[y][x].type == 4)
+            {
+                drawSingleFence(window, x, y);
+            }
+        }
+    }
+}
+
+void World::drawFencesInFront(sf::RenderWindow& window, const Player& player)
+{
+    if (!fenceSprite) return;
+    sf::View view = window.getView();
+    sf::Vector2f center = view.getCenter();
+    sf::Vector2f size = view.getSize();
+    int startX = std::max(0, static_cast<int>(std::floor((center.x - size.x / 2.f) / TILE_SIZE)) - 1);
+    int endX = std::min(WIDTH - 1, static_cast<int>(std::ceil((center.x + size.x / 2.f) / TILE_SIZE)) + 1);
+    int startY = std::max(0, static_cast<int>(std::floor((center.y - size.y / 2.f) / TILE_SIZE)) - 1);
+    int endY = std::min(HEIGHT - 1, static_cast<int>(std::ceil((center.y + size.y / 2.f) / TILE_SIZE)) + 1);
+
+    float pGroundY = player.getGroundPosition().y;
+    for (int y = startY; y <= endY; y++)
+    {
+        if (y * TILE_SIZE + 22.f <= pGroundY) continue;
+        for (int x = startX; x <= endX; x++)
+        {
+            if (map[y][x].type == 4)
+            {
+                drawSingleFence(window, x, y);
+            }
+        }
+    }
+}
+
 // ============================================
 // РОСТ ПРИ НОВОМ ДНЕ
 // ============================================
 void World::updateGrowth()
 {
-    // 1. Посевы культур на грядках
+    // 1. Посевы культур и зарастание пустых грядок через 5 дней без посадки
     for (int y = 0; y < HEIGHT; y++)
     {
         for (int x = 0; x < WIDTH; x++)
         {
             Tile& t = map[y][x];
-
-            // Политые растения растут
-            if (t.watered && t.plantStage > 0 && t.plantStage < 4)
+            if (t.type == 1)
             {
-                if (t.cropType == 1)
+                if (t.plantStage > 0)
                 {
-                    // Ромашка: 1 день семена -> 2 день росток -> 3 и 4 день подросший -> 5 день финальный
-                    t.daysGrown++;
-                    if (t.daysGrown == 1)
+                    t.emptyDays = 0;
+                    t.overgrown = false;
+                    // Политые растения растут
+                    if (t.watered && t.plantStage < 4)
                     {
-                        t.plantStage = 2; // День 2: росток (Piskel 5)
-                    }
-                    else if (t.daysGrown == 2)
-                    {
-                        t.plantStage = 3; // День 3: подросший (Piskel 6)
-                    }
-                    else if (t.daysGrown == 3)
-                    {
-                        t.plantStage = 3; // День 4: подросший (Piskel 6)
-                    }
-                    else if (t.daysGrown >= 4)
-                    {
-                        t.plantStage = 4; // День 5: финальный (спелая ромашка)
+                        if (t.cropType == 1)
+                        {
+                            // Ромашка: 1 день семена -> 2 день росток -> 3 и 4 день подросший -> 5 день финальный
+                            t.daysGrown++;
+                            if (t.daysGrown == 1)
+                            {
+                                t.plantStage = 2;
+                            }
+                            else if (t.daysGrown == 2 || t.daysGrown == 3)
+                            {
+                                t.plantStage = 3;
+                            }
+                            else if (t.daysGrown >= 4)
+                            {
+                                t.plantStage = 4;
+                            }
+                        }
+                        else
+                        {
+                            t.daysGrown++;
+                            t.plantStage++;
+                        }
                     }
                 }
                 else
                 {
-                    t.daysGrown++;
-                    t.plantStage++;
+                    // Если разрыхлённая грядка пустует 5 дней без посадки — она снова зарастает
+                    if (!t.overgrown)
+                    {
+                        t.emptyDays++;
+                        if (t.emptyDays >= 5)
+                        {
+                            t.overgrown = true;
+                        }
+                    }
                 }
             }
             t.watered = false;
@@ -914,6 +1081,19 @@ std::vector<sf::FloatRect> World::getObstacles() const
             if (map[y][x].type == 2 || x == 0 || x == WIDTH - 1 || y == 0 || y == HEIGHT - 1)
             {
                 obs.push_back(sf::FloatRect({ x * TILE_SIZE, y * TILE_SIZE }, { TILE_SIZE, TILE_SIZE }));
+            }
+            else if (map[y][x].type == 4)
+            {
+                // Деревянный забор: сплошной коллайдер без щелей вдоль связанных секций
+                bool connU = (y > 0 && map[y - 1][x].type == 4);
+                bool connD = (y + 1 < HEIGHT && map[y + 1][x].type == 4);
+                bool connL = (x > 0 && map[y][x - 1].type == 4);
+                bool connR = (x + 1 < WIDTH && map[y][x + 1].type == 4);
+                float left   = x * TILE_SIZE + (connL ? 0.f : 8.f);
+                float right  = (x + 1) * TILE_SIZE - (connR ? 0.f : 8.f);
+                float top    = y * TILE_SIZE + (connU ? 0.f : 8.f);
+                float bottom = (y + 1) * TILE_SIZE - (connD ? 0.f : 6.f);
+                obs.push_back(sf::FloatRect({ left, top }, { right - left, bottom - top }));
             }
         }
     }
@@ -1010,6 +1190,8 @@ void World::interact(Player& player, const std::string& itemId, Inventory& inv, 
         tile.cropType = 0;
         tile.watered = false;
         tile.daysGrown = 0;
+        tile.emptyDays = 0;
+        tile.overgrown = false;
         if (sound) sound->playRustle();
     };
 
@@ -1166,28 +1348,35 @@ void World::interact(Player& player, const std::string& itemId, Inventory& inv, 
 
     if (itemId == "hoe")
     {
-        if (t.type == 0)
+        if (t.type == 4)
         {
-            if (isBorderForestTile(targetX, targetY))
-            {
-                showNotice("У края леса нельзя копать");
-                return;
-            }
-            if (hasTreeNear(targetX, targetY, 1))
-            {
-                showNotice("Вокруг дерева нужно место (3x3)");
-                return;
-            }
-            t.type = 1; // вскопка
-            if (isRaining)
-            {
-                t.watered = true; // новая грядка во время дождя сразу становится политой
-            }
-            grantXp(SkillType::Herbalism, 1);
+            showNotice(isPlotUnlocked(t.plotId) ? "Забор нельзя сломать" : "Участок закрыт (нужен крафт)");
         }
-        else if (t.type == 1 && t.plantStage > 0)
+        else if (t.type == 0)
         {
-            harvestCropTile(t, targetX, targetY);
+            showNotice("Грядки можно делать только в огородном загоне");
+        }
+        else if (t.type == 1)
+        {
+            if (!isPlotUnlocked(t.plotId))
+            {
+                showNotice("Этот огородный участок пока закрыт");
+                return;
+            }
+            if (t.overgrown)
+            {
+                t.overgrown = false;
+                t.emptyDays = 0;
+                t.plantStage = 0;
+                t.daysGrown = 0;
+                t.watered = isRaining;
+                if (sound) sound->playRustle();
+                grantXp(SkillType::Herbalism, 1);
+            }
+            else if (t.plantStage > 0)
+            {
+                harvestCropTile(t, targetX, targetY);
+            }
         }
         else if (t.type == 3)
         {
@@ -1196,6 +1385,16 @@ void World::interact(Player& player, const std::string& itemId, Inventory& inv, 
     }
     else if (itemId == "seeds" || itemId == "chamomile_seeds")
     {
+        if (t.type == 1 && !isPlotUnlocked(t.plotId))
+        {
+            showNotice("Этот огородный участок пока закрыт");
+            return;
+        }
+        if (t.type == 1 && t.overgrown)
+        {
+            showNotice("Грядка заросла — сначала взрыхлите мотыгой!");
+            return;
+        }
         if (t.type == 1 && t.plantStage == 0 && inv.countItem(itemId) > 0)
         {
             if (hasTreeNear(targetX, targetY, 1))
@@ -1206,6 +1405,7 @@ void World::interact(Player& player, const std::string& itemId, Inventory& inv, 
             t.plantStage = 1; // Посадка (Стадия 1: семена ягод или ромашки)
             t.cropType = (itemId == "chamomile_seeds") ? 1 : 0;
             t.daysGrown = 0;
+            t.emptyDays = 0;
             inv.removeItem(itemId, 1);
             if (!skills || !rollBonus(skills->getHerbalismEnergySaveChance()))
                 player.useEnergy(1.f);
@@ -1216,12 +1416,12 @@ void World::interact(Player& player, const std::string& itemId, Inventory& inv, 
     }
     else if (itemId == "acorn")
     {
-        // Посадка дубового желудя (строго на свободную траву, не на грядку и с отступом 3x3)
+        // Посадка дубового желудя (строго на свободную траву, не на грядку/забор и с отступом 3x3)
         if (inv.countItem("acorn") > 0)
         {
-            if (t.type == 1)
+            if (t.type == 1 || t.type == 4)
             {
-                showNotice("Саженцы нельзя сажать на грядку");
+                showNotice("Саженцы нельзя сажать на грядки и заборы");
                 return;
             }
             if (t.type != 0 || isBorderForestTile(targetX, targetY))
@@ -1243,7 +1443,7 @@ void World::interact(Player& player, const std::string& itemId, Inventory& inv, 
                     int nx = targetX + dx;
                     int ny = targetY + dy;
                     if (nx >= 0 && nx < WIDTH && ny >= 0 && ny < HEIGHT &&
-                        (map[ny][nx].type == 1 || map[ny][nx].plantStage > 0))
+                        (map[ny][nx].type == 1 || map[ny][nx].type == 4 || map[ny][nx].plantStage > 0))
                     {
                         nearCrop = true;
                         break;
@@ -1252,7 +1452,7 @@ void World::interact(Player& player, const std::string& itemId, Inventory& inv, 
             }
             if (nearCrop)
             {
-                showNotice("Рядом с грядками и посадками нельзя");
+                showNotice("Рядом с огородными зонами сажать нельзя");
                 return;
             }
 
@@ -1267,7 +1467,7 @@ void World::interact(Player& player, const std::string& itemId, Inventory& inv, 
     }
     else if (itemId == "watering_can")
     {
-        if (t.type == 1 && !t.watered && player.waterLevel > 0)
+        if (t.type == 1 && !t.overgrown && isPlotUnlocked(t.plotId) && !t.watered && player.waterLevel > 0)
         {
             t.watered = true; // Полив (тратит 1 ед. воды из лейки)
             player.waterLevel--;
@@ -1283,13 +1483,21 @@ void World::interact(Player& player, const std::string& itemId, Inventory& inv, 
                 floatingTexts->push_back(ft);
             }
         }
+        else if (t.type == 1 && t.overgrown)
+        {
+            showNotice("Сначала взрыхлите заросшую грядку мотыгой");
+        }
     }
     else if (itemId.empty())
     {
         // Рука: сбор спелого урожая
-        if (t.type == 1 && t.plantStage == 4)
+        if (t.type == 1 && !t.overgrown && t.plantStage == 4)
         {
             harvestCropTile(t, targetX, targetY);
+        }
+        else if (t.type == 4 && !isPlotUnlocked(t.plotId))
+        {
+            showNotice("Закрытый участок (откроется позже)");
         }
     }
 }

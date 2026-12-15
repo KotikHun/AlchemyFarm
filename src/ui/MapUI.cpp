@@ -120,21 +120,28 @@ void MapUI::forceRefresh(const World& world,
             }
             else if (t.type == 1)
             {
-                // Вспаханная грядка (сухая / политая)
-                col = t.watered ? sf::Color(76, 52, 42) : sf::Color(134, 88, 52);
+                // Грядка (заросшая / очищенная / политая, и стадии посевов)
+                if (t.overgrown)
+                {
+                    col = sf::Color(102, 108, 60);
+                }
+                else
+                {
+                    col = t.watered ? sf::Color(76, 52, 42) : sf::Color(134, 88, 52);
 
-                if (t.plantStage == 1 || t.plantStage == 2)
-                {
-                    col = sf::Color(110, 175, 72); // Росток
-                }
-                else if (t.plantStage == 3)
-                {
-                    col = sf::Color(68, 152, 62); // Куст
-                }
-                else if (t.plantStage == 4)
-                {
-                    // Спелый урожай: ромашка ярко-кремовая, ягоды рубиновые
-                    col = (t.cropType == 1) ? sf::Color(255, 245, 165) : sf::Color(235, 65, 85);
+                    if (t.plantStage == 1 || t.plantStage == 2)
+                    {
+                        col = sf::Color(110, 175, 72); // Росток
+                    }
+                    else if (t.plantStage == 3)
+                    {
+                        col = sf::Color(68, 152, 62); // Куст
+                    }
+                    else if (t.plantStage == 4)
+                    {
+                        // Спелый урожай: ромашка ярко-кремовая, ягоды рубиновые
+                        col = (t.cropType == 1) ? sf::Color(255, 245, 165) : sf::Color(235, 65, 85);
+                    }
                 }
             }
             else if (t.type == 2)
@@ -150,6 +157,11 @@ void MapUI::forceRefresh(const World& world,
             {
                 // Грунтовая тропинка
                 col = sf::Color(178, 134, 84);
+            }
+            else if (t.type == 4)
+            {
+                // Деревянный забор загона
+                col = sf::Color(156, 98, 52);
             }
 
             setSafePixel(x, y, col);
@@ -592,7 +604,9 @@ void MapUI::drawFullMap(sf::RenderWindow& window,
         const Tile& ht = world.map[hoverTy][hoverTx];
         if (ht.type == 1)
         {
-            if (ht.plantStage == 4)
+            if (ht.overgrown)
+                hoverInfo = World::isPlotUnlocked(ht.plotId) ? "Заросшая грядка (нужна мотыга)" : "Закрытый огородный участок";
+            else if (ht.plantStage == 4)
                 hoverInfo = (ht.cropType == 1) ? "Спелая ромашка!" : "Спелые ягоды!";
             else if (ht.plantStage > 0)
                 hoverInfo = (ht.cropType == 1) ? "Посевы ромашки" : "Посевы ягод";
@@ -606,6 +620,10 @@ void MapUI::drawFullMap(sf::RenderWindow& window,
         else if (ht.type == 3)
         {
             hoverInfo = "Тропинка к локации";
+        }
+        else if (ht.type == 4)
+        {
+            hoverInfo = World::isPlotUnlocked(ht.plotId) ? "Забор огорода" : "Закрытый огородный участок";
         }
 
         if (hoverTx == 15 && hoverTy == 10) hoverInfo = "Доска заказов и лавка";

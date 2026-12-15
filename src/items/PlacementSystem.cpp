@@ -185,6 +185,11 @@ bool PlacementSystem::isPlacementValid(const std::string& itemId,
                         if (outReason) *outReason = "Нельзя ставить в воду!";
                         return false;
                     }
+                    if (world.map[cy][cx].type == 1) // Грядка
+                    {
+                        if (outReason) *outReason = "Нельзя ставить на огородные грядки!";
+                        return false;
+                    }
                 }
             }
         }

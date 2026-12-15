@@ -123,7 +123,7 @@ void DayNightCycle::wakeUpFromSleep(SleepReport& sleepReport,
         {
             for (int x = 0; x < World::WIDTH; x++)
             {
-                if (world.map[y][x].type == 1) // Вспаханная грядка
+                if (world.map[y][x].type == 1 && !world.map[y][x].overgrown) // Очищенная грядка
                 {
                     world.map[y][x].watered = true;
                 }

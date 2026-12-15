@@ -1675,7 +1675,7 @@ void Game::update(float dt)
         {
             for (int x = 0; x < World::WIDTH; ++x)
             {
-                if (world.map[y][x].type == 1 && !world.map[y][x].watered)
+                if (world.map[y][x].type == 1 && !world.map[y][x].overgrown && !world.map[y][x].watered)
                 {
                     world.map[y][x].watered = true;
                 }
@@ -2096,6 +2096,22 @@ void Game::update(float dt)
                 }
             }
         }
+        if (playerPrompt.empty() && !house.isInside)
+        {
+            sf::Vector2i tt = player.getTargetTileCoords();
+            if (tt.x >= 0 && tt.x < World::WIDTH && tt.y >= 0 && tt.y < World::HEIGHT)
+            {
+                const Tile& targetT = world.map[tt.y][tt.x];
+                if (targetT.type == 4 && targetT.plotId >= 0 && !World::isPlotUnlocked(targetT.plotId))
+                {
+                    playerPrompt = "Закрытый участок (откроется позже)";
+                }
+                else if (targetT.type == 1 && targetT.overgrown && World::isPlotUnlocked(targetT.plotId) && activeItem.id == "hoe")
+                {
+                    playerPrompt = "[E / ЛКМ] Взрыхлить заросшую грядку";
+                }
+            }
+        }
     }
 
     // Мгновенный перенос фокуса камеры при переходе между улицей и домом
@@ -2291,7 +2307,8 @@ void Game::render()
             w.draw(pin2);
         };
 
-        // Деревья сзади игрока (выше по Y)
+        // Деревья и заборы сзади игрока (выше по Y)
+        world.drawFencesBehind(window, player);
         world.drawTreesBehind(window, player);
 
         // 1. Сундуки, доска и мебель сзади игрока (выше по Y)
@@ -2456,7 +2473,8 @@ void Game::render()
             drawNoticeBoard(window);
         }
 
-        // Деревья спереди игрока (ниже по Y)
+        // Деревья и заборы спереди игрока (ниже по Y)
+        world.drawFencesInFront(window, player);
         world.drawTreesInFront(window, player);
 
         // Предметы на земле

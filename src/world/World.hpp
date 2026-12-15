@@ -65,6 +65,27 @@ struct World {
     sf::Texture furrowFillTexture;
     std::unique_ptr<sf::Sprite> furrowFillSprite;
 
+    // Деревянный забор (16-вариантный автотайл 128x128)
+    sf::Texture fenceTexture;
+    std::unique_ptr<sf::Sprite> fenceSprite;
+
+    // Заросшая грядка (64x32, 2 варианта поверх грядки)
+    sf::Texture overgrownSoilTexture;
+    std::unique_ptr<sf::Sprite> overgrownSoilSprite;
+
+    struct GardenPlot {
+        int id = 0;
+        int x0 = 0;
+        int y0 = 0;
+        int x1 = 0;
+        int y1 = 0;
+        bool unlocked = false;
+        const char* name = "";
+    };
+
+    static const std::array<GardenPlot, 4>& getGardenPlots();
+    static bool isPlotUnlocked(int plotId);
+
     // Сбалансированный размер фермы (52x46)
     static constexpr int WIDTH = 52;
     static constexpr int HEIGHT = 46;
@@ -82,6 +103,9 @@ struct World {
     void drawTreesBehind(sf::RenderWindow& window, const Player& player);
     void drawTreesInFront(sf::RenderWindow& window, const Player& player);
     void drawSingleTree(sf::RenderWindow& window, const Tree& tr, const Player& player);
+    void drawFencesBehind(sf::RenderWindow& window, const Player& player);
+    void drawFencesInFront(sf::RenderWindow& window, const Player& player);
+    void drawSingleFence(sf::RenderWindow& window, int tx, int ty);
     void updateGrowth();
 
     WorldObject* getObjectAt(int tx, int ty);

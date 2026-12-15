@@ -242,7 +242,10 @@ bool SaveManager::saveGame(int slot,
                     { "c", t.cropType },
                     { "w", t.watered },
                     { "d", t.daysGrown },
-                    { "v", t.variant }
+                    { "v", t.variant },
+                    { "og", t.overgrown },
+                    { "ed", t.emptyDays },
+                    { "pid", t.plotId }
                 });
             }
         }
@@ -504,6 +507,9 @@ bool SaveManager::loadGame(int slot,
                     t.watered = tj.value("w", false);
                     t.daysGrown = tj.value("d", 0);
                     t.variant = tj.value("v", 0);
+                    t.overgrown = tj.value("og", false);
+                    t.emptyDays = tj.value("ed", 0);
+                    t.plotId = tj.value("pid", -1);
                 }
             }
         }
