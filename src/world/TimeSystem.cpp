@@ -2,7 +2,6 @@
 #include <iomanip>
 #include <sstream>
 #include <algorithm>
-#include <cmath>
 
 TimeSystem::TimeSystem()
 {
@@ -37,7 +36,7 @@ void TimeSystem::update(float dt)
     }
 }
 
-void TimeSystem::advanceDay(bool /*fullRest*/)
+void TimeSystem::advanceDay()
 {
     currentDay++;
     timeInMinutes = 0.f; // Просыпаемся ровно в 06:00

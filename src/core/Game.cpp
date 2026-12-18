@@ -11,18 +11,12 @@ Game::Game()
       weather(),
       quests(),
       placement(),
-      rainDrops(weather.rainDrops),
       dailyQuests(quests.dailyQuests),
       shopCatalog(quests.shopCatalog),
       isOrdersBoardOpen(quests.isOpen),
       ordersBoardTab(quests.activeTab),
       nearOrdersBoard(quests.nearBoard),
-      chestSprite(placement.chestSprite),
-      bedSprite(placement.bedSprite),
-      tableSprite(placement.tableSprite),
-      cauldronAnimSprite(placement.cauldronAnimSprite),
-      carpetSprite(placement.carpetSprite),
-      windowSprite(placement.windowSprite)
+      chestSprite(placement.chestSprite)
 {
     window.setFramerateLimit(60);
     window.setKeyRepeatEnabled(false);
@@ -58,8 +52,6 @@ Game::Game()
     camera.init(VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
     updateLetterboxView(window.getSize().x, window.getSize().y);
     initRain();
-    initShopCatalog();
-    initDailyQuests(1);
 
     // Старт с главного меню
     gameState = GameState::MainMenu;
@@ -335,8 +327,6 @@ void Game::updateLoading(float dt)
 void Game::handleMenuEvents(const sf::Event& event)
 {
     sf::Vector2i mpos = getMouseVirtualPixel();
-    float mx = static_cast<float>(mpos.x);
-    float my = static_cast<float>(mpos.y);
 
     if (const auto* mouseBtn = event.getIf<sf::Event::MouseButtonPressed>())
     {
@@ -482,13 +472,6 @@ void Game::handleMenuEvents(const sf::Event& event)
                     pendingDeleteSlot = -1;
                 }
             }
-            else if (currentModal == MenuModal::Controls)
-            {
-                if (UI::getControlsBackButtonRect().contains(static_cast<sf::Vector2f>(mpos)))
-                {
-                    currentModal = MenuModal::None;
-                }
-            }
             else if (currentModal == MenuModal::About)
             {
                 // Кнопка Назад
@@ -542,8 +525,6 @@ void Game::handleLoadingEvents(const sf::Event& event)
 void Game::handlePauseEvents(const sf::Event& event)
 {
     sf::Vector2i mpos = getMouseVirtualPixel();
-    float mx = static_cast<float>(mpos.x);
-    float my = static_cast<float>(mpos.y);
 
     if (const auto* mouseBtn = event.getIf<sf::Event::MouseButtonPressed>())
     {
@@ -2072,7 +2053,7 @@ void Game::update(float dt)
             playerPrompt = "[E] Войти в дом";
         }
         else if (activeItem.id == "chest" || activeItem.id == "bed" || activeItem.id == "alchemist_table" ||
-                 activeItem.id == "cauldron" || activeItem.id == "carpet" || activeItem.id == "window")
+                 activeItem.id == "cauldron" || activeItem.id == "carpet")
         {
             playerPrompt = "[E] Установить перед собой | [ЛКМ] По сетке";
         }
@@ -2626,20 +2607,4 @@ void Game::render()
     }
 
     window.display();
-}
-
-// ============================================
-// TRANSFER TO CHEST
-// ============================================
-void Game::transferToChest(Inventory& srcInv, int srcSlot, Chest& chest, const ItemDatabase& itemDB)
-{
-    StorageSystem::transferToChest(srcInv, srcSlot, chest, itemDB, floatingTexts, player.shape.getPosition());
-}
-
-// ============================================
-// БЫСТРЫЙ ПЕРЕНОС (SHIFT + КЛИК ИЗ СУНДУКА В ИНВЕНТАРЬ)
-// ============================================
-void Game::transferToPlayer(Chest& chest, int chestSlot, Inventory& playerInv, const ItemDatabase& itemDB)
-{
-    StorageSystem::transferToPlayer(chest, chestSlot, playerInv, itemDB);
 }

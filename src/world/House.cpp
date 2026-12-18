@@ -52,26 +52,6 @@ House::House()
     {
         std::cerr << "House: failed to load interior_wall_stardew.png" << std::endl;
     }
-
-    // Б) Кровать: деревянная уютная кровать Stardew Valley (32x55 px при масштабе 1.5x)
-    if (bedTexture.loadFromFile("assets/sprites/bed_wooden.png") ||
-        bedTexture.loadFromFile("assets/sprites/black_bed_final.png"))
-    {
-        bedSprite = std::make_unique<sf::Sprite>(bedTexture);
-        // Точка привязки (Pivot Point): строго по центру снизу (Bottom Center)
-        bedSprite->setOrigin({ 16.f, 55.f });
-        bedSprite->setScale({ 1.5f, 1.5f });
-        bedSprite->setPosition(bedPos);
-    }
-    else
-    {
-        std::cerr << "House: failed to load bed texture" << std::endl;
-    }
-}
-
-void House::update(float dt)
-{
-    // Отдельная сцена спальни чистая — без лишних старых анимаций
 }
 
 void House::drawExterior(sf::RenderWindow& window)
@@ -229,15 +209,6 @@ bool House::isNearExitDoor(const sf::Vector2f& playerPos) const
     float dx = playerPos.x - exitDoorPos.x;
     float dy = playerPos.y - exitDoorPos.y;
     return (dx * dx + dy * dy) < (45.f * 45.f);
-}
-
-bool House::isNearBed(const sf::Vector2f& playerPos) const
-{
-    // Зона взаимодействия с кроватью в верхнем углу (сон)
-    sf::Vector2f bedCenter = { bedPos.x, bedPos.y - 35.f };
-    float dx = playerPos.x - bedCenter.x;
-    float dy = playerPos.y - bedCenter.y;
-    return (dx * dx + dy * dy) < (55.f * 55.f);
 }
 
 void House::enter(Player& player)

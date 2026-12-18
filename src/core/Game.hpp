@@ -53,7 +53,6 @@ struct Game {
     GameSettings settings;
     int hoveredMenuButton = -1;
     int hoveredPauseButton = -1;
-    int selectedSaveSlot = 0;
     int currentSaveSlot = 1;
     bool isSaveMode = false;
     int pendingDeleteSlot = -1;
@@ -125,11 +124,6 @@ struct Game {
     std::vector<Furniture> furniture;
 
     std::unique_ptr<sf::Sprite>& chestSprite;
-    std::unique_ptr<sf::Sprite>& bedSprite;
-    std::unique_ptr<sf::Sprite>& tableSprite;
-    std::unique_ptr<sf::Sprite>& cauldronAnimSprite;
-    std::unique_ptr<sf::Sprite>& carpetSprite;
-    std::unique_ptr<sf::Sprite>& windowSprite;
 
     Chest* nearbyChest = nullptr;
     int nearbyFurnitureIdx = -1;
@@ -152,7 +146,6 @@ struct Game {
     static constexpr float VIRTUAL_HEIGHT = 800.f;
     CameraSystem camera;
     bool lastIsInside = false;
-    bool isFullscreen = false;
     void updateLetterboxView(unsigned int windowWidth, unsigned int windowHeight);
     sf::Vector2f getMouseVirtualCoords() const;
     sf::Vector2i getMouseVirtualPixel() const;
@@ -160,10 +153,7 @@ struct Game {
     sf::Vector2i getMouseWorldPixel() const;
 
     // Погода и квесты (перенаправление в подсистемы)
-    std::vector<RainDrop>& rainDrops;
     void initRain() { weather.init(); }
-    void updateRain(float dt) { weather.update(dt, timeSystem.isRaining); }
-    void drawRain(sf::RenderWindow& window) { weather.draw(window, timeSystem.isRaining, house.isInside, VIRTUAL_WIDTH, VIRTUAL_HEIGHT); }
 
     std::vector<QuestRecord>& dailyQuests;
     std::vector<ShopCatalogItem>& shopCatalog;
@@ -191,9 +181,6 @@ private:
     void cancelInventoryDrag();
     void triggerActiveSlotNotification();
     void sleepInBed(bool fullRest);
-    bool isPlacementValid(const std::string& itemId, int tx, int ty, std::string* outReason = nullptr) const {
-        return placement.isPlacementValid(itemId, tx, ty, house, world, player, chests, furniture, outReason);
-    }
     bool tryPlaceFurnitureAt(const std::string& itemId, int tx, int ty) {
         return placement.tryPlaceFurnitureAt(itemId, tx, ty, house, world, player, inv, chests, furniture, floatingTexts, itemDB);
     }
@@ -209,9 +196,6 @@ private:
     void drawFurniturePiece(sf::RenderWindow& window, const Furniture& f) {
         placement.drawFurniturePiece(window, f);
     }
-
-    void transferToChest(Inventory& srcInv, int srcSlot, Chest& chest, const ItemDatabase& itemDB);
-    void transferToPlayer(Chest& chest, int chestSlot, Inventory& playerInv, const ItemDatabase& itemDB);
 
     // Новые методы главного меню, загрузки и паузы
     void startNewGame();

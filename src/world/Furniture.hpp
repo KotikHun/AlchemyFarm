@@ -24,8 +24,8 @@ struct Furniture {
             return sf::FloatRect({ position.x, position.y + 24.f }, { 48.f, 40.f });
         }
         if (id == "cauldron") {
-            // Ровно 1 тайл 32x32
-            return sf::FloatRect(position, { 32.f, 32.f });
+            // Размер кадра cauldron_anim.png: 36x40, основание спереди
+            return sf::FloatRect({ position.x, position.y + 10.f }, { 36.f, 30.f });
         }
         return sf::FloatRect(position, { 32.f, 32.f });
     }
@@ -41,8 +41,7 @@ struct Furniture {
             return sf::FloatRect(position, { 48.f, 64.f });
         }
         if (id == "cauldron") {
-            // Ровно 1 тайл 32x32
-            return sf::FloatRect(position, { 32.f, 32.f });
+            return sf::FloatRect(position, { 36.f, 40.f });
         }
         return sf::FloatRect(position, { 32.f, 32.f });
     }
@@ -50,7 +49,7 @@ struct Furniture {
     float getSortY() const {
         if (id == "bed") return position.y;
         if (id == "alchemist_table") return position.y + 60.f;
-        if (id == "cauldron") return position.y + 32.f;
+        if (id == "cauldron") return position.y + 40.f;
         return position.y + 32.f;
     }
 };

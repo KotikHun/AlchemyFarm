@@ -330,8 +330,8 @@ BrewResult AlchemySystem::finishBrewing(float doubleBrewChance, float upgradeQua
         res.message = "+" + std::to_string(brewCount) + " " + matched->name + getQualityTag(finalQuality) + " сварено!";
         cauldronBase = Item{ matched->resultId, brewCount, finalQuality };
 
-        // Разблокируем рецепт
-        unlockRecipe(matched->name);
+        // Разблокируем рецепт (по resultId, чтобы открылись оба варианта зелья в книге)
+        unlockRecipe(matched->resultId);
     }
     else
     {

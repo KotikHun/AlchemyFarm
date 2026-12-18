@@ -26,7 +26,6 @@ struct SleepReport {
     int dayNumber = 1;
     std::vector<SoldItemRecord> soldItems;
     int totalEarned = 0;
-    int previousGold = 0;
     int currentGold = 0;
 };
 

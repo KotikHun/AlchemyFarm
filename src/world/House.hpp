@@ -31,25 +31,16 @@ public:
     sf::Texture wallTexture;
     std::unique_ptr<sf::Sprite> wallSprite;
 
-    // Спрайт кровати (ТОЛЬКО ОДНА КРОВАТЬ, черная из ассетов)
-    sf::Texture bedTexture;
-    std::unique_ptr<sf::Sprite> bedSprite;
-
     // Координаты отдельной сцены интерьера (уютная комната 12x8 тайлов)
     static constexpr float ROOM_X = 288.f;
     static constexpr float ROOM_Y = 192.f;
     static constexpr float ROOM_W = 384.f;
     static constexpr float ROOM_H = 256.f;
 
-    // Позиция кровати в верхнем углу пола (Pivot: Bottom Center)
-    sf::Vector2f bedPos = { ROOM_X + 40.f, ROOM_Y + 85.f };
-
     // Зона выхода (внутренняя дверь)
     sf::Vector2f exitDoorPos = { ROOM_X + ROOM_W / 2.f, ROOM_Y + ROOM_H - 12.f };
 
     House();
-
-    void update(float dt);
 
     // Отрисовка дома снаружи на ферме (Локация 1)
     void drawExterior(sf::RenderWindow& window);
@@ -64,7 +55,6 @@ public:
     // Триггеры перехода между сценами
     bool isNearExteriorDoor(const sf::Vector2f& playerPos) const;
     bool isNearExitDoor(const sf::Vector2f& playerPos) const;
-    bool isNearBed(const sf::Vector2f& playerPos) const;
 
     // Переходы (телепорт между сценами)
     void enter(Player& player);

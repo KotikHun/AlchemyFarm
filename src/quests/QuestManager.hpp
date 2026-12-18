@@ -16,7 +16,6 @@ struct FloatingText;
 // ============================================
 
 struct QuestRecord {
-    std::string id;
     std::string clientName;
     std::string title;
     std::string description;

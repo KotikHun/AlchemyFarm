@@ -2,8 +2,6 @@
 
 #include <SFML/Graphics.hpp>
 #include <vector>
-#include "items/Item.hpp"
-#include "world/DroppedItem.hpp"
 
 // ============================================
 // ДЕРЕВО (OAK TREE)

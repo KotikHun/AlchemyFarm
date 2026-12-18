@@ -568,8 +568,8 @@ void PlacementSystem::drawPlacementGrid(sf::RenderWindow& window,
     }
 
     // 2. Индикатор под курсором мыши
-    int htx = mousePix.x / 32;
-    int hty = mousePix.y / 32;
+    int htx = static_cast<int>(std::floor(mousePix.x / 32.f));
+    int hty = static_cast<int>(std::floor(mousePix.y / 32.f));
 
     int wTiles = 1;
     int hTiles = 1;

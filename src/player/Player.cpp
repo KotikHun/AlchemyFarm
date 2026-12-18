@@ -181,80 +181,60 @@ void Player::update(float dt, float windowWidth, float windowHeight,
     // Ввод WASD
     if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::W))
     {
-        dy -= currentSpeed * dt;
+        dy -= 1.f;
         dirX = 0;
         dirY = -1;
     }
     if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::S))
     {
-        dy += currentSpeed * dt;
+        dy += 1.f;
         dirX = 0;
         dirY = 1;
     }
     if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::A))
     {
-        dx -= currentSpeed * dt;
+        dx -= 1.f;
         dirX = -1;
         dirY = 0;
     }
     if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::D))
     {
-        dx += currentSpeed * dt;
+        dx += 1.f;
         dirX = 1;
         dirY = 0;
     }
 
     isMoving = (dx != 0.f || dy != 0.f);
-
-    sf::FloatRect currentHitbox = getHitbox(pos);
-
-    // === Проверка коллизий по X (хитбокс ног) ===
-    sf::Vector2f newPosX = { pos.x + dx, pos.y };
-    sf::FloatRect rectX = getHitbox(newPosX);
-    bool blockedX = false;
-    for (const auto& obs : obstacles)
+    if (isMoving)
     {
-        auto newInter = rectX.findIntersection(obs);
-        if (newInter.has_value())
-        {
-            // Защита от застревания (Unstuck mechanic):
-            // Если игрок уже был внутри препятствия и движение уменьшает перекрытие, разрешаем выйти!
-            auto curInter = currentHitbox.findIntersection(obs);
-            if (curInter.has_value() && (newInter->size.x * newInter->size.y < curInter->size.x * curInter->size.y))
-            {
-                continue;
-            }
-            blockedX = true;
-            break;
-        }
+        float len = std::sqrt(dx * dx + dy * dy);
+        dx = (dx / len) * currentSpeed * dt;
+        dy = (dy / len) * currentSpeed * dt;
     }
-    if (!blockedX)
-        pos.x = newPosX.x;
 
-    currentHitbox = getHitbox(pos);
-
-    // === Проверка коллизий по Y (хитбокс ног) ===
-    sf::Vector2f newPosY = { pos.x, pos.y + dy };
-    sf::FloatRect rectY = getHitbox(newPosY);
-    bool blockedY = false;
-    for (const auto& obs : obstacles)
-    {
-        auto newInter = rectY.findIntersection(obs);
-        if (newInter.has_value())
+    auto tryMoveAxis = [&](sf::Vector2f& p, float delta, bool horizontal) {
+        if (delta == 0.f) return;
+        sf::FloatRect curHit = getHitbox(p);
+        sf::Vector2f nextPos = horizontal ? sf::Vector2f{ p.x + delta, p.y } : sf::Vector2f{ p.x, p.y + delta };
+        sf::FloatRect nextHit = getHitbox(nextPos);
+        for (const auto& obs : obstacles)
         {
-            // Защита от застревания (Unstuck mechanic):
-            // Если игрок уже был внутри препятствия и движение уменьшает перекрытие, разрешаем выйти!
-            auto curInter = currentHitbox.findIntersection(obs);
-            if (curInter.has_value() && (newInter->size.x * newInter->size.y < curInter->size.x * curInter->size.y))
+            auto newInter = nextHit.findIntersection(obs);
+            if (newInter.has_value())
             {
-                continue;
+                auto curInter = curHit.findIntersection(obs);
+                if (curInter.has_value() && (newInter->size.x * newInter->size.y < curInter->size.x * curInter->size.y))
+                {
+                    continue; // Unstuck: разрешаем выходить из пересечения
+                }
+                return;
             }
-            blockedY = true;
-            break;
         }
-    }
-    if (!blockedY)
-        pos.y = newPosY.y;
+        p = nextPos;
+    };
+
+    tryMoveAxis(pos, dx, true);
+    tryMoveAxis(pos, dy, false);
 
     // Ограничение по краям экрана
     float maxX = windowWidth - SIZE;

@@ -1,12 +1,10 @@
 #pragma once
 
-#include <SFML/Graphics.hpp>
 #include <string>
 #include <vector>
 #include <map>
 #include <array>
 #include "items/Item.hpp"
-#include "items/Inventory.hpp"
 
 // ============================================
 // РЕЦЕПТ ЗЕЛЬЯ

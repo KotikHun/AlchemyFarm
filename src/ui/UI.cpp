@@ -54,7 +54,6 @@ UI::UI()
     loadIcon("axe", "assets/sprites/icons/axe.png");
     loadIcon("pickaxe", "assets/sprites/icons/pickaxe.png");
     loadIcon("seeds", "assets/sprites/icons/seeds.png");
-    loadIcon("leaves", "assets/sprites/icons/leaves.png");
     loadIcon("berry", "assets/sprites/icons/berry.png");
     loadIcon("wood", "assets/sprites/icons/wood.png");
     loadIcon("stone", "assets/sprites/icons/stone.png");
@@ -72,7 +71,6 @@ UI::UI()
     loadIcon("bed", "assets/sprites/icons/bed.png");
     loadIcon("cauldron", "assets/sprites/icons/cauldron.png");
     loadIcon("carpet", "assets/sprites/icons/carpet.png");
-    loadIcon("window", "assets/sprites/icons/window.png");
     loadIcon("chamomile", "assets/sprites/icons/chamomile.png");
     loadIcon("chamomile_seeds", "assets/sprites/icons/chamomile_seeds.png");
     loadIcon("chamomile_powder", "assets/sprites/icons/chamomile_powder.png");
@@ -87,23 +85,7 @@ UI::UI()
     loadIcon("grand_nectar", "assets/sprites/icons/grand_nectar.png");
     loadIcon("acorn", "assets/sprites/icons/acorn.png");
 
-    // 3. Тексты статистики
-    dayText = std::make_unique<sf::Text>(font);
-    dayText->setCharacterSize(18);
-    dayText->setFillColor(sf::Color::White);
-    dayText->setPosition({ 15.f, 15.f });
-
-    seedsText = std::make_unique<sf::Text>(font);
-    seedsText->setCharacterSize(18);
-    seedsText->setFillColor(sf::Color(160, 220, 160));
-    seedsText->setPosition({ 15.f, 38.f });
-
-    leavesText = std::make_unique<sf::Text>(font);
-    leavesText->setCharacterSize(18);
-    leavesText->setFillColor(sf::Color(255, 160, 160));
-    leavesText->setPosition({ 15.f, 61.f });
-
-    // 4. Панели (теплый светло-коричневый орех + золото)
+    // 3. Панели (теплый светло-коричневый орех + золото)
     float hotbarY = 600.f - SLOT_SIZE - HOTBAR_MARGIN;
     float hotbarWidth = HOTBAR_SLOTS * SLOT_SIZE + (HOTBAR_SLOTS + 1) * SLOT_PADDING;
     float hotbarHeight = SLOT_SIZE + 2 * SLOT_PADDING;
@@ -116,16 +98,7 @@ UI::UI()
 
     slotShape.setSize({ SLOT_SIZE, SLOT_SIZE });
 
-    // Полоска дня
-    dayBarBg.setSize({ 800.f, 8.f });
-    dayBarBg.setFillColor(sf::Color(30, 30, 35));
-    dayBarBg.setPosition({ 0.f, 0.f });
-
-    dayBar.setSize({ 800.f, 8.f });
-    dayBar.setFillColor(sf::Color(235, 185, 55));
-    dayBar.setPosition({ 0.f, 0.f });
-
-    // Фон окна инвентаря (увеличенный 580x330, светло-коричневый с золотым контуром)
+    // Фон окна инвентаря (светло-коричневый с золотым контуром)
     inventoryBg.setSize({ INV_W, INV_H });
     inventoryBg.setFillColor(sf::Color(68, 48, 34, 248));
     inventoryBg.setOutlineColor(sf::Color(225, 180, 90));
@@ -304,25 +277,6 @@ void UI::drawHUD(sf::RenderWindow& window, int currentDay, const std::string& ti
     goldTxt.setStyle(sf::Text::Bold);
     goldTxt.setPosition({ hudX + 102.f, hudY + 40.f });
     window.draw(goldTxt);
-}
-
-// ============================================
-// ОТРИСОВКА ТЕКСТА (УСТАРЕВШЕЕ, ДЛЯ СОВМЕСТИМОСТИ)
-// ============================================
-void UI::drawTexts(sf::RenderWindow& window,
-    int currentDay,
-    int seeds,
-    int leaves)
-{
-    // Сырые счетчики семян и ягод убраны по просьбе игрока ("лишнее убери")
-}
-
-// ============================================
-// ПОЛОСКА ДНЯ
-// ============================================
-void UI::drawDayBar(sf::RenderWindow& window, float dayProgress)
-{
-    // Заменено на красивый HUD с часами
 }
 
 sf::FloatRect UI::getInventoryTabRect(int tabIndex)
@@ -857,7 +811,6 @@ sf::Color UI::getItemColor(const std::string& id)
     if (id == "axe") return sf::Color(180, 70, 40);
     if (id == "pickaxe") return sf::Color(100, 100, 130);
     if (id == "seeds") return sf::Color(100, 180, 100);
-    if (id == "leaves") return sf::Color(150, 220, 100);
     if (id == "berry") return sf::Color(220, 50, 60);
     if (id == "wood") return sf::Color(150, 100, 50);
     if (id == "stone") return sf::Color(120, 120, 120);
@@ -866,7 +819,6 @@ sf::Color UI::getItemColor(const std::string& id)
     if (id == "bed") return sf::Color(160, 70, 70);
     if (id == "cauldron") return sf::Color(60, 60, 70);
     if (id == "carpet") return sf::Color(80, 70, 90);
-    if (id == "window") return sf::Color(220, 200, 130);
     if (id == "alchemist_table") return sf::Color(150, 110, 60);
     return sf::Color(120, 120, 120);
 }
@@ -878,7 +830,6 @@ std::string UI::getItemLetter(const std::string& id)
     if (id == "axe") return "A";
     if (id == "pickaxe") return "P";
     if (id == "seeds") return "S";
-    if (id == "leaves") return "L";
     if (id == "berry") return "B";
     if (id == "wood") return "Wd";
     if (id == "stone") return "St";
@@ -887,7 +838,6 @@ std::string UI::getItemLetter(const std::string& id)
     if (id == "bed") return "Bd";
     if (id == "cauldron") return "Cd";
     if (id == "carpet") return "Cp";
-    if (id == "window") return "Wn";
     if (id == "alchemist_table") return "Tb";
     return "?";
 }
@@ -1232,21 +1182,16 @@ void UI::drawDetailedItemCard(sf::RenderWindow& window, sf::Vector2i mousePos, c
     sep.setFillColor(sf::Color(160, 130, 70, 200));
     window.draw(sep);
 
-    // Описание с переносом строк
+    // Описание с переносом строк по ширине шрифта (корректно для UTF-8 кириллицы)
     std::string desc = data.description.empty() ? "Обычный предмет долины." : data.description;
     std::string wrapped;
-    std::string line;
-    for (char c : desc)
+    std::istringstream paraStream(desc);
+    std::string para;
+    while (std::getline(paraStream, para))
     {
-        if (c == '\n') { wrapped += line + "\n"; line.clear(); continue; }
-        line += c;
-        if (line.size() > 38 && c == ' ')
-        {
-            wrapped += line + "\n";
-            line.clear();
-        }
+        if (!wrapped.empty()) wrapped += "\n";
+        if (!para.empty()) wrapped += wrapString(font, para, 12, cardW - 24.f);
     }
-    wrapped += line;
 
     sf::Text descTxt(font);
     descTxt.setString(toUtf8(wrapped));
@@ -1411,120 +1356,6 @@ void UI::drawEnergyBar(sf::RenderWindow& window, float currentEnergy, float maxE
     if (mx >= barX - 10.f && mx <= barX + barW + 10.f && my >= barY - 25.f && my <= barY + barH + 20.f)
     {
         hoveredItemName = "Энергия: " + std::to_string(static_cast<int>(currentEnergy)) + " / " + std::to_string(static_cast<int>(maxEnergy));
-    }
-}
-
-// ============================================
-// МЕНЮ АЛХИМИИ И ЗЕЛЬЕВАРЕНИЯ
-// ============================================
-void UI::drawAlchemy(sf::RenderWindow& window, const Inventory& inv, const ItemDatabase& itemDB)
-{
-    float panelX = 175.f;
-    float panelY = 110.f;
-    float panelW = 450.f;
-    float panelH = 340.f;
-
-    // Фон окна
-    sf::RectangleShape panel({ panelW, panelH });
-    panel.setPosition({ panelX, panelY });
-    panel.setFillColor(sf::Color(22, 24, 30, 245));
-    panel.setOutlineColor(sf::Color(180, 140, 70));
-    panel.setOutlineThickness(2.5f);
-    window.draw(panel);
-
-    // Заголовок
-    sf::Text title(font);
-    title.setString(toUtf8("Котел алхимика (Зельеварение)"));
-    title.setCharacterSize(18);
-    title.setFillColor(sf::Color(255, 220, 120));
-    title.setPosition({ panelX + 20.f, panelY + 15.f });
-    window.draw(title);
-
-    sf::Text sub(font);
-    sub.setString(toUtf8("Кликните по рецепту, чтобы сварить зелье [C - закрыть]"));
-    sub.setCharacterSize(13);
-    sub.setFillColor(sf::Color(170, 175, 190));
-    sub.setPosition({ panelX + 20.f, panelY + 42.f });
-    window.draw(sub);
-
-    // Список рецептов
-    struct Recipe {
-        std::string resultId;
-        std::string name;
-        std::string desc;
-        std::string costText;
-        bool canCraft;
-    };
-
-    bool hasEnergy = (inv.countItem("berry") >= 1 && inv.countItem("fiber") >= 1);
-    bool hasSpeed  = (inv.countItem("berry") >= 1 && inv.countItem("seeds") >= 2);
-    bool hasGrowth = (inv.countItem("fiber") >= 2 && inv.countItem("seeds") >= 1);
-
-    std::vector<Recipe> recipes = {
-        { "energy_potion", "Зелье энергии", "+50 энергии на ПКМ", "1 Ягода + 1 Волокно", hasEnergy },
-        { "speed_potion", "Зелье скорости", "+40% скорости на 30 сек", "1 Ягода + 2 Семени", hasSpeed },
-        { "growth_potion", "Эликсир роста", "Ускоряет соседние грядки", "2 Волокна + 1 Семя", hasGrowth }
-    };
-
-    sf::Vector2i mpos = getMousePos(window);
-    float mx = static_cast<float>(mpos.x);
-    float my = static_cast<float>(mpos.y);
-
-    for (size_t i = 0; i < recipes.size(); i++)
-    {
-        float rowY = panelY + 75.f + i * 80.f;
-        float rowX = panelX + 15.f;
-        float rowW = panelW - 30.f;
-        float rowH = 70.f;
-
-        bool hovered = isInside(mx, my, rowX, rowY, rowW);
-        if (hovered)
-        {
-            hoveredItemName = recipes[i].canCraft ? "Нажмите для создания зелья" : "Недостаточно ингредиентов";
-        }
-
-        sf::RectangleShape rowBg({ rowW, rowH });
-        rowBg.setPosition({ rowX, rowY });
-        if (recipes[i].canCraft)
-        {
-            rowBg.setFillColor(hovered ? sf::Color(45, 52, 45, 230) : sf::Color(32, 38, 35, 200));
-            rowBg.setOutlineColor(hovered ? sf::Color(120, 220, 120) : sf::Color(80, 140, 80));
-        }
-        else
-        {
-            rowBg.setFillColor(sf::Color(28, 28, 34, 180));
-            rowBg.setOutlineColor(sf::Color(65, 65, 75));
-        }
-        rowBg.setOutlineThickness(1.5f);
-        window.draw(rowBg);
-
-        // Иконка зелья
-        drawItemIcon(window, rowX + 10.f - 9.f, rowY + 12.f - 9.f, Item{ recipes[i].resultId, 1 });
-
-        // Название зелья
-        sf::Text rName(font);
-        rName.setString(toUtf8(recipes[i].name));
-        rName.setCharacterSize(16);
-        rName.setFillColor(recipes[i].canCraft ? sf::Color(240, 240, 240) : sf::Color(150, 150, 150));
-        rName.setPosition({ rowX + 55.f, rowY + 12.f });
-        window.draw(rName);
-
-        // Описание эффекта
-        sf::Text rDesc(font);
-        rDesc.setString(toUtf8(recipes[i].desc));
-        rDesc.setCharacterSize(12);
-        rDesc.setFillColor(recipes[i].canCraft ? sf::Color(180, 215, 180) : sf::Color(130, 130, 130));
-        rDesc.setPosition({ rowX + 55.f, rowY + 36.f });
-        window.draw(rDesc);
-
-        // Стоимость
-        sf::Text rCost(font);
-        rCost.setString(toUtf8(recipes[i].costText));
-        rCost.setCharacterSize(13);
-        rCost.setFillColor(recipes[i].canCraft ? sf::Color(255, 220, 130) : sf::Color(180, 90, 90));
-        sf::FloatRect cb = rCost.getLocalBounds();
-        rCost.setPosition({ rowX + rowW - cb.size.x - 20.f, rowY + 24.f });
-        window.draw(rCost);
     }
 }
 
@@ -2018,11 +1849,6 @@ void UI::drawInteractiveCauldron(sf::RenderWindow& window,
     AlchemyUI::drawInteractiveCauldron(window, font, *this, inv, alchemy, itemDB);
 }
 
-void UI::drawCauldronRecipeBook(sf::RenderWindow& window, float winX, float winY, const AlchemySystem& alchemy, const ItemDatabase& itemDB)
-{
-    AlchemyUI::drawCauldronRecipeBook(window, font, *this, winX, winY, alchemy, itemDB);
-}
-
 void UI::drawMortarStation(sf::RenderWindow& window,
     const Inventory& inv,
     const AlchemySystem& alchemy,
@@ -2059,26 +1885,6 @@ void UI::drawLoadingScreen(sf::RenderWindow& window, float progress, const std::
 void UI::drawPauseMenu(sf::RenderWindow& window, int hoveredButton, MenuModal modal, const GameSettings& settings, const std::vector<SaveSlotInfo>& saveSlots, bool isSaveMode, int pendingDeleteSlot)
 {
     MenuUI::drawPauseMenu(window, font, hoveredButton, modal, settings, saveSlots, isSaveMode, pendingDeleteSlot);
-}
-
-void UI::drawSettingsModal(sf::RenderWindow& window, const GameSettings& settings, int hoveredButton)
-{
-    MenuUI::drawSettingsModal(window, font, settings, hoveredButton);
-}
-
-void UI::drawSavesModal(sf::RenderWindow& window, const std::vector<SaveSlotInfo>& saveSlots, bool isSaveMode, int pendingDeleteSlot)
-{
-    MenuUI::drawSavesModal(window, font, saveSlots, isSaveMode, pendingDeleteSlot);
-}
-
-void UI::drawAboutModal(sf::RenderWindow& window, int hoveredButton)
-{
-    MenuUI::drawAboutModal(window, font, hoveredButton);
-}
-
-void UI::drawControlsModal(sf::RenderWindow& window, int hoveredButton)
-{
-    MenuUI::drawControlsModal(window, font, hoveredButton);
 }
 
 // Отчёт о сне

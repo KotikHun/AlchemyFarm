@@ -19,7 +19,6 @@ void QuestManager::initDailyQuests(int day)
     if (day % 3 == 1)
     {
         QuestRecord q1;
-        q1.id = "q_berries";
         q1.clientName = "Травница Элизабет";
         q1.title = "Сбор диких ягод";
         q1.description = "Требуется: 3 Ягоды для целебного отвара";
@@ -30,7 +29,6 @@ void QuestManager::initDailyQuests(int day)
         dailyQuests.push_back(q1);
 
         QuestRecord q2;
-        q2.id = "q_chamomile";
         q2.clientName = "Лекарь Элиас";
         q2.title = "Аптечная ромашка";
         q2.description = "Требуется: 3 Ромашки для успокаивающего чая";
@@ -41,7 +39,6 @@ void QuestManager::initDailyQuests(int day)
         dailyQuests.push_back(q2);
 
         QuestRecord q3;
-        q3.id = "q_wood";
         q3.clientName = "Лесник Робин";
         q3.title = "Дубовые бревна";
         q3.description = "Требуется: 5 Древесины для починки забора";
@@ -54,7 +51,6 @@ void QuestManager::initDailyQuests(int day)
     else if (day % 3 == 2)
     {
         QuestRecord q1;
-        q1.id = "q_powder";
         q1.clientName = "Алхимик Мортимер";
         q1.title = "Ягодный порошок";
         q1.description = "Требуется: 2 Порошка из ягод для проведения опыта";
@@ -65,7 +61,6 @@ void QuestManager::initDailyQuests(int day)
         dailyQuests.push_back(q1);
 
         QuestRecord q2;
-        q2.id = "q_chamomile_powder";
         q2.clientName = "Травница Элизабет";
         q2.title = "Ромашковая пыльца";
         q2.description = "Требуется: 2 Ромашковой пыльцы для мазей";
@@ -76,7 +71,6 @@ void QuestManager::initDailyQuests(int day)
         dailyQuests.push_back(q2);
 
         QuestRecord q3;
-        q3.id = "q_decoction";
         q3.clientName = "Стражник Гарет";
         q3.title = "Ромашковый отвар";
         q3.description = "Требуется: 1 Ромашковый отвар перед ночным дозором";
@@ -89,7 +83,6 @@ void QuestManager::initDailyQuests(int day)
     else
     {
         QuestRecord q1;
-        q1.id = "q_berry_juice";
         q1.clientName = "Старейшина Гораций";
         q1.title = "Ягодный морс";
         q1.description = "Требуется: 1 Освежающий ягодный морс";
@@ -100,7 +93,6 @@ void QuestManager::initDailyQuests(int day)
         dailyQuests.push_back(q1);
 
         QuestRecord q2;
-        q2.id = "q_chamomile_tea";
         q2.clientName = "Ведьма Селена";
         q2.title = "Густой ромашковый чай";
         q2.description = "Требуется: 1 Густой ромашковый чай для ритуала сна";
@@ -111,7 +103,6 @@ void QuestManager::initDailyQuests(int day)
         dailyQuests.push_back(q2);
 
         QuestRecord q3;
-        q3.id = "q_stone";
         q3.clientName = "Каменщик Дарин";
         q3.title = "Прочный камень";
         q3.description = "Требуется: 4 Камня для укрепления фундамента";

@@ -99,7 +99,6 @@ struct World {
     void generateNewMap(int seed = 0);
 
     void draw(sf::RenderWindow& window);
-    void drawTrees(sf::RenderWindow& window, const Player& player);
     void drawTreesBehind(sf::RenderWindow& window, const Player& player);
     void drawTreesInFront(sf::RenderWindow& window, const Player& player);
     void drawSingleTree(sf::RenderWindow& window, const Tree& tr, const Player& player);

@@ -32,7 +32,6 @@ void DayNightCycle::triggerSleep(bool fullRest,
     sleepReport.dayNumber = timeSystem.currentDay;
     sleepReport.soldItems.clear();
     sleepReport.totalEarned = 0;
-    sleepReport.previousGold = player.gold;
 
     // Ищем ящик сбыта (Shipping Bin)
     Chest* shippingBin = nullptr;
@@ -113,7 +112,7 @@ void DayNightCycle::wakeUpFromSleep(SleepReport& sleepReport,
                                     std::vector<SaveSlotInfo>& cachedSaveSlots,
                                     SkillSystem* skills)
 {
-    timeSystem.advanceDay(sleepReport.fullRest);
+    timeSystem.advanceDay();
     world.updateGrowth();
 
     // Автоматический полив грядок в дождливый день

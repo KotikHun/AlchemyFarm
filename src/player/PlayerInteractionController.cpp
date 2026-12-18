@@ -83,9 +83,9 @@ bool PlayerInteractionController::handleUseAction(Player& player,
         }
     }
 
-    // 5. Установка мебели из рук перед собой (сундук, кровать, котел, стол, ковер, окно)
+    // 5. Установка мебели из рук перед собой (сундук, кровать, котел, стол, ковер)
     if (activeItem.id == "chest" || activeItem.id == "bed" || activeItem.id == "alchemist_table" ||
-        activeItem.id == "cauldron" || activeItem.id == "carpet" || activeItem.id == "window")
+        activeItem.id == "cauldron" || activeItem.id == "carpet")
     {
         if (placement.tryPlaceFurniture(activeItem.id, house, world, player, inv, chests, furniture, floatingTexts, itemDB))
         {
@@ -167,33 +167,39 @@ bool PlayerInteractionController::handleUseAction(Player& player,
     float herbSave = skills ? skills->getHerbalismEnergySaveChance() : 0.f;
     float forSave  = skills ? skills->getForagingEnergySaveChance() : 0.f;
 
+    bool acted = false;
     if (activeItem.id == "hoe") {
         player.playAction(PlayerAction::Hoe);
         if (!rollSaveEnergy(herbSave)) player.useEnergy(2.f);
         sound.playHoe();
+        acted = true;
     }
     else if (activeItem.id == "watering_can") {
         player.playAction(PlayerAction::Water);
         if (!rollSaveEnergy(herbSave)) player.useEnergy(1.f);
         sound.playWater();
+        acted = true;
     }
     else if (activeItem.id == "axe") {
         player.playAction(PlayerAction::Axe);
         if (!rollSaveEnergy(forSave)) player.useEnergy(2.f);
         sound.playAxe();
+        acted = true;
     }
     else if (activeItem.id == "pickaxe") {
         player.playAction(PlayerAction::Pickaxe);
         if (!rollSaveEnergy(forSave)) player.useEnergy(2.f);
         sound.playPickaxe();
+        acted = true;
     }
 
     // Взаимодействие с миром (грядки, сорняки, деревья)
     if (!house.isInside)
     {
         world.interact(player, activeItem.id, inv, droppedItems, isRaining, &sound, skills, &floatingTexts);
+        acted = true;
     }
-    return true;
+    return acted;
 }
 
 bool PlayerInteractionController::handleDropItem(Player& player,
@@ -336,8 +342,7 @@ bool PlayerInteractionController::handleConsumeOrUseItem(Player& player,
     {
         inv.removeFromSlot(activeSlot, 1);
         int heal = static_cast<int>(std::round(15.f * qMult));
-        player.energy = std::min(player.maxEnergy, player.energy + static_cast<float>(heal));
-        player.isExhausted = false;
+        player.restoreEnergy(static_cast<float>(heal));
 
         FloatingText ft;
         ft.text = "+" + std::to_string(heal) + " Энергии" + qTag;
@@ -348,7 +353,7 @@ bool PlayerInteractionController::handleConsumeOrUseItem(Player& player,
         return true;
     }
     else if (itm.id == "chest" || itm.id == "bed" || itm.id == "alchemist_table" ||
-             itm.id == "cauldron" || itm.id == "carpet" || itm.id == "window")
+             itm.id == "cauldron" || itm.id == "carpet")
     {
         return placement.tryPlaceFurniture(itm.id, house, world, player, inv, chests, furniture, floatingTexts, itemDB);
     }

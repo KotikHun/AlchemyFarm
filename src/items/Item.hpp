@@ -38,16 +38,6 @@ inline int applyQualityPrice(int basePrice, ItemQuality q)
     return static_cast<int>(std::round(static_cast<float>(basePrice) * getQualityMultiplier(q)));
 }
 
-inline std::string getQualityName(ItemQuality q)
-{
-    switch (q)
-    {
-    case ItemQuality::Silver: return "Серебряное качество (+25%)";
-    case ItemQuality::Gold:   return "Золотое качество (+50%)";
-    default:                  return "Обычное качество";
-    }
-}
-
 inline std::string getQualityTag(ItemQuality q)
 {
     switch (q)

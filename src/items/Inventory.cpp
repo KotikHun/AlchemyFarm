@@ -75,31 +75,6 @@ bool Inventory::removeItem(const std::string& id, int count)
     return count <= 0;
 }
 
-bool Inventory::removeItemWithQuality(const std::string& id, int count, ItemQuality quality)
-{
-    if (id.empty() || count <= 0) return false;
-    if (countItemWithQuality(id, quality) < count) return false;
-
-    for (auto& slot : slots)
-    {
-        if (slot.id == id && slot.quality == quality && slot.count > 0)
-        {
-            int toRemove = (count < slot.count) ? count : slot.count;
-            slot.count -= toRemove;
-            count -= toRemove;
-
-            if (slot.count <= 0)
-            {
-                slot.id.clear();
-                slot.count = 0;
-                slot.quality = ItemQuality::Normal;
-            }
-            if (count <= 0) return true;
-        }
-    }
-    return count <= 0;
-}
-
 bool Inventory::removeFromSlot(int index, int count)
 {
     if (index < 0 || index >= SIZE || count <= 0) return false;
@@ -125,17 +100,6 @@ int Inventory::countItem(const std::string& id) const
     for (const auto& slot : slots)
     {
         if (slot.id == id)
-            total += slot.count;
-    }
-    return total;
-}
-
-int Inventory::countItemWithQuality(const std::string& id, ItemQuality quality) const
-{
-    int total = 0;
-    for (const auto& slot : slots)
-    {
-        if (slot.id == id && slot.quality == quality)
             total += slot.count;
     }
     return total;

@@ -31,18 +31,9 @@ struct UI {
     // Текстуры иконок предметов
     std::map<std::string, sf::Texture> itemIcons;
 
-    // Тексты статистики
-    std::unique_ptr<sf::Text> dayText;
-    std::unique_ptr<sf::Text> seedsText;
-    std::unique_ptr<sf::Text> leavesText;
-
     // Элементы хотбара
     sf::RectangleShape hotbarBg;
     sf::RectangleShape slotShape;
-
-    // Полоска дня
-    sf::RectangleShape dayBarBg;
-    sf::RectangleShape dayBar;
 
     // Окно инвентаря
     sf::RectangleShape inventoryBg;
@@ -89,8 +80,6 @@ struct UI {
 
     void drawHotbar(sf::RenderWindow& window, const Inventory& inv, int activeSlot, const ItemDatabase& itemDB);
     void drawHUD(sf::RenderWindow& window, int currentDay, const std::string& timeStr, bool isCurfew, int hour, int gold = 0);
-    void drawTexts(sf::RenderWindow& window, int currentDay, int seeds, int leaves);
-    void drawDayBar(sf::RenderWindow& window, float dayProgress);
 
     static sf::FloatRect getInventoryTabRect(int tabIndex);
     static sf::FloatRect getTrashSlotRect();
@@ -158,17 +147,11 @@ struct UI {
     // Подробная карточка предмета при зажатии ПКМ
     void drawDetailedItemCard(sf::RenderWindow& window, sf::Vector2i mousePos, const ItemData& data, ItemQuality quality = ItemQuality::Normal);
 
-    // Всплывающее окно рецептов в котле
-    void drawCauldronRecipeBook(sf::RenderWindow& window, float winX, float winY, const AlchemySystem& alchemy, const ItemDatabase& itemDB);
-
     // Отображение предмета в руках игрока
     void drawHeldItem(sf::RenderWindow& window, const Player& player, const Item& item);
 
     // Шкала энергии
     void drawEnergyBar(sf::RenderWindow& window, float currentEnergy, float maxEnergy);
-
-    // Меню алхимии и крафта
-    void drawAlchemy(sf::RenderWindow& window, const Inventory& inv, const ItemDatabase& itemDB);
 
     // Главное меню, экран загрузки и меню паузы
     static sf::FloatRect getMainMenuButtonRect(int index);
@@ -212,21 +195,6 @@ struct UI {
         const std::vector<SaveSlotInfo>& saveSlots,
         bool isSaveMode,
         int pendingDeleteSlot);
-
-    void drawSettingsModal(sf::RenderWindow& window,
-        const GameSettings& settings,
-        int hoveredButton);
-
-    void drawSavesModal(sf::RenderWindow& window,
-        const std::vector<SaveSlotInfo>& saveSlots,
-        bool isSaveMode,
-        int pendingDeleteSlot);
-
-    void drawAboutModal(sf::RenderWindow& window,
-        int hoveredButton);
-
-    void drawControlsModal(sf::RenderWindow& window,
-        int hoveredButton);
 
     // Доска объявлений (Заказы жителей и лавка)
     static sf::FloatRect getOrdersBoardTabRect(int tabIndex);

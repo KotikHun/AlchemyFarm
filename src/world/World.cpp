@@ -814,14 +814,6 @@ void World::drawSingleTree(sf::RenderWindow& window, const Tree& tr, const Playe
     }
 }
 
-void World::drawTrees(sf::RenderWindow& window, const Player& player)
-{
-    for (const auto& tr : trees)
-    {
-        drawSingleTree(window, tr, player);
-    }
-}
-
 void World::drawTreesBehind(sf::RenderWindow& window, const Player& player)
 {
     sf::View view = window.getView();

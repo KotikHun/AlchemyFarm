@@ -30,15 +30,11 @@ struct Inventory {
     // Убрать предмет (умно: сначала обычные, затем серебряные, затем золотые).
     bool removeItem(const std::string& id, int count);
 
-    // Убрать предмет строго указанного качества.
-    bool removeItemWithQuality(const std::string& id, int count, ItemQuality quality);
-
     // Убрать count штук из конкретного слота инвентаря.
     bool removeFromSlot(int index, int count);
 
-    // Сколько всего в инвентаре (всех качеств) и конкретного качества.
+    // Сколько всего в инвентаре (всех качеств).
     int countItem(const std::string& id) const;
-    int countItemWithQuality(const std::string& id, ItemQuality quality) const;
 
     // Получить слот (для UI и т.д.).
     const Item& getSlot(int index) const;

@@ -37,9 +37,6 @@ public:
     sf::Texture carpetTexture;
     std::unique_ptr<sf::Sprite> carpetSprite;
 
-    sf::Texture windowTexture;
-    std::unique_ptr<sf::Sprite> windowSprite;
-
     PlacementSystem();
 
     void loadTextures();

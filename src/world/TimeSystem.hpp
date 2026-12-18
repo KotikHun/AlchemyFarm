@@ -33,7 +33,7 @@ public:
     TimeSystem();
 
     void update(float dt);
-    void advanceDay(bool fullRest);
+    void advanceDay();
 
     int getHour() const;
     int getMinute() const;
