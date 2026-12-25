@@ -6,6 +6,7 @@
 
 // Forward declarations
 struct Inventory;
+struct ItemDatabase;
 struct Player;
 class SoundManager;
 class SkillSystem;
@@ -29,6 +30,7 @@ struct QuestRecord {
 struct ShopCatalogItem {
     std::string itemId;
     std::string name;
+    int count = 1;
     int price = 10;
     std::string desc;
 };
@@ -36,6 +38,7 @@ struct ShopCatalogItem {
 class QuestManager {
 public:
     std::vector<QuestRecord> dailyQuests;
+    std::vector<std::vector<QuestRecord>> dailyQuestSets;
     std::vector<ShopCatalogItem> shopCatalog;
     bool isOpen = false;
     int activeTab = 0; // 0 = Заказы, 1 = Лавка
@@ -43,11 +46,13 @@ public:
 
     QuestManager();
 
+    bool loadFromFile(const std::string& path);
     void initDailyQuests(int day);
     void initShopCatalog();
     void handleEvents(const sf::Event& event,
                       sf::Vector2f mpos,
                       Inventory& inv,
+                      const ItemDatabase& itemDB,
                       Player& player,
                       SoundManager& sound,
                       std::vector<FloatingText>& floatingTexts,

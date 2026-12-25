@@ -1,162 +1,124 @@
 #include "quests/QuestManager.hpp"
 #include "ui/UI.hpp"
 #include "items/Inventory.hpp"
+#include "items/ItemDatabase.hpp"
 #include "player/Player.hpp"
 #include "core/SoundManager.hpp"
 #include "player/SkillSystem.hpp"
 #include "ui/FloatingText.hpp"
+#include <nlohmann/json.hpp>
+#include <fstream>
+#include <iostream>
 
 QuestManager::QuestManager()
 {
+    loadFromFile("data/shop_quests.json");
     initDailyQuests(1);
-    initShopCatalog();
+}
+
+bool QuestManager::loadFromFile(const std::string& path)
+{
+    std::ifstream file(path);
+    if (!file.is_open())
+    {
+        std::cerr << "QuestManager: cannot open " << path << std::endl;
+        return false;
+    }
+
+    nlohmann::json j;
+    try
+    {
+        file >> j;
+    }
+    catch (const std::exception& e)
+    {
+        std::cerr << "QuestManager: JSON parse error: " << e.what() << std::endl;
+        return false;
+    }
+
+    shopCatalog.clear();
+    if (j.contains("shopCatalog") && j["shopCatalog"].is_array())
+    {
+        for (const auto& sj : j["shopCatalog"])
+        {
+            ShopCatalogItem item;
+            item.itemId = sj.value("itemId", "");
+            item.name = sj.value("name", "");
+            item.count = std::max(1, sj.value("count", 1));
+            item.price = std::max(0, sj.value("price", 10));
+            item.desc = sj.value("desc", "");
+            if (!item.itemId.empty())
+            {
+                shopCatalog.push_back(std::move(item));
+            }
+        }
+    }
+
+    dailyQuestSets.clear();
+    if (j.contains("dailyQuestSets") && j["dailyQuestSets"].is_array())
+    {
+        for (const auto& setJson : j["dailyQuestSets"])
+        {
+            if (!setJson.is_array()) continue;
+            std::vector<QuestRecord> setList;
+            for (const auto& qj : setJson)
+            {
+                QuestRecord q;
+                q.clientName = qj.value("clientName", "");
+                q.title = qj.value("title", "");
+                q.description = qj.value("description", "");
+                q.targetItemId = qj.value("targetItemId", "");
+                q.targetCount = std::max(1, qj.value("targetCount", 1));
+                q.rewardGold = std::max(0, qj.value("rewardGold", 60));
+                q.hint = qj.value("hint", "");
+                q.isCompleted = false;
+                if (!q.targetItemId.empty())
+                {
+                    setList.push_back(std::move(q));
+                }
+            }
+            if (!setList.empty())
+            {
+                dailyQuestSets.push_back(std::move(setList));
+            }
+        }
+    }
+
+    return true;
 }
 
 void QuestManager::initDailyQuests(int day)
 {
     dailyQuests.clear();
-
-    if (day % 3 == 1)
+    if (dailyQuestSets.empty())
     {
-        QuestRecord q1;
-        q1.clientName = "Травница Элизабет";
-        q1.title = "Сбор диких ягод";
-        q1.description = "Требуется: 3 Ягоды для целебного отвара";
-        q1.targetItemId = "berry";
-        q1.targetCount = 3;
-        q1.rewardGold = 70;
-        q1.hint = "Подсказка: Соберите созревшие ягоды на грядках фермы.";
-        dailyQuests.push_back(q1);
-
-        QuestRecord q2;
-        q2.clientName = "Лекарь Элиас";
-        q2.title = "Аптечная ромашка";
-        q2.description = "Требуется: 3 Ромашки для успокаивающего чая";
-        q2.targetItemId = "chamomile";
-        q2.targetCount = 3;
-        q2.rewardGold = 85;
-        q2.hint = "Подсказка: Посадите семена ромашки на политую грядку.";
-        dailyQuests.push_back(q2);
-
-        QuestRecord q3;
-        q3.clientName = "Лесник Робин";
-        q3.title = "Дубовые бревна";
-        q3.description = "Требуется: 5 Древесины для починки забора";
-        q3.targetItemId = "wood";
-        q3.targetCount = 5;
-        q3.rewardGold = 80;
-        q3.hint = "Подсказка: Срубите дерево топором, ударив по стволу.";
-        dailyQuests.push_back(q3);
+        loadFromFile("data/shop_quests.json");
     }
-    else if (day % 3 == 2)
-    {
-        QuestRecord q1;
-        q1.clientName = "Алхимик Мортимер";
-        q1.title = "Ягодный порошок";
-        q1.description = "Требуется: 2 Порошка из ягод для проведения опыта";
-        q1.targetItemId = "berry_powder";
-        q1.targetCount = 2;
-        q1.rewardGold = 130;
-        q1.hint = "Подсказка: Положите ягоды в ступку на столе и перетрите.";
-        dailyQuests.push_back(q1);
+    if (dailyQuestSets.empty()) return;
 
-        QuestRecord q2;
-        q2.clientName = "Травница Элизабет";
-        q2.title = "Ромашковая пыльца";
-        q2.description = "Требуется: 2 Ромашковой пыльцы для мазей";
-        q2.targetItemId = "chamomile_powder";
-        q2.targetCount = 2;
-        q2.rewardGold = 140;
-        q2.hint = "Подсказка: Разотрите цветки ромашки в алхимической ступке.";
-        dailyQuests.push_back(q2);
+    int setIdx = 0;
+    int cycle = day % 3;
+    if (cycle == 1) setIdx = 0;
+    else if (cycle == 2) setIdx = 1;
+    else setIdx = 2;
 
-        QuestRecord q3;
-        q3.clientName = "Стражник Гарет";
-        q3.title = "Ромашковый отвар";
-        q3.description = "Требуется: 1 Ромашковый отвар перед ночным дозором";
-        q3.targetItemId = "chamomile_decoction";
-        q3.targetCount = 1;
-        q3.rewardGold = 95;
-        q3.hint = "Подсказка: Сварите в котле 1 воду + 2 ромашки.";
-        dailyQuests.push_back(q3);
-    }
-    else
-    {
-        QuestRecord q1;
-        q1.clientName = "Старейшина Гораций";
-        q1.title = "Ягодный морс";
-        q1.description = "Требуется: 1 Освежающий ягодный морс";
-        q1.targetItemId = "berry_juice";
-        q1.targetCount = 1;
-        q1.rewardGold = 85;
-        q1.hint = "Подсказка: Сварите в котле воду + 2 ягоды (или 1 порошок).";
-        dailyQuests.push_back(q1);
-
-        QuestRecord q2;
-        q2.clientName = "Ведьма Селена";
-        q2.title = "Густой ромашковый чай";
-        q2.description = "Требуется: 1 Густой ромашковый чай для ритуала сна";
-        q2.targetItemId = "chamomile_tea";
-        q2.targetCount = 1;
-        q2.rewardGold = 175;
-        q2.hint = "Подсказка: Сварите в котле воду + 4 ромашки (или 2 пыльцы).";
-        dailyQuests.push_back(q2);
-
-        QuestRecord q3;
-        q3.clientName = "Каменщик Дарин";
-        q3.title = "Прочный камень";
-        q3.description = "Требуется: 4 Камня для укрепления фундамента";
-        q3.targetItemId = "stone";
-        q3.targetCount = 4;
-        q3.rewardGold = 65;
-        q3.hint = "Подсказка: Раскалывайте серые булыжники киркой.";
-        dailyQuests.push_back(q3);
-    }
+    size_t idx = static_cast<size_t>(setIdx) % dailyQuestSets.size();
+    dailyQuests = dailyQuestSets[idx];
+    for (auto& q : dailyQuests) q.isCompleted = false;
 }
 
 void QuestManager::initShopCatalog()
 {
-    shopCatalog.clear();
-
-    ShopCatalogItem i1;
-    i1.itemId = "chamomile_seeds";
-    i1.name = "Семена ромашки";
-    i1.price = 30;
-    i1.desc = "Аптечная ромашка для целебных отваров и чая.";
-    shopCatalog.push_back(i1);
-
-    ShopCatalogItem i2;
-    i2.itemId = "seeds";
-    i2.name = "Пакетик семян ягод";
-    i2.price = 15;
-    i2.desc = "Быстрорастущие сочные лесные ягоды.";
-    shopCatalog.push_back(i2);
-
-    ShopCatalogItem i3;
-    i3.itemId = "empty_flask";
-    i3.name = "Пустой флакон";
-    i3.price = 25;
-    i3.desc = "Многоразовая колба для набора воды и варки зелий.";
-    shopCatalog.push_back(i3);
-
-    ShopCatalogItem i4;
-    i4.itemId = "stone";
-    i4.name = "Каменные блоки (3 шт)";
-    i4.price = 35;
-    i4.desc = "Строительный гранит для верстака и построек.";
-    shopCatalog.push_back(i4);
-
-    ShopCatalogItem i5;
-    i5.itemId = "wood";
-    i5.name = "Связка бревен (3 шт)";
-    i5.price = 30;
-    i5.desc = "Плотная дубовая древесина для верстака и сундуков.";
-    shopCatalog.push_back(i5);
+    if (shopCatalog.empty())
+    {
+        loadFromFile("data/shop_quests.json");
+    }
 }
 
 void QuestManager::handleEvents(const sf::Event& event,
                                 sf::Vector2f mpos,
                                 Inventory& inv,
+                                const ItemDatabase& itemDB,
                                 Player& player,
                                 SoundManager& sound,
                                 std::vector<FloatingText>& floatingTexts,
@@ -226,10 +188,9 @@ void QuestManager::handleEvents(const sf::Event& event,
                     {
                         if (player.gold >= item.price)
                         {
-                            int count = (item.itemId == "wood" || item.itemId == "stone") ? 3 : 1;
                             player.gold -= item.price;
                             if (skills) skills->stats.totalGoldSpent += item.price;
-                            inv.addItem(item.itemId, count, 99);
+                            inv.addItem(item.itemId, item.count, itemDB.getMaxStack(item.itemId));
                             sound.playCoin();
 
                             FloatingText ft;

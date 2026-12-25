@@ -208,6 +208,7 @@
     <ClInclude Include="src\items\InventoryController.hpp" />
     <ClInclude Include="src\items\Item.hpp" />
     <ClInclude Include="src\items\ItemDatabase.hpp" />
+    <ClInclude Include="src\items\ItemIds.hpp" />
     <ClInclude Include="src\items\PlacementSystem.hpp" />
     <ClInclude Include="src\items\StorageSystem.hpp" />
     <ClInclude Include="src\alchemy\AlchemyController.hpp" />

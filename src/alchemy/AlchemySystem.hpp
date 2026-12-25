@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 #include <map>
+#include <unordered_map>
 #include <array>
 #include "items/Item.hpp"
 
@@ -38,6 +39,7 @@ struct BrewResult {
 class AlchemySystem {
 public:
     std::vector<PotionRecipe> recipes;
+    std::unordered_map<std::string, std::string> grindingRecipes; // inputId -> outputId
 
     // Состояние интерактивного котла
     bool isCauldronOpen = false;
@@ -59,6 +61,9 @@ public:
 
     AlchemySystem();
 
+    // Загрузка рецептов котла и помола из JSON
+    bool loadRecipesFromFile(const std::string& path);
+
     // Проверка текущего рецепта в котле
     const PotionRecipe* findMatchingRecipe() const;
 
@@ -69,10 +74,11 @@ public:
     BrewResult finishBrewing(float doubleBrewChance = 0.f, float upgradeQualityChance = 0.f);
 
     // Ступка и пестик на алхимическом столе
-    bool canGrind() const;
+    bool canGrind(int maxOutputStack = 99) const;
+    std::string getGrindResultFor(const std::string& inputId) const;
     std::string getGrindResultId() const;
-    void startGrinding();
-    bool finishGrinding();
+    void startGrinding(int maxOutputStack = 99);
+    bool finishGrinding(int maxOutputStack = 99);
 
     // Справочник для дневника
     const std::vector<PotionRecipe>& getRecipes() const { return recipes; }

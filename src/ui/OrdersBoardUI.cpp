@@ -333,8 +333,7 @@ void OrdersBoardUI::draw(sf::RenderWindow& window,
             iconSlot.setOutlineColor(sf::Color(175, 135, 82));
             iconSlot.setOutlineThickness(1.4f);
             window.draw(iconSlot);
-            int qty = (item.itemId == "wood" || item.itemId == "stone") ? 3 : 1;
-            ui.drawItemIcon(window, winX + 45.f, iy + 13.f, Item{ item.itemId, qty });
+            ui.drawItemIcon(window, winX + 45.f, iy + 13.f, Item{ item.itemId, item.count });
 
             sf::Text nameTxt(font);
             nameTxt.setString(toUtf8(item.name));

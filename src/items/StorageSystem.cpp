@@ -1,4 +1,5 @@
 #include "items/StorageSystem.hpp"
+#include "items/ItemIds.hpp"
 #include <algorithm>
 
 namespace {
@@ -49,10 +50,11 @@ bool StorageSystem::transferToChest(Inventory& srcInv,
     Item src = srcInv.getSlot(srcSlot);
     if (src.isEmpty()) return false;
 
-    if (chest.type == "shipping_bin")
+    if (chest.type == ChestType::ShippingBin)
     {
         const ItemData* itmData = itemDB.find(src.id);
-        if (src.id == "hoe" || src.id == "watering_can" || src.id == "axe" || src.id == "pickaxe" ||
+        if (src.id == ItemId::Hoe || src.id == ItemId::WateringCan ||
+            src.id == ItemId::Axe || src.id == ItemId::Pickaxe ||
             (itmData && (itmData->isTool || itmData->sellPrice <= 0)))
         {
             FloatingText ft;
@@ -65,10 +67,7 @@ bool StorageSystem::transferToChest(Inventory& srcInv,
         }
     }
 
-    int maxStack = 99;
-    const ItemData* d = itemDB.find(src.id);
-    if (d && d->maxStack > 0) maxStack = d->maxStack;
-
+    int maxStack = itemDB.getMaxStack(src.id);
     bool moved = transferToSlotRange(chest.inventory, 0, chest.slotCount, src, maxStack);
     srcInv.setSlot(srcSlot, src);
     return moved;
@@ -79,10 +78,7 @@ bool StorageSystem::transferToPlayer(Chest& chest, int chestSlot, Inventory& pla
     Item src = chest.inventory.getSlot(chestSlot);
     if (src.isEmpty()) return false;
 
-    int maxStack = 99;
-    const ItemData* d = itemDB.find(src.id);
-    if (d && d->maxStack > 0) maxStack = d->maxStack;
-
+    int maxStack = itemDB.getMaxStack(src.id);
     bool moved = transferToSlotRange(playerInv, 0, Inventory::SIZE, src, maxStack);
     chest.inventory.setSlot(chestSlot, src);
     return moved;
@@ -94,10 +90,7 @@ bool StorageSystem::transferBetweenHotbarAndBackpack(Inventory& inv, int srcSlot
     Item src = inv.getSlot(srcSlot);
     if (src.isEmpty()) return false;
 
-    int maxStack = 99;
-    const ItemData* d = itemDB.find(src.id);
-    if (d && d->maxStack > 0) maxStack = d->maxStack;
-
+    int maxStack = itemDB.getMaxStack(src.id);
     bool moved = false;
     if (srcSlot < Inventory::HOTBAR_SIZE)
     {
@@ -116,7 +109,7 @@ bool StorageSystem::transferBetweenHotbarAndBackpack(Inventory& inv, int srcSlot
 
 int StorageSystem::transferMatchingToChest(Inventory& srcInv, Chest& chest, const ItemDatabase& itemDB)
 {
-    if (chest.type == "shipping_bin") return 0;
+    if (chest.type == ChestType::ShippingBin) return 0;
     int totalMoved = 0;
 
     for (int s = 0; s < Inventory::SIZE; ++s)
@@ -125,7 +118,8 @@ int StorageSystem::transferMatchingToChest(Inventory& srcInv, Chest& chest, cons
         if (src.isEmpty()) continue;
 
         const ItemData* d = itemDB.find(src.id);
-        if (src.id == "hoe" || src.id == "watering_can" || src.id == "axe" || src.id == "pickaxe" ||
+        if (src.id == ItemId::Hoe || src.id == ItemId::WateringCan ||
+            src.id == ItemId::Axe || src.id == ItemId::Pickaxe ||
             (d && d->isTool))
         {
             continue;
@@ -143,9 +137,7 @@ int StorageSystem::transferMatchingToChest(Inventory& srcInv, Chest& chest, cons
         }
         if (!hasMatch) continue;
 
-        int maxStack = 99;
-        if (d && d->maxStack > 0) maxStack = d->maxStack;
-
+        int maxStack = itemDB.getMaxStack(src.id);
         int before = src.count;
         if (transferToSlotRange(chest.inventory, 0, chest.slotCount, src, maxStack))
         {

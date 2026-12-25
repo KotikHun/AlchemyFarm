@@ -24,6 +24,7 @@ public:
 
     static bool handleCraftingClick(float mx, float my,
                                     Inventory& inv,
+                                    const ItemDatabase& itemDB,
                                     Player& player,
                                     SoundManager& sound,
                                     std::vector<FloatingText>& floatingTexts);

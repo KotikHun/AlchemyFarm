@@ -1,4 +1,5 @@
 #include "items/InventoryController.hpp"
+#include "items/ItemIds.hpp"
 #include "items/StorageSystem.hpp"
 #include "ui/UIUtils.hpp"
 
@@ -124,137 +125,58 @@ bool InventoryController::handleTabClicks(float mx, float my,
 
 bool InventoryController::handleCraftingClick(float mx, float my,
                                              Inventory& inv,
+                                             const ItemDatabase& itemDB,
                                              Player& player,
                                              SoundManager& sound,
                                              std::vector<FloatingText>& floatingTexts)
 {
-    for (int r = 0; r < 5; r++)
+    const auto& list = itemDB.craftingRecipes;
+    for (size_t r = 0; r < list.size(); r++)
     {
-        sf::FloatRect rect = UI::getCraftingRecipeRect(r);
+        sf::FloatRect rect = UI::getCraftingRecipeRect(static_cast<int>(r));
         if (rect.contains({ mx, my }))
         {
+            const auto& rec = list[r];
             sf::Vector2f ppos = player.shape.getPosition();
-            if (r == 0) // Сундук
+
+            bool hasAll = true;
+            for (const auto& ing : rec.ingredients)
             {
-                if (inv.countItem("wood") >= 20)
+                if (inv.countItem(ing.itemId) < ing.count)
                 {
-                    inv.removeItem("wood", 20);
-                    inv.addItem("chest", 1, 99);
-                    sound.playPop();
-                    FloatingText ft;
-                    ft.text = "+1 Сундук создан!";
-                    ft.position = ppos;
-                    ft.color = sf::Color(255, 220, 100);
-                    ft.timer = 1.5f;
-                    floatingTexts.push_back(ft);
-                }
-                else
-                {
-                    FloatingText ft;
-                    ft.text = "Нужно 20 Древесины!";
-                    ft.position = ppos;
-                    ft.color = sf::Color(255, 100, 100);
-                    ft.timer = 1.3f;
-                    floatingTexts.push_back(ft);
+                    hasAll = false;
+                    break;
                 }
             }
-            else if (r == 1) // Стол алхимика
+
+            if (hasAll)
             {
-                if (inv.countItem("wood") >= 15 && inv.countItem("stone") >= 10)
+                for (const auto& ing : rec.ingredients)
                 {
-                    inv.removeItem("wood", 15);
-                    inv.removeItem("stone", 10);
-                    inv.addItem("alchemist_table", 1, 99);
-                    sound.playPop();
-                    FloatingText ft;
-                    ft.text = "+1 Стол алхимика создан!";
-                    ft.position = ppos;
-                    ft.color = sf::Color(255, 215, 110);
-                    ft.timer = 1.5f;
-                    floatingTexts.push_back(ft);
+                    inv.removeItem(ing.itemId, ing.count);
                 }
-                else
-                {
-                    FloatingText ft;
-                    ft.text = "Нужно 15 Дерева и 10 Камня!";
-                    ft.position = ppos;
-                    ft.color = sf::Color(255, 100, 100);
-                    ft.timer = 1.3f;
-                    floatingTexts.push_back(ft);
-                }
+                inv.addItem(rec.resultId, rec.resultCount, itemDB.getMaxStack(rec.resultId));
+                sound.playPop();
+
+                FloatingText ft;
+                ft.text = rec.craftedMessage;
+                ft.position = ppos;
+                ft.color = sf::Color(
+                    static_cast<std::uint8_t>(rec.messageColor[0]),
+                    static_cast<std::uint8_t>(rec.messageColor[1]),
+                    static_cast<std::uint8_t>(rec.messageColor[2])
+                );
+                ft.timer = 1.5f;
+                floatingTexts.push_back(ft);
             }
-            else if (r == 2) // Уютная кровать
+            else
             {
-                if (inv.countItem("wood") >= 25 && inv.countItem("fiber") >= 10)
-                {
-                    inv.removeItem("wood", 25);
-                    inv.removeItem("fiber", 10);
-                    inv.addItem("bed", 1, 99);
-                    sound.playPop();
-                    FloatingText ft;
-                    ft.text = "+1 Кровать создана!";
-                    ft.position = ppos;
-                    ft.color = sf::Color(255, 200, 140);
-                    ft.timer = 1.5f;
-                    floatingTexts.push_back(ft);
-                }
-                else
-                {
-                    FloatingText ft;
-                    ft.text = "Нужно 25 Дерева и 10 Волокна!";
-                    ft.position = ppos;
-                    ft.color = sf::Color(255, 100, 100);
-                    ft.timer = 1.3f;
-                    floatingTexts.push_back(ft);
-                }
-            }
-            else if (r == 3) // Пустой флакон
-            {
-                if (inv.countItem("stone") >= 1)
-                {
-                    inv.removeItem("stone", 1);
-                    inv.addItem("empty_flask", 1, 99);
-                    sound.playPop();
-                    FloatingText ft;
-                    ft.text = "+1 Пустой флакон создан!";
-                    ft.position = ppos;
-                    ft.color = sf::Color(180, 240, 255);
-                    ft.timer = 1.3f;
-                    floatingTexts.push_back(ft);
-                }
-                else
-                {
-                    FloatingText ft;
-                    ft.text = "Нужен 1 Камень!";
-                    ft.position = ppos;
-                    ft.color = sf::Color(255, 100, 100);
-                    ft.timer = 1.3f;
-                    floatingTexts.push_back(ft);
-                }
-            }
-            else if (r == 4) // Семена
-            {
-                if (inv.countItem("berry") >= 1)
-                {
-                    inv.removeItem("berry", 1);
-                    inv.addItem("seeds", 2, 99);
-                    sound.playPop();
-                    FloatingText ft;
-                    ft.text = "+2 Семени получено!";
-                    ft.position = ppos;
-                    ft.color = sf::Color(160, 255, 160);
-                    ft.timer = 1.3f;
-                    floatingTexts.push_back(ft);
-                }
-                else
-                {
-                    FloatingText ft;
-                    ft.text = "Нужна 1 Ягода!";
-                    ft.position = ppos;
-                    ft.color = sf::Color(255, 100, 100);
-                    ft.timer = 1.3f;
-                    floatingTexts.push_back(ft);
-                }
+                FloatingText ft;
+                ft.text = rec.missingText;
+                ft.position = ppos;
+                ft.color = sf::Color(255, 100, 100);
+                ft.timer = 1.3f;
+                floatingTexts.push_back(ft);
             }
             return true;
         }
@@ -344,9 +266,7 @@ namespace {
     {
         if (item.isEmpty()) return;
 
-        int maxStack = 99;
-        if (const ItemData* d = itemDB.find(item.id))
-            maxStack = std::max(1, d->maxStack);
+        int maxStack = itemDB.getMaxStack(item.id);
 
         Inventory* targetInv = (fromChest && nearbyChest != nullptr) ? &nearbyChest->inventory : &inv;
         int slotLimit = (fromChest && nearbyChest != nullptr) ? nearbyChest->slotCount : Inventory::SIZE;
@@ -429,8 +349,7 @@ bool InventoryController::handleDragRelease(float mx, float my,
             }
             else if (existing.id == draggedItem.id && existing.quality == draggedItem.quality)
             {
-                int maxStack = 99;
-                if (const ItemData* d = itemDB.find(existing.id)) maxStack = std::max(1, d->maxStack);
+                int maxStack = itemDB.getMaxStack(existing.id);
                 int space = maxStack - existing.count;
                 if (space >= draggedItem.count)
                 {
@@ -455,10 +374,11 @@ bool InventoryController::handleDragRelease(float mx, float my,
         else
         {
             // Из инвентаря в сундук
-            if (nearbyChest->type == "shipping_bin")
+            if (nearbyChest->type == ChestType::ShippingBin)
             {
                 const ItemData* itmData = itemDB.find(draggedItem.id);
-                if (draggedItem.id == "hoe" || draggedItem.id == "watering_can" || draggedItem.id == "axe" || draggedItem.id == "pickaxe" ||
+                if (draggedItem.id == ItemId::Hoe || draggedItem.id == ItemId::WateringCan ||
+                    draggedItem.id == ItemId::Axe || draggedItem.id == ItemId::Pickaxe ||
                     (itmData && (itmData->isTool || itmData->sellPrice <= 0)))
                 {
                     returnItemToOrigin(false, draggedFromSlot, draggedItem, nearbyChest, inv, itemDB);
@@ -484,8 +404,7 @@ bool InventoryController::handleDragRelease(float mx, float my,
             }
             else if (existing.id == draggedItem.id && existing.quality == draggedItem.quality)
             {
-                int maxStack = 99;
-                if (const ItemData* d = itemDB.find(existing.id)) maxStack = std::max(1, d->maxStack);
+                int maxStack = itemDB.getMaxStack(existing.id);
                 int space = maxStack - existing.count;
                 if (space >= draggedItem.count)
                 {
@@ -521,8 +440,7 @@ bool InventoryController::handleDragRelease(float mx, float my,
             }
             else if (existing.id == draggedItem.id && existing.quality == draggedItem.quality)
             {
-                int maxStack = 99;
-                if (const ItemData* d = itemDB.find(existing.id)) maxStack = std::max(1, d->maxStack);
+                int maxStack = itemDB.getMaxStack(existing.id);
                 int space = maxStack - existing.count;
                 if (space >= draggedItem.count)
                 {
@@ -557,8 +475,7 @@ bool InventoryController::handleDragRelease(float mx, float my,
             }
             else if (existing.id == draggedItem.id && existing.quality == draggedItem.quality)
             {
-                int maxStack = 99;
-                if (const ItemData* d = itemDB.find(existing.id)) maxStack = std::max(1, d->maxStack);
+                int maxStack = itemDB.getMaxStack(existing.id);
                 int space = maxStack - existing.count;
                 if (space >= draggedItem.count)
                 {
@@ -673,17 +590,16 @@ bool InventoryController::tryPlaceOneFromDragged(sf::Vector2i mousePixel,
     int targetChestSlot = chestOpen ? getChestSlotUnderMouse(mousePixel, nearbyChest) : -1;
     int targetInvSlot = getSlotUnderMouse(mousePixel, chestOpen);
 
-    int maxStack = 99;
-    if (const ItemData* d = itemDB.find(draggedItem.id))
-        maxStack = std::max(1, d->maxStack);
+    int maxStack = itemDB.getMaxStack(draggedItem.id);
 
     bool placed = false;
     if (targetChestSlot != -1 && nearbyChest != nullptr)
     {
-        if (!draggedFromChest && nearbyChest->type == "shipping_bin")
+        if (!draggedFromChest && nearbyChest->type == ChestType::ShippingBin)
         {
             const ItemData* itmData = itemDB.find(draggedItem.id);
-            if (draggedItem.id == "hoe" || draggedItem.id == "watering_can" || draggedItem.id == "axe" || draggedItem.id == "pickaxe" ||
+            if (draggedItem.id == ItemId::Hoe || draggedItem.id == ItemId::WateringCan ||
+                draggedItem.id == ItemId::Axe || draggedItem.id == ItemId::Pickaxe ||
                 (itmData && (itmData->isTool || itmData->sellPrice <= 0)))
             {
                 FloatingText ft;

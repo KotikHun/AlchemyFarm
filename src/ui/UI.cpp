@@ -48,42 +48,8 @@ UI::UI()
         return;
     }
 
-    // 2. Иконки предметов
-    loadIcon("hoe", "assets/sprites/icons/hoe.png");
-    loadIcon("watering_can", "assets/sprites/icons/watering_can.png");
-    loadIcon("axe", "assets/sprites/icons/axe.png");
-    loadIcon("pickaxe", "assets/sprites/icons/pickaxe.png");
-    loadIcon("seeds", "assets/sprites/icons/seeds.png");
-    loadIcon("berry", "assets/sprites/icons/berry.png");
-    loadIcon("wood", "assets/sprites/icons/wood.png");
-    loadIcon("stone", "assets/sprites/icons/stone.png");
-    loadIcon("fiber", "assets/sprites/icons/fiber.png");
+    // 2. Системные иконки интерфейса (иконки предметов загружаются из ItemDatabase)
     loadIcon("trash", "assets/sprites/icons/trash.png");
-    loadIcon("energy_potion", "assets/sprites/icons/energy_potion.png");
-    loadIcon("speed_potion", "assets/sprites/icons/speed_potion.png");
-    loadIcon("growth_potion", "assets/sprites/icons/growth_potion.png");
-    loadIcon("empty_flask", "assets/sprites/icons/empty_flask.png");
-    loadIcon("water_flask", "assets/sprites/icons/water_flask.png");
-    loadIcon("berry_powder", "assets/sprites/icons/berry_powder.png");
-    loadIcon("herbal_powder", "assets/sprites/icons/herbal_powder.png");
-    loadIcon("alchemist_table", "assets/sprites/icons/alchemist_table.png");
-    loadIcon("chest", "assets/sprites/icons/chest.png");
-    loadIcon("bed", "assets/sprites/icons/bed.png");
-    loadIcon("cauldron", "assets/sprites/icons/cauldron.png");
-    loadIcon("carpet", "assets/sprites/icons/carpet.png");
-    loadIcon("chamomile", "assets/sprites/icons/chamomile.png");
-    loadIcon("chamomile_seeds", "assets/sprites/icons/chamomile_seeds.png");
-    loadIcon("chamomile_powder", "assets/sprites/icons/chamomile_powder.png");
-    loadIcon("chamomile_decoction", "assets/sprites/icons/chamomile_decoction.png");
-    loadIcon("chamomile_tea", "assets/sprites/icons/chamomile_tea.png");
-    loadIcon("chamomile_tincture", "assets/sprites/icons/chamomile_tincture.png");
-    loadIcon("berry_juice", "assets/sprites/icons/berry_juice.png");
-    loadIcon("berry_decoction", "assets/sprites/icons/berry_decoction.png");
-    loadIcon("berry_elixir", "assets/sprites/icons/berry_elixir.png");
-    loadIcon("forest_infusion", "assets/sprites/icons/forest_infusion.png");
-    loadIcon("tonic_infusion", "assets/sprites/icons/tonic_infusion.png");
-    loadIcon("grand_nectar", "assets/sprites/icons/grand_nectar.png");
-    loadIcon("acorn", "assets/sprites/icons/acorn.png");
 
     // 3. Панели (теплый светло-коричневый орех + золото)
     float hotbarY = 600.f - SLOT_SIZE - HOTBAR_MARGIN;
@@ -119,6 +85,39 @@ void UI::loadIcon(const std::string& id, const std::string& path)
     {
         itemIcons[id] = std::move(tex);
     }
+}
+
+void UI::loadIconsFromDatabase(const ItemDatabase& itemDB)
+{
+    fallbackColors.clear();
+    fallbackLetters.clear();
+    for (const auto& d : itemDB.items)
+    {
+        if (!d.icon.path.empty())
+        {
+            loadIcon(d.id, d.icon.path);
+        }
+        fallbackColors[d.id] = sf::Color(
+            static_cast<std::uint8_t>(d.icon.fallbackColor[0]),
+            static_cast<std::uint8_t>(d.icon.fallbackColor[1]),
+            static_cast<std::uint8_t>(d.icon.fallbackColor[2])
+        );
+        fallbackLetters[d.id] = d.icon.fallbackLetter.empty() ? "?" : d.icon.fallbackLetter;
+    }
+}
+
+sf::Color UI::getFallbackColor(const std::string& id) const
+{
+    auto it = fallbackColors.find(id);
+    if (it != fallbackColors.end()) return it->second;
+    return sf::Color(120, 120, 120);
+}
+
+std::string UI::getFallbackLetter(const std::string& id) const
+{
+    auto it = fallbackLetters.find(id);
+    if (it != fallbackLetters.end()) return it->second;
+    return "?";
 }
 
 // ============================================
@@ -802,47 +801,6 @@ void UI::drawChest(sf::RenderWindow& window,
 }
 
 // ============================================
-// ВСПОМОГАТЕЛЬНЫЕ МЕТОДЫ (ФОЛЛБЭК ЦВЕТОВ)
-// ============================================
-sf::Color UI::getItemColor(const std::string& id)
-{
-    if (id == "hoe") return sf::Color(139, 90, 43);
-    if (id == "watering_can") return sf::Color(70, 130, 220);
-    if (id == "axe") return sf::Color(180, 70, 40);
-    if (id == "pickaxe") return sf::Color(100, 100, 130);
-    if (id == "seeds") return sf::Color(100, 180, 100);
-    if (id == "berry") return sf::Color(220, 50, 60);
-    if (id == "wood") return sf::Color(150, 100, 50);
-    if (id == "stone") return sf::Color(120, 120, 120);
-    if (id == "fiber") return sf::Color(80, 160, 60);
-    if (id == "chest") return sf::Color(140, 95, 50);
-    if (id == "bed") return sf::Color(160, 70, 70);
-    if (id == "cauldron") return sf::Color(60, 60, 70);
-    if (id == "carpet") return sf::Color(80, 70, 90);
-    if (id == "alchemist_table") return sf::Color(150, 110, 60);
-    return sf::Color(120, 120, 120);
-}
-
-std::string UI::getItemLetter(const std::string& id)
-{
-    if (id == "hoe") return "H";
-    if (id == "watering_can") return "W";
-    if (id == "axe") return "A";
-    if (id == "pickaxe") return "P";
-    if (id == "seeds") return "S";
-    if (id == "berry") return "B";
-    if (id == "wood") return "Wd";
-    if (id == "stone") return "St";
-    if (id == "fiber") return "Fb";
-    if (id == "chest") return "Ch";
-    if (id == "bed") return "Bd";
-    if (id == "cauldron") return "Cd";
-    if (id == "carpet") return "Cp";
-    if (id == "alchemist_table") return "Tb";
-    return "?";
-}
-
-// ============================================
 // ОТРИСОВКА ИКОНКИ
 // ============================================
 void UI::drawItemIcon(sf::RenderWindow& window,
@@ -868,11 +826,11 @@ void UI::drawItemIcon(sf::RenderWindow& window,
     {
         sf::RectangleShape icon({ targetSlotSize - 10.f, targetSlotSize - 10.f });
         icon.setPosition({ x + 5.f, y + 5.f });
-        icon.setFillColor(getItemColor(item.id));
+        icon.setFillColor(getFallbackColor(item.id));
         window.draw(icon);
 
         sf::Text letter(font);
-        letter.setString(getItemLetter(item.id));
+        letter.setString(getFallbackLetter(item.id));
         letter.setCharacterSize(targetSlotSize > 56.f ? 22 : 18);
         letter.setFillColor(sf::Color::White);
         letter.setPosition({ x + 14.f, y + 12.f });
@@ -953,11 +911,11 @@ void UI::drawDroppedItem(sf::RenderWindow& window, const DroppedItem& drop)
     {
         sf::RectangleShape icon({ 22.f, 22.f });
         icon.setPosition({ x + 4.f, y });
-        icon.setFillColor(getItemColor(drop.item.id));
+        icon.setFillColor(getFallbackColor(drop.item.id));
         window.draw(icon);
 
         sf::Text letter(font);
-        letter.setString(getItemLetter(drop.item.id));
+        letter.setString(getFallbackLetter(drop.item.id));
         letter.setCharacterSize(13);
         letter.setFillColor(sf::Color::White);
         letter.setPosition({ x + 9.f, y + 2.f });
@@ -1384,26 +1342,7 @@ sf::FloatRect UI::getCraftingRecipeRect(int index)
 // ============================================
 void UI::drawCraftingTab(sf::RenderWindow& window, const Inventory& inv, const ItemDatabase& itemDB)
 {
-    struct CraftItem {
-        std::string resultId;
-        std::string name;
-        std::string costText;
-        bool canCraft;
-    };
-
-    bool canChest = (inv.countItem("wood") >= 20);
-    bool canTable = (inv.countItem("wood") >= 15 && inv.countItem("stone") >= 10);
-    bool canBed = (inv.countItem("wood") >= 25 && inv.countItem("fiber") >= 10);
-    bool canFlask = (inv.countItem("stone") >= 1);
-    bool canSeeds = (inv.countItem("berry") >= 1);
-
-    std::vector<CraftItem> list = {
-        { "chest", "Сундук (хранилище)", "20 Дерева", canChest },
-        { "alchemist_table", "Стол алхимика (ступка)", "15 Дерева + 10 Камня", canTable },
-        { "bed", "Уютная кровать", "25 Дерева + 10 Волокна", canBed },
-        { "empty_flask", "Пустой стекл. флакон", "1 Камень", canFlask },
-        { "seeds", "Пакетик семян (2 шт.)", "1 Ягода", canSeeds }
-    };
+    const auto& list = itemDB.craftingRecipes;
 
     sf::Vector2i mpos = getMousePos(window);
     float mx = static_cast<float>(mpos.x);
@@ -1419,17 +1358,28 @@ void UI::drawCraftingTab(sf::RenderWindow& window, const Inventory& inv, const I
 
     for (size_t i = 0; i < list.size(); i++)
     {
+        const auto& rec = list[i];
+        bool canCraft = true;
+        for (const auto& ing : rec.ingredients)
+        {
+            if (inv.countItem(ing.itemId) < ing.count)
+            {
+                canCraft = false;
+                break;
+            }
+        }
+
         sf::FloatRect r = getCraftingRecipeRect(static_cast<int>(i));
         bool hovered = r.contains({ mx, my });
 
         if (hovered)
         {
-            hoveredItemName = list[i].canCraft ? "Кликните для создания" : "Недостаточно материалов";
+            hoveredItemName = canCraft ? "Кликните для создания" : "Недостаточно материалов";
         }
 
         sf::RectangleShape box({ r.size.x, r.size.y });
         box.setPosition(r.position);
-        if (list[i].canCraft)
+        if (canCraft)
         {
             box.setFillColor(hovered ? sf::Color(72, 92, 52, 240) : sf::Color(58, 72, 42, 225));
             box.setOutlineColor(hovered ? sf::Color(150, 245, 130) : sf::Color(105, 185, 95));
@@ -1442,20 +1392,20 @@ void UI::drawCraftingTab(sf::RenderWindow& window, const Inventory& inv, const I
         box.setOutlineThickness(1.8f);
         window.draw(box);
 
-        drawItemIcon(window, r.position.x + 14.f, r.position.y + 14.f, Item{ list[i].resultId, 1 }, INV_SLOT_SIZE);
+        drawItemIcon(window, r.position.x + 14.f, r.position.y + 14.f, Item{ rec.resultId, rec.resultCount }, INV_SLOT_SIZE);
 
         sf::Text nameTxt(font);
-        nameTxt.setString(toUtf8(list[i].name));
+        nameTxt.setString(toUtf8(rec.displayName));
         nameTxt.setCharacterSize(16);
         nameTxt.setStyle(sf::Text::Bold);
-        nameTxt.setFillColor(list[i].canCraft ? sf::Color(250, 245, 225) : sf::Color(200, 182, 160));
+        nameTxt.setFillColor(canCraft ? sf::Color(250, 245, 225) : sf::Color(200, 182, 160));
         nameTxt.setPosition({ r.position.x + 88.f, r.position.y + 16.f });
         window.draw(nameTxt);
 
         sf::Text costTxt(font);
-        costTxt.setString(toUtf8("Нужно: " + list[i].costText));
+        costTxt.setString(toUtf8("Нужно: " + rec.costText));
         costTxt.setCharacterSize(14);
-        costTxt.setFillColor(list[i].canCraft ? sf::Color(255, 225, 120) : sf::Color(235, 130, 115));
+        costTxt.setFillColor(canCraft ? sf::Color(255, 225, 120) : sf::Color(235, 130, 115));
         costTxt.setPosition({ r.position.x + 88.f, r.position.y + 46.f });
         window.draw(costTxt);
     }

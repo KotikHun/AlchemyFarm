@@ -51,6 +51,7 @@ public:
                           const Player& player,
                           const std::vector<Chest>& chests,
                           const std::vector<Furniture>& furniture,
+                          const ItemDatabase& itemDB,
                           std::string* outReason = nullptr) const;
 
     bool tryPlaceFurnitureAt(const std::string& itemId,
@@ -100,5 +101,6 @@ public:
                            const World& world,
                            const std::vector<Chest>& chests,
                            const std::vector<Furniture>& furniture,
+                           const ItemDatabase& itemDB,
                            sf::Vector2i mousePix);
 };

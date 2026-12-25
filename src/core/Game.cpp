@@ -1,4 +1,5 @@
 #include "core/Game.hpp"
+#include "items/ItemIds.hpp"
 #include <iostream>
 #include <cmath>
 
@@ -21,11 +22,16 @@ Game::Game()
     window.setFramerateLimit(60);
     window.setKeyRepeatEnabled(false);
 
-    // Загрузка базы предметов из JSON
+    // Загрузка базы предметов и рецептов из JSON
     if (!itemDB.loadFromFile("data/items.json"))
     {
         std::cerr << "Game: cannot load data/items.json" << std::endl;
     }
+    if (!itemDB.loadCraftingRecipes("data/recipes.json"))
+    {
+        std::cerr << "Game: cannot load data/recipes.json" << std::endl;
+    }
+    ui.loadIconsFromDatabase(itemDB);
 
 
 
@@ -150,11 +156,11 @@ void Game::startNewGame()
 
     // 2. Сброс инвентаря на стартовый набор: только инструменты и 5 семян ягод
     inv = Inventory();
-    inv.addItem("hoe", 1, 1);
-    inv.addItem("watering_can", 1, 1);
-    inv.addItem("axe", 1, 1);
-    inv.addItem("pickaxe", 1, 1);
-    inv.addItem("seeds", 5, 99);
+    inv.addItem(ItemId::Hoe, 1, itemDB.getMaxStack(ItemId::Hoe, 1));
+    inv.addItem(ItemId::WateringCan, 1, itemDB.getMaxStack(ItemId::WateringCan, 1));
+    inv.addItem(ItemId::Axe, 1, itemDB.getMaxStack(ItemId::Axe, 1));
+    inv.addItem(ItemId::Pickaxe, 1, itemDB.getMaxStack(ItemId::Pickaxe, 1));
+    inv.addItem(ItemId::Seeds, 5, itemDB.getMaxStack(ItemId::Seeds));
 
     // 3. Сброс времени
     timeSystem = TimeSystem();
@@ -174,7 +180,7 @@ void Game::startNewGame()
     // Стартовый деревянный сундук на улице (Tile 13, 10) — пустой для хранения вещей
     Chest chest;
     chest.slotCount = 18;
-    chest.type = "wooden";
+    chest.type = ChestType::Wooden;
     chest.position = { 13 * 32.f, 10 * 32.f }; // { 416.f, 320.f }
     chest.isInside = false;
     chests.push_back(chest);
@@ -182,27 +188,27 @@ void Game::startNewGame()
     // Ящик сбыта товаров (Shipping Bin) возле дома (Tile 12, 10)
     Chest shippingBin;
     shippingBin.slotCount = 18;
-    shippingBin.type = "shipping_bin";
+    shippingBin.type = ChestType::ShippingBin;
     shippingBin.position = { 12 * 32.f, 10 * 32.f }; // { 384.f, 320.f }
     shippingBin.isInside = false;
     chests.push_back(shippingBin);
 
     // Магический котел возле сундука (Tile 14, 10)
     Furniture cauldronObj;
-    cauldronObj.id = "cauldron";
+    cauldronObj.id = ItemId::Cauldron;
     cauldronObj.position = { 14 * 32.f, 10 * 32.f }; // { 448.f, 320.f }
     cauldronObj.isInside = false;
     furniture.push_back(cauldronObj);
 
     // Внутри дома: кровать и ковер
     Furniture bedObj;
-    bedObj.id = "bed";
+    bedObj.id = ItemId::Bed;
     bedObj.position = { House::ROOM_X + 32.f, House::ROOM_Y + 85.f };
     bedObj.isInside = true;
     furniture.push_back(bedObj);
 
     Furniture carpetObj;
-    carpetObj.id = "carpet";
+    carpetObj.id = ItemId::Carpet;
     carpetObj.position = { House::ROOM_X + 160.f, House::ROOM_Y + 80.f };
     carpetObj.isInside = true;
     furniture.push_back(carpetObj);
@@ -1110,7 +1116,7 @@ void Game::handleEvents()
                     }
                     if (currentTab == InventoryTab::Crafting)
                     {
-                        if (InventoryController::handleCraftingClick(mx, my, inv, player, sound, floatingTexts))
+                        if (InventoryController::handleCraftingClick(mx, my, inv, itemDB, player, sound, floatingTexts))
                             return;
                     }
                 }
@@ -1147,7 +1153,7 @@ void Game::handleEvents()
                         return;
                     }
 
-                    if (chestOpen && nearbyChest != nullptr && nearbyChest->type != "shipping_bin" &&
+                    if (chestOpen && nearbyChest != nullptr && nearbyChest->type != ChestType::ShippingBin &&
                         UI::getChestDepositSimilarRect().contains(static_cast<sf::Vector2f>(mousePixel)))
                     {
                         cancelInventoryDrag();
@@ -1286,16 +1292,15 @@ void Game::handleEvents()
                     if (!clickedHotbar)
                     {
                         const Item& actItm = inv.getSlot(activeSlot);
-                        if (actItm.id == "axe" || actItm.id == "pickaxe")
+                        if (actItm.id == ItemId::Axe || actItm.id == ItemId::Pickaxe)
                         {
                             if (tryPickupFurniture())
                             {
-                                player.playAction(actItm.id == "axe" ? PlayerAction::Axe : PlayerAction::Pickaxe);
+                                player.playAction(actItm.id == ItemId::Axe ? PlayerAction::Axe : PlayerAction::Pickaxe);
                                 return;
                             }
                         }
-                        else if (actItm.id == "chest" || actItm.id == "bed" || actItm.id == "alchemist_table" ||
-                                 actItm.id == "cauldron" || actItm.id == "carpet")
+                        else if (itemDB.isFurniture(actItm.id))
                         {
                             sf::Vector2i tc = player.getTileCoords();
                             int ptx = tc.x;
@@ -1525,14 +1530,14 @@ void Game::cancelInventoryDrag()
         if (nearbyChest->inventory.getSlot(draggedFromSlot).isEmpty())
             nearbyChest->inventory.setSlot(draggedFromSlot, draggedItem);
         else
-            nearbyChest->inventory.addItem(draggedItem.id, draggedItem.count, 99, draggedItem.quality);
+            nearbyChest->inventory.addItem(draggedItem.id, draggedItem.count, itemDB.getMaxStack(draggedItem.id), draggedItem.quality);
     }
     else if (draggedFromSlot >= 0 && draggedFromSlot < Inventory::SIZE)
     {
         if (inv.getSlot(draggedFromSlot).isEmpty())
             inv.setSlot(draggedFromSlot, draggedItem);
         else
-            inv.addItem(draggedItem.id, draggedItem.count, 99, draggedItem.quality);
+            inv.addItem(draggedItem.id, draggedItem.count, itemDB.getMaxStack(draggedItem.id), draggedItem.quality);
     }
     isDragging = false;
     isStickyDrag = false;
@@ -1552,7 +1557,7 @@ void Game::triggerActiveSlotNotification()
     {
         const ItemData* d = itemDB.find(itm.id);
         std::string label = (d ? d->name : itm.id) + getQualityTag(itm.quality);
-        if (itm.id == "watering_can")
+        if (itm.id == ItemId::WateringCan)
         {
             label += " (" + std::to_string(player.waterLevel) + "/" + std::to_string(Player::MAX_WATER) + ")";
         }
@@ -1721,7 +1726,8 @@ void Game::update(float dt)
         alchemy.grindTimer += dt;
         if (alchemy.grindTimer >= AlchemySystem::GRIND_DURATION)
         {
-            if (alchemy.finishGrinding())
+            int maxOut = itemDB.getMaxStack(alchemy.getGrindResultId());
+            if (alchemy.finishGrinding(maxOut))
             {
                 skills.stats.powdersGround++;
                 FloatingText ft;
@@ -1754,7 +1760,7 @@ void Game::update(float dt)
     // 4. Обновление анимаций мебели (котел 4 кадра; стол алхимика статичный)
     for (auto& f : furniture)
     {
-        if (f.id == "cauldron")
+        if (f.id == ItemId::Cauldron)
         {
             f.animTimer += dt;
             if (f.animTimer >= 0.18f)
@@ -1813,7 +1819,7 @@ void Game::update(float dt)
             {
                 if (f.isInside)
                 {
-                    auto obs = f.getObstacle();
+                    auto obs = f.getObstacle(itemDB);
                     if (obs.size.x > 0.f && obs.size.y > 0.f)
                         obstacles.push_back(obs);
                 }
@@ -1833,7 +1839,7 @@ void Game::update(float dt)
             {
                 if (!f.isInside)
                 {
-                    auto obs = f.getObstacle();
+                    auto obs = f.getObstacle(itemDB);
                     if (obs.size.x > 0.f && obs.size.y > 0.f)
                         obstacles.push_back(obs);
                 }
@@ -1904,7 +1910,7 @@ void Game::update(float dt)
             float dy = ppos.y - it->position.y;
             if (dx * dx + dy * dy < 28.f * 28.f && it->age > 0.4f)
             {
-                inv.addItem(it->item.id, it->item.count, 99, it->item.quality);
+                inv.addItem(it->item.id, it->item.count, itemDB.getMaxStack(it->item.id), it->item.quality);
 
                 FloatingText ft;
                 const ItemData* d = itemDB.find(it->item.id);
@@ -1966,7 +1972,7 @@ void Game::update(float dt)
     sf::FloatRect targetTile({ targetTx * 32.f, targetTy * 32.f }, { 32.f, 32.f });
 
     const Item& activeItem = inv.getSlot(activeSlot);
-    bool hasTool = (activeItem.id == "axe" || activeItem.id == "pickaxe");
+    bool hasTool = (activeItem.id == ItemId::Axe || activeItem.id == ItemId::Pickaxe);
 
     // 1. Проверка доски заказов снаружи (Tile 15, 10 -> { 480.f, 320.f })
     if (!house.isInside && targetTx == 15 && targetTy == 10)
@@ -1988,7 +1994,7 @@ void Game::update(float dt)
                 if (targetTx == cTx && targetTy == cTy)
                 {
                     nearbyChest = &chest;
-                    if (chest.type == "shipping_bin")
+                    if (chest.type == ChestType::ShippingBin)
                     {
                         playerPrompt = "[E] Открыть ящик сбыта товаров";
                     }
@@ -2015,7 +2021,7 @@ void Game::update(float dt)
             auto& f = furniture[i];
             if (f.isInside == house.isInside)
             {
-                sf::FloatRect b = f.getBounds();
+                sf::FloatRect b = f.getBounds(itemDB);
                 if (b.findIntersection(targetTile).has_value())
                 {
                     nearbyFurnitureIdx = static_cast<int>(i);
@@ -2023,17 +2029,11 @@ void Game::update(float dt)
                     {
                         playerPrompt = "[E] Использовать | [ЛКМ x3] Забрать";
                     }
-                    else if (f.id == "bed")
+                    else
                     {
-                        playerPrompt = "[E] Лечь спать";
-                    }
-                    else if (f.id == "cauldron")
-                    {
-                        playerPrompt = "[E] Варить зелья";
-                    }
-                    else if (f.id == "alchemist_table")
-                    {
-                        playerPrompt = "[E] Измельчить ингредиенты";
+                        const ItemData* fd = itemDB.find(f.id);
+                        if (fd && !fd->furniture.interactPrompt.empty())
+                            playerPrompt = fd->furniture.interactPrompt;
                     }
                     break;
                 }
@@ -2052,18 +2052,17 @@ void Game::update(float dt)
         {
             playerPrompt = "[E] Войти в дом";
         }
-        else if (activeItem.id == "chest" || activeItem.id == "bed" || activeItem.id == "alchemist_table" ||
-                 activeItem.id == "cauldron" || activeItem.id == "carpet")
+        else if (itemDB.isFurniture(activeItem.id))
         {
             playerPrompt = "[E] Установить перед собой | [ЛКМ] По сетке";
         }
-        else if (!house.isInside && (activeItem.id == "watering_can" || activeItem.id == "empty_flask"))
+        else if (!house.isInside && (activeItem.id == ItemId::WateringCan || activeItem.id == ItemId::EmptyFlask))
         {
             sf::Vector2i wt = player.getTargetTileCoords();
             if (wt.x >= 0 && wt.x < World::WIDTH && wt.y >= 0 && wt.y < World::HEIGHT &&
                 world.map[wt.y][wt.x].type == 2)
             {
-                if (activeItem.id == "empty_flask")
+                if (activeItem.id == ItemId::EmptyFlask)
                 {
                     playerPrompt = "[E] Набрать воду во флакон";
                 }
@@ -2087,7 +2086,7 @@ void Game::update(float dt)
                 {
                     playerPrompt = "Закрытый участок (откроется позже)";
                 }
-                else if (targetT.type == 1 && targetT.overgrown && World::isPlotUnlocked(targetT.plotId) && activeItem.id == "hoe")
+                else if (targetT.type == 1 && targetT.overgrown && World::isPlotUnlocked(targetT.plotId) && activeItem.id == ItemId::Hoe)
                 {
                     playerPrompt = "[E / ЛКМ] Взрыхлить заросшую грядку";
                 }
@@ -2191,7 +2190,7 @@ void Game::render()
         }
         for (const auto& f : furniture)
         {
-            if (f.isInside && f.id != "carpet" && f.getSortY() <= ppos.y + 18.f)
+            if (f.isInside && !f.isPassable(itemDB) && f.getSortY(itemDB) <= ppos.y + 18.f)
             {
                 drawFurniturePiece(window, f);
             }
@@ -2213,7 +2212,7 @@ void Game::render()
         }
         for (const auto& f : furniture)
         {
-            if (f.isInside && f.id != "carpet" && f.getSortY() > ppos.y + 18.f)
+            if (f.isInside && !f.isPassable(itemDB) && f.getSortY(itemDB) > ppos.y + 18.f)
             {
                 drawFurniturePiece(window, f);
             }
@@ -2301,7 +2300,7 @@ void Game::render()
         {
             if (!chest.isInside && chest.position.y + 16.f <= ppos.y + 18.f)
             {
-                if (chest.type == "shipping_bin")
+                if (chest.type == ChestType::ShippingBin)
                 {
                     sf::RectangleShape binBase({ 32.f, 22.f });
                     binBase.setPosition({ chest.position.x, chest.position.y + 10.f });
@@ -2359,7 +2358,7 @@ void Game::render()
         }
         for (const auto& f : furniture)
         {
-            if (!f.isInside && f.getSortY() <= ppos.y + 18.f)
+            if (!f.isInside && f.getSortY(itemDB) <= ppos.y + 18.f)
             {
                 drawFurniturePiece(window, f);
             }
@@ -2386,7 +2385,7 @@ void Game::render()
         {
             if (!chest.isInside && chest.position.y + 16.f > ppos.y + 18.f)
             {
-                if (chest.type == "shipping_bin")
+                if (chest.type == ChestType::ShippingBin)
                 {
                     sf::RectangleShape binBase({ 32.f, 22.f });
                     binBase.setPosition({ chest.position.x, chest.position.y + 10.f });
@@ -2444,7 +2443,7 @@ void Game::render()
         }
         for (const auto& f : furniture)
         {
-            if (!f.isInside && f.getSortY() > ppos.y + 18.f)
+            if (!f.isInside && f.getSortY(itemDB) > ppos.y + 18.f)
             {
                 drawFurniturePiece(window, f);
             }
@@ -2538,7 +2537,7 @@ void Game::render()
     // 11. Окно сундука
     if (chestOpen)
     {
-        std::string cTitle = (nearbyChest->type == "shipping_bin") ? "Ящик сбыта товаров (продажа во время сна)" : "Сундук";
+        std::string cTitle = (nearbyChest->type == ChestType::ShippingBin) ? "Ящик сбыта товаров (продажа во время сна)" : "Сундук";
         ui.drawChest(window, nearbyChest->inventory, nearbyChest->slotCount, true, itemDB, cTitle, selectedChestSlot);
     }
 

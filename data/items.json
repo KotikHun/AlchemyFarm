@@ -8,7 +8,12 @@
       "category": "Инструмент",
       "description": "Базовый инструмент для обработки земли. Вспахивает траву для последующей посадки семян.",
       "effects": "Вспахивает 1 клетку земли (ЛКМ).",
-      "sellPrice": 0
+      "sellPrice": 0,
+      "icon": {
+        "path": "assets/sprites/icons/hoe.png",
+        "fallbackColor": [139, 90, 43],
+        "fallbackLetter": "H"
+      }
     },
     {
       "id": "watering_can",
@@ -18,7 +23,12 @@
       "category": "Инструмент",
       "description": "Лейка для полива вспаханной земли. Увлажненная почва ускоряет созревание культур.",
       "effects": "Поливает 1 клетку грядки (ЛКМ).",
-      "sellPrice": 0
+      "sellPrice": 0,
+      "icon": {
+        "path": "assets/sprites/icons/watering_can.png",
+        "fallbackColor": [70, 130, 220],
+        "fallbackLetter": "W"
+      }
     },
     {
       "id": "axe",
@@ -28,7 +38,12 @@
       "category": "Инструмент",
       "description": "Острый железный топор. Рубит деревья и позволяет аккуратно демонтировать мебель и сундуки.",
       "effects": "Рубит деревья и собирает мебель (ЛКМ).",
-      "sellPrice": 0
+      "sellPrice": 0,
+      "icon": {
+        "path": "assets/sprites/icons/axe.png",
+        "fallbackColor": [180, 70, 40],
+        "fallbackLetter": "A"
+      }
     },
     {
       "id": "pickaxe",
@@ -38,17 +53,27 @@
       "category": "Инструмент",
       "description": "Прочная кирка рудокопа. Раскалывает камни и разбирает установленные конструкции.",
       "effects": "Добывает камни и снимает мебель (ЛКМ).",
-      "sellPrice": 0
+      "sellPrice": 0,
+      "icon": {
+        "path": "assets/sprites/icons/pickaxe.png",
+        "fallbackColor": [100, 100, 130],
+        "fallbackLetter": "P"
+      }
     },
     {
       "id": "seeds",
       "name": "Семена",
       "maxStack": 99,
       "isTool": false,
-      "category": "Семя",
+      "category": "Семена",
       "description": "Семена лесных алхимических трав. Быстро прорастают на политых вспаханных грядках.",
       "effects": "Посадка на вспаханную грядку (ЛКМ).",
-      "sellPrice": 5
+      "sellPrice": 5,
+      "icon": {
+        "path": "assets/sprites/icons/seeds.png",
+        "fallbackColor": [100, 180, 100],
+        "fallbackLetter": "S"
+      }
     },
     {
       "id": "acorn",
@@ -58,7 +83,12 @@
       "category": "Семена",
       "description": "Спелый дубовый желудь, упавший с векового дуба. Посадите в землю, чтобы вырастить дерево (растет 7 дней).",
       "effects": "Посадите на свободную землю (трава или грядка) для выращивания дерева (-1 энергии).",
-      "sellPrice": 12
+      "sellPrice": 12,
+      "icon": {
+        "path": "assets/sprites/icons/acorn.png",
+        "fallbackColor": [140, 100, 55],
+        "fallbackLetter": "Ac"
+      }
     },
     {
       "id": "berry",
@@ -68,7 +98,18 @@
       "category": "Расходник",
       "description": "Сладкая лесная ягода. Можно есть свежей или перетереть в ступке в алхимический порошок.",
       "effects": "+15 к энергии при съедании (ПКМ).",
-      "sellPrice": 10
+      "sellPrice": 10,
+      "icon": {
+        "path": "assets/sprites/icons/berry.png",
+        "fallbackColor": [220, 50, 60],
+        "fallbackLetter": "B"
+      },
+      "consumable": {
+        "energy": 15,
+        "returnsEmptyFlask": false,
+        "floatingDuration": 1.2,
+        "floatingColor": [255, 180, 200]
+      }
     },
     {
       "id": "wood",
@@ -78,7 +119,12 @@
       "category": "Материал",
       "description": "Крепкие дубовые бревна. Необходимы для создания сундуков, заборов и построек.",
       "effects": "Базовый материал для строительства и крафта.",
-      "sellPrice": 2
+      "sellPrice": 2,
+      "icon": {
+        "path": "assets/sprites/icons/wood.png",
+        "fallbackColor": [150, 100, 50],
+        "fallbackLetter": "Wd"
+      }
     },
     {
       "id": "stone",
@@ -88,7 +134,12 @@
       "category": "Материал",
       "description": "Прочный серый камень. Используется для укрепления фермы и создания алхимических инструментов.",
       "effects": "Материал для ремесла и построек.",
-      "sellPrice": 3
+      "sellPrice": 3,
+      "icon": {
+        "path": "assets/sprites/icons/stone.png",
+        "fallbackColor": [120, 120, 120],
+        "fallbackLetter": "St"
+      }
     },
     {
       "id": "fiber",
@@ -98,7 +149,12 @@
       "category": "Материал",
       "description": "Сухие стебли и растительные волокна после скашивания травы и сорняков.",
       "effects": "Основа для эликсиров роста и плетения.",
-      "sellPrice": 2
+      "sellPrice": 2,
+      "icon": {
+        "path": "assets/sprites/icons/fiber.png",
+        "fallbackColor": [80, 160, 60],
+        "fallbackLetter": "Fb"
+      }
     },
     {
       "id": "energy_potion",
@@ -108,7 +164,18 @@
       "category": "Зелье",
       "description": "Густое целебное зелье с приятным ягодным ароматом. Мгновенно снимает усталость.",
       "effects": "Восстанавливает +50 энергии (ПКМ). Возвращает пустую колбу.",
-      "sellPrice": 85
+      "sellPrice": 85,
+      "icon": {
+        "path": "assets/sprites/icons/energy_potion.png",
+        "fallbackColor": [120, 220, 130],
+        "fallbackLetter": "Ep"
+      },
+      "consumable": {
+        "energy": 50,
+        "returnsEmptyFlask": true,
+        "floatingDuration": 1.5,
+        "floatingColor": [120, 255, 140]
+      }
     },
     {
       "id": "speed_potion",
@@ -118,7 +185,19 @@
       "category": "Зелье",
       "description": "Легкий мерцающий отвар из лесных трав. Дарит невероятную легкость в ногах.",
       "effects": "+40% к скорости передвижения на 30 сек (ПКМ).",
-      "sellPrice": 95
+      "sellPrice": 95,
+      "icon": {
+        "path": "assets/sprites/icons/speed_potion.png",
+        "fallbackColor": [230, 200, 90],
+        "fallbackLetter": "Sp"
+      },
+      "consumable": {
+        "speedTime": 30,
+        "speedMult": 1.4,
+        "returnsEmptyFlask": true,
+        "floatingDuration": 1.5,
+        "floatingColor": [255, 230, 90]
+      }
     },
     {
       "id": "growth_potion",
@@ -128,7 +207,19 @@
       "category": "Зелье",
       "description": "Мощная алхимическая смесь, пробуждающая жизненные соки любых посаженных растений.",
       "effects": "Мгновенное созревание всех посевов вокруг (ПКМ).",
-      "sellPrice": 120
+      "sellPrice": 120,
+      "icon": {
+        "path": "assets/sprites/icons/growth_potion.png",
+        "fallbackColor": [200, 130, 230],
+        "fallbackLetter": "Gp"
+      },
+      "consumable": {
+        "growthRadius": 2,
+        "returnsEmptyFlask": true,
+        "floatingDuration": 1.8,
+        "floatingColor": [230, 160, 255],
+        "customMessage": "Посевы созрели!"
+      }
     },
     {
       "id": "empty_flask",
@@ -138,7 +229,12 @@
       "category": "Алхимия",
       "description": "Стеклянная колба с герметичной пробкой. Предназначена для забора воды и хранения зелий.",
       "effects": "Нажмите [E] у пруда, чтобы набрать чистую воду.",
-      "sellPrice": 5
+      "sellPrice": 5,
+      "icon": {
+        "path": "assets/sprites/icons/empty_flask.png",
+        "fallbackColor": [170, 200, 220],
+        "fallbackLetter": "Ef"
+      }
     },
     {
       "id": "water_flask",
@@ -148,7 +244,12 @@
       "category": "Алхимия",
       "description": "Колба с чистейшей родниковой водой. Необходима как основа для варки в алхимическом котле.",
       "effects": "Помещается в центральный слот котла.",
-      "sellPrice": 8
+      "sellPrice": 8,
+      "icon": {
+        "path": "assets/sprites/icons/water_flask.png",
+        "fallbackColor": [90, 170, 235],
+        "fallbackLetter": "Wf"
+      }
     },
     {
       "id": "berry_powder",
@@ -158,7 +259,12 @@
       "category": "Алхимия",
       "description": "Концентрированный сухой ягодный порошок, перетертый вручную пестиком на столе алхимика.",
       "effects": "Ключевой ингредиент для варки Зелья энергии.",
-      "sellPrice": 16
+      "sellPrice": 16,
+      "icon": {
+        "path": "assets/sprites/icons/berry_powder.png",
+        "fallbackColor": [210, 75, 115],
+        "fallbackLetter": "Bp"
+      }
     },
     {
       "id": "herbal_powder",
@@ -168,7 +274,12 @@
       "category": "Алхимия",
       "description": "Тончайший порошок из высушенных трав. Обладает высокими магическими свойствами.",
       "effects": "Ключевой ингредиент для Зелья скорости и Эликсира роста.",
-      "sellPrice": 10
+      "sellPrice": 10,
+      "icon": {
+        "path": "assets/sprites/icons/herbal_powder.png",
+        "fallbackColor": [95, 190, 95],
+        "fallbackLetter": "Hp"
+      }
     },
     {
       "id": "alchemist_table",
@@ -178,7 +289,28 @@
       "category": "Мебель",
       "description": "Рабочее место мастера со ступкой и пестиком. Позволяет измельчать ягоды и травы в порошок.",
       "effects": "Устанавливается на пол в доме (сетка 3 клетки). [E] - открыть.",
-      "sellPrice": 150
+      "sellPrice": 150,
+      "icon": {
+        "path": "assets/sprites/icons/alchemist_table.png",
+        "fallbackColor": [150, 110, 60],
+        "fallbackLetter": "Tb"
+      },
+      "furniture": {
+        "insideOnly": true,
+        "passable": false,
+        "width": 48,
+        "height": 64,
+        "obsOffsetX": 0,
+        "obsOffsetY": 24,
+        "obsWidth": 48,
+        "obsHeight": 40,
+        "originOffsetX": 0,
+        "originOffsetY": 0,
+        "sortOffsetY": 60,
+        "tileWidth": 2,
+        "tileHeight": 2,
+        "interactPrompt": "[E] Измельчить ингредиенты"
+      }
     },
     {
       "id": "chest",
@@ -188,7 +320,28 @@
       "category": "Мебель",
       "description": "Вместительный деревянный сундук на 18 слотов. Поддерживает быстрый перенос через Shift+ЛКМ.",
       "effects": "Ставится в доме и на улице. Можно забрать пустым (топор/кирка).",
-      "sellPrice": 50
+      "sellPrice": 50,
+      "icon": {
+        "path": "assets/sprites/icons/chest.png",
+        "fallbackColor": [140, 95, 50],
+        "fallbackLetter": "Ch"
+      },
+      "furniture": {
+        "insideOnly": false,
+        "passable": false,
+        "width": 32,
+        "height": 32,
+        "obsOffsetX": 0,
+        "obsOffsetY": 0,
+        "obsWidth": 32,
+        "obsHeight": 32,
+        "originOffsetX": 0,
+        "originOffsetY": 0,
+        "sortOffsetY": 32,
+        "tileWidth": 1,
+        "tileHeight": 1,
+        "interactPrompt": ""
+      }
     },
     {
       "id": "bed",
@@ -198,7 +351,28 @@
       "category": "Мебель",
       "description": "Мягкая деревянная кровать со стеганым одеялом. Сон переносит в экран ночного отчёта о доходах.",
       "effects": "Ставится на пол в доме. [E] - лечь спать и завершить день.",
-      "sellPrice": 200
+      "sellPrice": 200,
+      "icon": {
+        "path": "assets/sprites/icons/bed.png",
+        "fallbackColor": [160, 70, 70],
+        "fallbackLetter": "Bd"
+      },
+      "furniture": {
+        "insideOnly": true,
+        "passable": false,
+        "width": 48,
+        "height": 82.5,
+        "obsOffsetX": 0,
+        "obsOffsetY": 7.5,
+        "obsWidth": 48,
+        "obsHeight": 75,
+        "originOffsetX": 24,
+        "originOffsetY": 82.5,
+        "sortOffsetY": 82.5,
+        "tileWidth": 2,
+        "tileHeight": 3,
+        "interactPrompt": "[E] Лечь спать"
+      }
     },
     {
       "id": "cauldron",
@@ -208,7 +382,28 @@
       "category": "Мебель",
       "description": "Зачарованный чугунный котел. Позволяет варить сложные эликсиры по точным рецептам.",
       "effects": "Ставится дома и на улице. [E] - открыть интерактивную варку.",
-      "sellPrice": 250
+      "sellPrice": 250,
+      "icon": {
+        "path": "assets/sprites/icons/cauldron.png",
+        "fallbackColor": [60, 60, 70],
+        "fallbackLetter": "Cd"
+      },
+      "furniture": {
+        "insideOnly": false,
+        "passable": false,
+        "width": 36,
+        "height": 40,
+        "obsOffsetX": 0,
+        "obsOffsetY": 10,
+        "obsWidth": 36,
+        "obsHeight": 30,
+        "originOffsetX": 0,
+        "originOffsetY": 0,
+        "sortOffsetY": 40,
+        "tileWidth": 2,
+        "tileHeight": 2,
+        "interactPrompt": "[E] Варить зелья"
+      }
     },
     {
       "id": "carpet",
@@ -218,7 +413,28 @@
       "category": "Мебель",
       "description": "Теплый шерстяной ковер с геометрическим орнаментом. Занимает ровно 2 на 3 тайла пола.",
       "effects": "Стелится на пол в доме. Не блокирует передвижение.",
-      "sellPrice": 80
+      "sellPrice": 80,
+      "icon": {
+        "path": "assets/sprites/icons/carpet.png",
+        "fallbackColor": [80, 70, 90],
+        "fallbackLetter": "Cp"
+      },
+      "furniture": {
+        "insideOnly": true,
+        "passable": true,
+        "width": 64,
+        "height": 96,
+        "obsOffsetX": 0,
+        "obsOffsetY": 0,
+        "obsWidth": 0,
+        "obsHeight": 0,
+        "originOffsetX": 0,
+        "originOffsetY": 0,
+        "sortOffsetY": 32,
+        "tileWidth": 2,
+        "tileHeight": 3,
+        "interactPrompt": ""
+      }
     },
     {
       "id": "chamomile",
@@ -228,7 +444,12 @@
       "category": "Урожай",
       "description": "Ароматный целебный цветок с белыми лепестками и желтой сердцевиной. Успокаивает и дарит крепкий сон.",
       "effects": "Ингредиент для чая и настоек",
-      "sellPrice": 14
+      "sellPrice": 14,
+      "icon": {
+        "path": "assets/sprites/icons/chamomile.png",
+        "fallbackColor": [245, 240, 175],
+        "fallbackLetter": "Chm"
+      }
     },
     {
       "id": "chamomile_seeds",
@@ -238,7 +459,12 @@
       "category": "Семена",
       "description": "Пакетик с отборными семенами аптечной ромашки. Созревает за 3 дня.",
       "effects": "Посадите на вспаханную грядку",
-      "sellPrice": 8
+      "sellPrice": 8,
+      "icon": {
+        "path": "assets/sprites/icons/chamomile_seeds.png",
+        "fallbackColor": [155, 210, 125],
+        "fallbackLetter": "Cs"
+      }
     },
     {
       "id": "chamomile_powder",
@@ -248,7 +474,12 @@
       "category": "Алхимия",
       "description": "Тонко перетертые в ступке сухие цветки ромашки. Обладает высокой алхимической чистотой.",
       "effects": "Основа для целебных настоек",
-      "sellPrice": 24
+      "sellPrice": 24,
+      "icon": {
+        "path": "assets/sprites/icons/chamomile_powder.png",
+        "fallbackColor": [245, 215, 110],
+        "fallbackLetter": "Cp"
+      }
     },
     {
       "id": "chamomile_decoction",
@@ -258,7 +489,19 @@
       "category": "Зелье",
       "description": "Легкий золотистый отвар из цветков ромашки в изящной колбочке. Защищает от бессонной ночи.",
       "effects": "+20 энергии мгновенно + 100% энергии утром даже при обмороке",
-      "sellPrice": 40
+      "sellPrice": 40,
+      "icon": {
+        "path": "assets/sprites/icons/chamomile_decoction.png",
+        "fallbackColor": [230, 210, 115],
+        "fallbackLetter": "Cd"
+      },
+      "consumable": {
+        "energy": 20,
+        "protectSleep": true,
+        "returnsEmptyFlask": true,
+        "floatingDuration": 2.0,
+        "floatingColor": [160, 255, 170]
+      }
     },
     {
       "id": "chamomile_tea",
@@ -268,7 +511,21 @@
       "category": "Зелье",
       "description": "Янтарно-медовый настой ромашки в трапециевидной колбе. Дарит глубокий отдых и восстанавливает дыхание.",
       "effects": "+45 энергии мгновенно + регенерация (+1/сек на 30 сек) + 100% энергии утром",
-      "sellPrice": 85
+      "sellPrice": 85,
+      "icon": {
+        "path": "assets/sprites/icons/chamomile_tea.png",
+        "fallbackColor": [235, 190, 95],
+        "fallbackLetter": "Ct"
+      },
+      "consumable": {
+        "energy": 45,
+        "protectSleep": true,
+        "regenTime": 30,
+        "regenRate": 1.0,
+        "returnsEmptyFlask": true,
+        "floatingDuration": 2.0,
+        "floatingColor": [160, 255, 170]
+      }
     },
     {
       "id": "chamomile_tincture",
@@ -278,7 +535,21 @@
       "category": "Зелье",
       "description": "Изумрудный концентрат максимальной насыщенности из ромашковой пыльцы в массивном флаконе.",
       "effects": "+75 энергии мгновенно + мощная регенерация (+3/сек на 30 сек) + 100% энергии утром",
-      "sellPrice": 150
+      "sellPrice": 150,
+      "icon": {
+        "path": "assets/sprites/icons/chamomile_tincture.png",
+        "fallbackColor": [125, 225, 145],
+        "fallbackLetter": "Ctn"
+      },
+      "consumable": {
+        "energy": 75,
+        "protectSleep": true,
+        "regenTime": 30,
+        "regenRate": 3.0,
+        "returnsEmptyFlask": true,
+        "floatingDuration": 2.2,
+        "floatingColor": [140, 255, 180]
+      }
     },
     {
       "id": "berry_juice",
@@ -288,7 +559,18 @@
       "category": "Зелье",
       "description": "Освежающий кисло-сладкий напиток из лесных ягод в маленькой колбе.",
       "effects": "+35 энергии мгновенно",
-      "sellPrice": 30
+      "sellPrice": 30,
+      "icon": {
+        "path": "assets/sprites/icons/berry_juice.png",
+        "fallbackColor": [225, 95, 130],
+        "fallbackLetter": "Bj"
+      },
+      "consumable": {
+        "energy": 35,
+        "returnsEmptyFlask": true,
+        "floatingDuration": 1.6,
+        "floatingColor": [255, 150, 190]
+      }
     },
     {
       "id": "berry_decoction",
@@ -298,7 +580,18 @@
       "category": "Зелье",
       "description": "Насыщенный рубиновый взвар из спелых ягод в конической колбе. Быстро возвращает силы.",
       "effects": "+70 энергии мгновенно",
-      "sellPrice": 65
+      "sellPrice": 65,
+      "icon": {
+        "path": "assets/sprites/icons/berry_decoction.png",
+        "fallbackColor": [210, 65, 115],
+        "fallbackLetter": "Bd"
+      },
+      "consumable": {
+        "energy": 70,
+        "returnsEmptyFlask": true,
+        "floatingDuration": 1.8,
+        "floatingColor": [255, 130, 180]
+      }
     },
     {
       "id": "berry_elixir",
@@ -308,7 +601,18 @@
       "category": "Зелье",
       "description": "Густой фиолетово-малиновый эликсир предельной насыщенности в тяжелом флаконе.",
       "effects": "+110 энергии мгновенно",
-      "sellPrice": 125
+      "sellPrice": 125,
+      "icon": {
+        "path": "assets/sprites/icons/berry_elixir.png",
+        "fallbackColor": [185, 55, 145],
+        "fallbackLetter": "Be"
+      },
+      "consumable": {
+        "energy": 110,
+        "returnsEmptyFlask": true,
+        "floatingDuration": 2.0,
+        "floatingColor": [255, 100, 170]
+      }
     },
     {
       "id": "forest_infusion",
@@ -318,7 +622,19 @@
       "category": "Зелье",
       "description": "Гармоничный настой из лесных ягод и ромашки в компактной колбе.",
       "effects": "+30 энергии + 100% энергии на следующее утро",
-      "sellPrice": 45
+      "sellPrice": 45,
+      "icon": {
+        "path": "assets/sprites/icons/forest_infusion.png",
+        "fallbackColor": [165, 145, 225],
+        "fallbackLetter": "Fi"
+      },
+      "consumable": {
+        "energy": 30,
+        "protectSleep": true,
+        "returnsEmptyFlask": true,
+        "floatingDuration": 1.8,
+        "floatingColor": [200, 160, 255]
+      }
     },
     {
       "id": "tonic_infusion",
@@ -328,7 +644,21 @@
       "category": "Зелье",
       "description": "Благородный фиолетово-янтарный настой в колбе-трапеции. Бодрит тело и защищает от усталости.",
       "effects": "+50 энергии + регенерация (+1/сек) + 100% энергии утром",
-      "sellPrice": 95
+      "sellPrice": 95,
+      "icon": {
+        "path": "assets/sprites/icons/tonic_infusion.png",
+        "fallbackColor": [195, 125, 235],
+        "fallbackLetter": "Ti"
+      },
+      "consumable": {
+        "energy": 50,
+        "protectSleep": true,
+        "regenTime": 30,
+        "regenRate": 1.0,
+        "returnsEmptyFlask": true,
+        "floatingDuration": 2.0,
+        "floatingColor": [210, 150, 255]
+      }
     },
     {
       "id": "grand_nectar",
@@ -338,7 +668,23 @@
       "category": "Зелье",
       "description": "Шедевр алхимии из двух порошков высшей очистки. Густой сияющий нектар в квадратном флаконе.",
       "effects": "+80 энергии + регенерация (+3/сек) + скорость +30% + 100% энергии утром",
-      "sellPrice": 220
+      "sellPrice": 220,
+      "icon": {
+        "path": "assets/sprites/icons/grand_nectar.png",
+        "fallbackColor": [225, 165, 255],
+        "fallbackLetter": "Gn"
+      },
+      "consumable": {
+        "energy": 80,
+        "protectSleep": true,
+        "regenTime": 30,
+        "regenRate": 3.0,
+        "speedTime": 60,
+        "speedMult": 1.3,
+        "returnsEmptyFlask": true,
+        "floatingDuration": 2.5,
+        "floatingColor": [225, 170, 255]
+      }
     }
   ]
 }

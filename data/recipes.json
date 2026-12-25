@@ -1,0 +1,201 @@
+{
+  "cauldronRecipes": [
+    {
+      "resultId": "chamomile_decoction",
+      "name": "Ромашковый отвар",
+      "baseId": "water_flask",
+      "ingredients": { "chamomile": 2 },
+      "description": "Легкий золотистый отвар из цветков ромашки в изящной колбочке. Защищает от бессонной ночи.",
+      "effectText": "+20 энергии сейчас + 100% энергии утром даже при обмороке",
+      "formulaText": "2 Ромашки",
+      "discovered": true
+    },
+    {
+      "resultId": "chamomile_decoction",
+      "name": "Ромашковый отвар (из пыльцы)",
+      "baseId": "water_flask",
+      "ingredients": { "chamomile_powder": 1 },
+      "description": "Быстрый отвар из тонко перетертой ромашковой пыльцы.",
+      "effectText": "+20 энергии сейчас + 100% энергии утром даже при обмороке",
+      "formulaText": "1 Ромашковая пыльца",
+      "discovered": false
+    },
+    {
+      "resultId": "chamomile_tea",
+      "name": "Густой ромашковый чай",
+      "baseId": "water_flask",
+      "ingredients": { "chamomile": 4 },
+      "description": "Янтарно-медовый настой ромашки в трапециевидной колбе. Дарит глубокий отдых и восстанавливает дыхание.",
+      "effectText": "+45 энергии сейчас + регенерация (+1/сек на 30 сек) + 100% энергии утром",
+      "formulaText": "4 Ромашки",
+      "discovered": false
+    },
+    {
+      "resultId": "chamomile_tea",
+      "name": "Густой ромашковый чай (из пыльцы)",
+      "baseId": "water_flask",
+      "ingredients": { "chamomile_powder": 2 },
+      "description": "Концентрированный чай на ромашковой пыльце.",
+      "effectText": "+45 энергии сейчас + регенерация (+1/сек на 30 сек) + 100% энергии утром",
+      "formulaText": "2 Ромашковой пыльцы",
+      "discovered": false
+    },
+    {
+      "resultId": "chamomile_tincture",
+      "name": "Истинная настойка ромашки",
+      "baseId": "water_flask",
+      "ingredients": { "chamomile_powder": 3 },
+      "description": "Изумрудный концентрат максимальной насыщенности из ромашковой пыльцы в массивном флаконе.",
+      "effectText": "+75 энергии сейчас + мощная регенерация (+3/сек на 30 сек) + 100% энергии утром",
+      "formulaText": "3 Ромашковой пыльцы",
+      "discovered": false
+    },
+    {
+      "resultId": "berry_juice",
+      "name": "Ягодный морс",
+      "baseId": "water_flask",
+      "ingredients": { "berry": 2 },
+      "description": "Освежающий кисло-сладкий напиток из лесных ягод в маленькой колбе.",
+      "effectText": "+35 энергии мгновенно",
+      "formulaText": "2 Ягоды",
+      "discovered": true
+    },
+    {
+      "resultId": "berry_juice",
+      "name": "Ягодный морс (из порошка)",
+      "baseId": "water_flask",
+      "ingredients": { "berry_powder": 1 },
+      "description": "Быстрый ягодный морс из перетертых ягод.",
+      "effectText": "+35 энергии мгновенно",
+      "formulaText": "1 Ягодный порошок",
+      "discovered": false
+    },
+    {
+      "resultId": "berry_decoction",
+      "name": "Спелый ягодный взвар",
+      "baseId": "water_flask",
+      "ingredients": { "berry": 4 },
+      "description": "Насыщенный рубиновый взвар из спелых ягод в конической колбе. Быстро возвращает силы.",
+      "effectText": "+70 энергии мгновенно",
+      "formulaText": "4 Ягоды",
+      "discovered": false
+    },
+    {
+      "resultId": "berry_decoction",
+      "name": "Спелый ягодный взвар (из порошка)",
+      "baseId": "water_flask",
+      "ingredients": { "berry_powder": 2 },
+      "description": "Густой ягодный взвар из двух мер ягодного порошка.",
+      "effectText": "+70 энергии мгновенно",
+      "formulaText": "2 Ягодных порошка",
+      "discovered": false
+    },
+    {
+      "resultId": "berry_elixir",
+      "name": "Концентрированный ягодный эликсир",
+      "baseId": "water_flask",
+      "ingredients": { "berry_powder": 3 },
+      "description": "Густой фиолетово-малиновый эликсир предельной насыщенности в тяжелом флаконе.",
+      "effectText": "+110 энергии мгновенно",
+      "formulaText": "3 Ягодных порошка",
+      "discovered": false
+    },
+    {
+      "resultId": "forest_infusion",
+      "name": "Лесной сбор",
+      "baseId": "water_flask",
+      "ingredients": { "berry": 1, "chamomile": 1 },
+      "description": "Гармоничный настой из лесных ягод и ромашки в компактной колбе.",
+      "effectText": "+30 энергии + 100% энергии на следующее утро",
+      "formulaText": "1 Ягода + 1 Ромашка",
+      "discovered": false
+    },
+    {
+      "resultId": "tonic_infusion",
+      "name": "Тонизирующий настой",
+      "baseId": "water_flask",
+      "ingredients": { "berry": 2, "chamomile": 2 },
+      "description": "Благородный фиолетово-янтарный настой в колбе-трапеции. Бодрит тело и защищает от усталости.",
+      "effectText": "+50 энергии + регенерация (+1/сек) + 100% энергии утром",
+      "formulaText": "2 Ягоды + 2 Ромашки",
+      "discovered": false
+    },
+    {
+      "resultId": "tonic_infusion",
+      "name": "Тонизирующий настой (из порошков)",
+      "baseId": "water_flask",
+      "ingredients": { "berry_powder": 1, "chamomile_powder": 1 },
+      "description": "Тонизирующий настой на тонких порошках ягод и ромашки.",
+      "effectText": "+50 энергии + регенерация (+1/сек) + 100% энергии утром",
+      "formulaText": "1 Ягодный порошок + 1 Ромашковая пыльца",
+      "discovered": false
+    },
+    {
+      "resultId": "grand_nectar",
+      "name": "Великий алхимический нектар",
+      "baseId": "water_flask",
+      "ingredients": { "berry_powder": 2, "chamomile_powder": 2 },
+      "description": "Шедевр алхимии из двух порошков высшей очистки. Густой сияющий нектар в квадратном флаконе.",
+      "effectText": "+80 энергии + регенерация (+3/сек) + скорость +30% + 100% энергии утром",
+      "formulaText": "2 Ягодных порошка + 2 Ромашковой пыльцы",
+      "discovered": false
+    }
+  ],
+  "grindingRecipes": [
+    { "inputId": "berry", "outputId": "berry_powder" },
+    { "inputId": "fiber", "outputId": "herbal_powder" },
+    { "inputId": "chamomile", "outputId": "chamomile_powder" }
+  ],
+  "craftingRecipes": [
+    {
+      "resultId": "chest",
+      "resultCount": 1,
+      "displayName": "Сундук (хранилище)",
+      "costText": "20 Дерева",
+      "missingText": "Нужно 20 Древесины!",
+      "craftedMessage": "+1 Сундук создан!",
+      "messageColor": [ 255, 220, 100 ],
+      "ingredients": [ { "itemId": "wood", "count": 20 } ]
+    },
+    {
+      "resultId": "alchemist_table",
+      "resultCount": 1,
+      "displayName": "Стол алхимика (ступка)",
+      "costText": "15 Дерева + 10 Камня",
+      "missingText": "Нужно 15 Дерева и 10 Камня!",
+      "craftedMessage": "+1 Стол алхимика создан!",
+      "messageColor": [ 255, 215, 110 ],
+      "ingredients": [ { "itemId": "wood", "count": 15 }, { "itemId": "stone", "count": 10 } ]
+    },
+    {
+      "resultId": "bed",
+      "resultCount": 1,
+      "displayName": "Уютная кровать",
+      "costText": "25 Дерева + 10 Волокна",
+      "missingText": "Нужно 25 Дерева и 10 Волокна!",
+      "craftedMessage": "+1 Кровать создана!",
+      "messageColor": [ 255, 200, 140 ],
+      "ingredients": [ { "itemId": "wood", "count": 25 }, { "itemId": "fiber", "count": 10 } ]
+    },
+    {
+      "resultId": "empty_flask",
+      "resultCount": 1,
+      "displayName": "Пустой стекл. флакон",
+      "costText": "1 Камень",
+      "missingText": "Нужен 1 Камень!",
+      "craftedMessage": "+1 Пустой флакон создан!",
+      "messageColor": [ 180, 240, 255 ],
+      "ingredients": [ { "itemId": "stone", "count": 1 } ]
+    },
+    {
+      "resultId": "seeds",
+      "resultCount": 2,
+      "displayName": "Пакетик семян (2 шт.)",
+      "costText": "1 Ягода",
+      "missingText": "Нужна 1 Ягода!",
+      "craftedMessage": "+2 Семени получено!",
+      "messageColor": [ 160, 255, 160 ],
+      "ingredients": [ { "itemId": "berry", "count": 1 } ]
+    }
+  ]
+}

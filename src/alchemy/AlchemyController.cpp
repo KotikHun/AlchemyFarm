@@ -1,4 +1,5 @@
 #include "alchemy/AlchemyController.hpp"
+#include "items/ItemIds.hpp"
 #include "ui/UIUtils.hpp"
 #include <cmath>
 
@@ -6,7 +7,7 @@ bool AlchemyController::handleCauldronClick(float mx, float my,
                                            AlchemySystem& alchemy,
                                            Inventory& inv,
                                            SoundManager& sound,
-                                           const ItemDatabase& /*itemDB*/,
+                                           const ItemDatabase& itemDB,
                                            std::vector<FloatingText>& floatingTexts)
 {
     if (!alchemy.isCauldronOpen) return false;
@@ -107,7 +108,8 @@ bool AlchemyController::handleCauldronClick(float mx, float my,
     {
         if (!alchemy.cauldronBase.isEmpty())
         {
-            inv.addItem(alchemy.cauldronBase.id, alchemy.cauldronBase.count, 99, alchemy.cauldronBase.quality);
+            inv.addItem(alchemy.cauldronBase.id, alchemy.cauldronBase.count,
+                        itemDB.getMaxStack(alchemy.cauldronBase.id), alchemy.cauldronBase.quality);
             alchemy.cauldronBase = Item{};
             sound.playPop();
         }
@@ -126,7 +128,8 @@ bool AlchemyController::handleCauldronClick(float mx, float my,
         {
             if (!alchemy.cauldronIngredients[i].isEmpty())
             {
-                inv.addItem(alchemy.cauldronIngredients[i].id, alchemy.cauldronIngredients[i].count, 99, alchemy.cauldronIngredients[i].quality);
+                inv.addItem(alchemy.cauldronIngredients[i].id, alchemy.cauldronIngredients[i].count,
+                            itemDB.getMaxStack(alchemy.cauldronIngredients[i].id), alchemy.cauldronIngredients[i].quality);
                 alchemy.cauldronIngredients[i] = Item{};
                 sound.playPop();
             }
@@ -152,7 +155,7 @@ bool AlchemyController::handleCauldronClick(float mx, float my,
                 const Item& item = inv.getSlot(slotIdx);
                 if (!item.isEmpty())
                 {
-                    if (item.id == "empty_flask" || item.id == "water_flask")
+                    if (item.id == ItemId::EmptyFlask || item.id == ItemId::WaterFlask)
                     {
                         if (alchemy.cauldronBase.isEmpty())
                         {
@@ -163,13 +166,14 @@ bool AlchemyController::handleCauldronClick(float mx, float my,
                     }
                     else
                     {
+                        int maxIngStack = itemDB.getMaxStack(item.id);
                         bool added = false;
                         for (int i = 0; i < 6; i++)
                         {
                             if (!alchemy.cauldronIngredients[i].isEmpty() &&
                                 alchemy.cauldronIngredients[i].id == item.id &&
                                 alchemy.cauldronIngredients[i].quality == item.quality &&
-                                alchemy.cauldronIngredients[i].count < 99)
+                                alchemy.cauldronIngredients[i].count < maxIngStack)
                             {
                                 alchemy.cauldronIngredients[i].count++;
                                 inv.removeFromSlot(slotIdx, 1);
@@ -206,7 +210,7 @@ bool AlchemyController::handleTableClick(float mx, float my,
                                         AlchemySystem& alchemy,
                                         Inventory& inv,
                                         SoundManager& sound,
-                                        const ItemDatabase& /*itemDB*/,
+                                        const ItemDatabase& itemDB,
                                         std::vector<FloatingText>& floatingTexts)
 {
     if (!alchemy.isTableOpen) return false;
@@ -232,7 +236,8 @@ bool AlchemyController::handleTableClick(float mx, float my,
     {
         if (!alchemy.mortarInput.isEmpty())
         {
-            inv.addItem(alchemy.mortarInput.id, alchemy.mortarInput.count, 99, alchemy.mortarInput.quality);
+            inv.addItem(alchemy.mortarInput.id, alchemy.mortarInput.count,
+                        itemDB.getMaxStack(alchemy.mortarInput.id), alchemy.mortarInput.quality);
             alchemy.mortarInput = Item{};
         }
         return true;
@@ -243,7 +248,8 @@ bool AlchemyController::handleTableClick(float mx, float my,
     {
         if (!alchemy.mortarOutput.isEmpty())
         {
-            inv.addItem(alchemy.mortarOutput.id, alchemy.mortarOutput.count, 99, alchemy.mortarOutput.quality);
+            inv.addItem(alchemy.mortarOutput.id, alchemy.mortarOutput.count,
+                        itemDB.getMaxStack(alchemy.mortarOutput.id), alchemy.mortarOutput.quality);
             alchemy.mortarOutput = Item{};
         }
         return true;
@@ -281,6 +287,7 @@ bool AlchemyController::handleTableClick(float mx, float my,
             return true;
         }
 
+        int maxOutStack = itemDB.getMaxStack(resId);
         if (!alchemy.mortarOutput.isEmpty())
         {
             if (alchemy.mortarOutput.id != resId || alchemy.mortarOutput.quality != alchemy.mortarInput.quality)
@@ -296,7 +303,7 @@ bool AlchemyController::handleTableClick(float mx, float my,
                 sound.playPop();
                 return true;
             }
-            if (alchemy.mortarOutput.count >= 99)
+            if (alchemy.mortarOutput.count >= maxOutStack)
             {
                 FloatingText ft;
                 ft.text = "Ячейка порошка переполнена!";
@@ -308,7 +315,7 @@ bool AlchemyController::handleTableClick(float mx, float my,
             }
         }
 
-        alchemy.startGrinding();
+        alchemy.startGrinding(maxOutStack);
         return true;
     }
 
@@ -330,8 +337,9 @@ bool AlchemyController::handleTableClick(float mx, float my,
                 const Item& item = inv.getSlot(slotIdx);
                 if (!item.isEmpty())
                 {
-                    if (item.id == "berry" || item.id == "fiber" || item.id == "chamomile")
+                    if (!alchemy.getGrindResultFor(item.id).empty())
                     {
+                        int maxInStack = itemDB.getMaxStack(item.id);
                         if (alchemy.mortarInput.isEmpty())
                         {
                             alchemy.mortarInput = Item{ item.id, 1, item.quality };
@@ -339,7 +347,7 @@ bool AlchemyController::handleTableClick(float mx, float my,
                         }
                         else if (alchemy.mortarInput.id == item.id &&
                                  alchemy.mortarInput.quality == item.quality &&
-                                 alchemy.mortarInput.count < 99)
+                                 alchemy.mortarInput.count < maxInStack)
                         {
                             alchemy.mortarInput.count++;
                             inv.removeFromSlot(slotIdx, 1);

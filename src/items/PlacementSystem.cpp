@@ -1,4 +1,5 @@
 #include "items/PlacementSystem.hpp"
+#include "items/ItemIds.hpp"
 #include "world/World.hpp"
 #include "world/House.hpp"
 #include "player/Player.hpp"
@@ -49,7 +50,7 @@ void PlacementSystem::loadTextures()
 
 void PlacementSystem::drawFurniturePiece(sf::RenderWindow& window, const Furniture& f)
 {
-    if (f.id == "bed")
+    if (f.id == ItemId::Bed)
     {
         if (bedSprite)
         {
@@ -57,7 +58,7 @@ void PlacementSystem::drawFurniturePiece(sf::RenderWindow& window, const Furnitu
             window.draw(*bedSprite);
         }
     }
-    else if (f.id == "carpet")
+    else if (f.id == ItemId::Carpet)
     {
         if (carpetSprite)
         {
@@ -65,7 +66,7 @@ void PlacementSystem::drawFurniturePiece(sf::RenderWindow& window, const Furnitu
             window.draw(*carpetSprite);
         }
     }
-    else if (f.id == "alchemist_table")
+    else if (f.id == ItemId::AlchemistTable)
     {
         if (tableSprite)
         {
@@ -74,7 +75,7 @@ void PlacementSystem::drawFurniturePiece(sf::RenderWindow& window, const Furnitu
             window.draw(*tableSprite);
         }
     }
-    else if (f.id == "cauldron")
+    else if (f.id == ItemId::Cauldron)
     {
         if (cauldronAnimSprite)
         {
@@ -93,54 +94,32 @@ bool PlacementSystem::isPlacementValid(const std::string& itemId,
                                       const Player& player,
                                       const std::vector<Chest>& chests,
                                       const std::vector<Furniture>& furniture,
+                                      const ItemDatabase& itemDB,
                                       std::string* outReason) const
 {
+    const ItemData* data = itemDB.find(itemId);
+    if (!data || !data->furniture.isFurniture)
+    {
+        return false;
+    }
+    const auto& spec = data->furniture;
+
     sf::Vector2f ppos = player.shape.getPosition();
     sf::Vector2f targetPos = { tx * 32.f, ty * 32.f };
 
     // 1. Ограничение для предметов интерьера: только внутри дома на деревянном полу!
-    if (itemId == "bed" || itemId == "carpet" || itemId == "alchemist_table")
+    if (spec.insideOnly && !house.isInside)
     {
-        if (!house.isInside)
-        {
-            if (outReason) *outReason = "Этот предмет можно ставить только в доме!";
-            return false;
-        }
-    }
-
-    // Размеры и область препятствия
-    sf::FloatRect bounds;
-    sf::FloatRect obstacle;
-
-    if (itemId == "chest")
-    {
-        bounds = sf::FloatRect(targetPos, { 32.f, 32.f });
-        obstacle = bounds;
-    }
-    else if (itemId == "bed")
-    {
-        bounds = sf::FloatRect(targetPos, { 48.f, 82.5f });
-        obstacle = sf::FloatRect({ targetPos.x, targetPos.y + 7.5f }, { 48.f, 75.f });
-    }
-    else if (itemId == "carpet")
-    {
-        bounds = sf::FloatRect(targetPos, { 64.f, 96.f }); // ровно 2 на 3 тайла
-        obstacle = sf::FloatRect({ 0.f, 0.f }, { 0.f, 0.f }); // ковер проходим
-    }
-    else if (itemId == "alchemist_table")
-    {
-        bounds = sf::FloatRect(targetPos, { 48.f, 64.f });
-        obstacle = sf::FloatRect({ targetPos.x, targetPos.y + 24.f }, { 48.f, 40.f });
-    }
-    else if (itemId == "cauldron")
-    {
-        bounds = sf::FloatRect(targetPos, { 36.f, 40.f });
-        obstacle = sf::FloatRect({ targetPos.x, targetPos.y + 10.f }, { 36.f, 30.f });
-    }
-    else
-    {
+        if (outReason) *outReason = "Этот предмет можно ставить только в доме!";
         return false;
     }
+
+    // Размеры и область препятствия из ItemDatabase
+    sf::FloatRect bounds(targetPos, { spec.width, spec.height });
+    sf::FloatRect obstacle = spec.passable
+        ? sf::FloatRect({ 0.f, 0.f }, { 0.f, 0.f })
+        : sf::FloatRect({ targetPos.x + spec.obsOffsetX, targetPos.y + spec.obsOffsetY },
+                        { spec.obsWidth, spec.obsHeight });
 
     // 2. Проверка выхода за границы локации
     if (house.isInside)
@@ -169,7 +148,7 @@ bool PlacementSystem::isPlacementValid(const std::string& itemId,
             return false;
         }
 
-        // Вода
+        // Вода и грядки
         int checkTilesX = static_cast<int>(std::ceil(bounds.size.x / 32.f));
         int checkTilesY = static_cast<int>(std::ceil(bounds.size.y / 32.f));
         for (int dy = 0; dy < checkTilesY; dy++)
@@ -245,9 +224,9 @@ bool PlacementSystem::isPlacementValid(const std::string& itemId,
 
         for (const auto& f : furniture)
         {
-            if (f.isInside == house.isInside && f.id != "carpet")
+            if (f.isInside == house.isInside && !f.isPassable(itemDB))
             {
-                auto fObs = f.getObstacle();
+                auto fObs = f.getObstacle(itemDB);
                 if (obstacle.findIntersection(fObs).has_value())
                 {
                     if (outReason) *outReason = "Это место уже занято!";
@@ -273,7 +252,7 @@ bool PlacementSystem::tryPlaceFurnitureAt(const std::string& itemId,
                                          const ItemDatabase& itemDB)
 {
     std::string reason;
-    if (!isPlacementValid(itemId, tx, ty, house, world, player, chests, furniture, &reason))
+    if (!isPlacementValid(itemId, tx, ty, house, world, player, chests, furniture, itemDB, &reason))
     {
         if (!reason.empty())
         {
@@ -288,12 +267,13 @@ bool PlacementSystem::tryPlaceFurnitureAt(const std::string& itemId,
     }
 
     sf::Vector2f targetPos = { tx * 32.f, ty * 32.f };
+    const ItemData* d = itemDB.find(itemId);
 
-    if (itemId == "chest")
+    if (itemId == ItemId::Chest)
     {
         Chest c;
         c.slotCount = 18;
-        c.type = "wooden";
+        c.type = ChestType::Wooden;
         c.position = targetPos;
         c.isInside = house.isInside;
         chests.push_back(c);
@@ -303,22 +283,15 @@ bool PlacementSystem::tryPlaceFurnitureAt(const std::string& itemId,
         Furniture f;
         f.id = itemId;
         f.isInside = house.isInside;
-        if (itemId == "bed")
-        {
-            // Origin {16, 55} at 1.5x -> bottom center offset { +24.f, +82.5f }
-            f.position = { targetPos.x + 24.f, targetPos.y + 82.5f };
-        }
-        else
-        {
-            f.position = targetPos;
-        }
+        float ox = d ? d->furniture.originOffsetX : 0.f;
+        float oy = d ? d->furniture.originOffsetY : 0.f;
+        f.position = { targetPos.x + ox, targetPos.y + oy };
         furniture.push_back(f);
     }
 
     inv.removeItem(itemId, 1);
 
     FloatingText ft;
-    const ItemData* d = itemDB.find(itemId);
     ft.text = "+" + (d ? d->name : itemId) + " установлен!";
     ft.position = targetPos;
     ft.color = sf::Color(140, 255, 160);
@@ -338,9 +311,7 @@ bool PlacementSystem::tryPlaceFurniture(const std::string& itemId,
                                        const ItemDatabase& itemDB)
 {
     sf::Vector2i tt = player.getTargetTileCoords();
-    int tx = tt.x;
-    int ty = tt.y;
-    return tryPlaceFurnitureAt(itemId, tx, ty, house, world, player, inv, chests, furniture, floatingTexts, itemDB);
+    return tryPlaceFurnitureAt(itemId, tt.x, tt.y, house, world, player, inv, chests, furniture, floatingTexts, itemDB);
 }
 
 bool PlacementSystem::tryPickupFurniture(const House& house,
@@ -374,7 +345,7 @@ bool PlacementSystem::tryPickupFurniture(const House& house,
             if (bounds.contains(checkPos) || (bounds.position.x - 16.f <= checkPos.x && checkPos.x <= bounds.position.x + bounds.size.x + 16.f &&
                                               bounds.position.y - 16.f <= checkPos.y && checkPos.y <= bounds.position.y + bounds.size.y + 16.f))
             {
-                if (c.type == "shipping_bin")
+                if (c.type == ChestType::ShippingBin)
                 {
                     FloatingText ft;
                     ft.text = "Ящик сбыта товаров закреплён на ферме!";
@@ -432,10 +403,10 @@ bool PlacementSystem::tryPickupFurniture(const House& house,
                 hitCount = 0;
                 hitTargetType = 0;
 
-                bool added = inv.addItem("chest", 1, 99);
+                bool added = inv.addItem(ItemId::Chest, 1, itemDB.getMaxStack(ItemId::Chest));
                 if (!added && droppedItems)
                 {
-                    droppedItems->push_back(DroppedItem{ Item{ "chest", 1 }, ppos, 0.f });
+                    droppedItems->push_back(DroppedItem{ Item{ ItemId::Chest, 1 }, ppos, 0.f });
                 }
                 chests.erase(chests.begin() + i);
                 nearbyChest = nullptr;
@@ -457,7 +428,7 @@ bool PlacementSystem::tryPickupFurniture(const House& house,
         auto& f = furniture[i];
         if (f.isInside == house.isInside)
         {
-            sf::FloatRect bounds = f.getBounds();
+            sf::FloatRect bounds = f.getBounds(itemDB);
             sf::FloatRect hitBox({ bounds.position.x - 12.f, bounds.position.y - 12.f },
                                  { bounds.size.x + 24.f, bounds.size.y + 24.f });
             if (hitBox.contains(checkPos))
@@ -491,7 +462,7 @@ bool PlacementSystem::tryPickupFurniture(const House& house,
                 hitTargetType = 0;
 
                 std::string pickedId = f.id;
-                bool added = inv.addItem(pickedId, 1, 99);
+                bool added = inv.addItem(pickedId, 1, itemDB.getMaxStack(pickedId));
                 if (!added && droppedItems)
                 {
                     droppedItems->push_back(DroppedItem{ Item{ pickedId, 1 }, ppos, 0.f });
@@ -521,13 +492,13 @@ void PlacementSystem::drawPlacementGrid(sf::RenderWindow& window,
                                       const World& world,
                                       const std::vector<Chest>& chests,
                                       const std::vector<Furniture>& furniture,
+                                      const ItemDatabase& itemDB,
                                       sf::Vector2i mousePix)
 {
     const Item& actItm = inv.getSlot(activeSlot);
-    bool isHoldingFurniture = (actItm.id == "chest" || actItm.id == "bed" ||
-                               actItm.id == "alchemist_table" || actItm.id == "cauldron" ||
-                               actItm.id == "carpet");
-    if (!isHoldingFurniture) return;
+    const ItemData* actData = itemDB.find(actItm.id);
+    if (!actData || !actData->furniture.isFurniture) return;
+    const auto& spec = actData->furniture;
 
     sf::Vector2i tc = player.getTileCoords();
     int ptx = tc.x;
@@ -571,18 +542,13 @@ void PlacementSystem::drawPlacementGrid(sf::RenderWindow& window,
     int htx = static_cast<int>(std::floor(mousePix.x / 32.f));
     int hty = static_cast<int>(std::floor(mousePix.y / 32.f));
 
-    int wTiles = 1;
-    int hTiles = 1;
-    if (actItm.id == "bed" || actItm.id == "carpet") { wTiles = 2; hTiles = 3; }
-    else if (actItm.id == "alchemist_table" || actItm.id == "cauldron") { wTiles = 2; hTiles = 2; }
-
     if (std::abs(htx - ptx) <= 3 && std::abs(hty - pty) <= 3)
     {
-        bool valid = isPlacementValid(actItm.id, htx, hty, house, world, player, chests, furniture);
+        bool valid = isPlacementValid(actItm.id, htx, hty, house, world, player, chests, furniture, itemDB);
 
-        for (int dy = 0; dy < hTiles; dy++)
+        for (int dy = 0; dy < spec.tileHeight; dy++)
         {
-            for (int dx = 0; dx < wTiles; dx++)
+            for (int dx = 0; dx < spec.tileWidth; dx++)
             {
                 sf::RectangleShape hCell({ 32.f, 32.f });
                 hCell.setPosition({ (htx + dx) * 32.f, (hty + dy) * 32.f });
@@ -604,42 +570,28 @@ void PlacementSystem::drawPlacementGrid(sf::RenderWindow& window,
         // Полупрозрачный силуэт предмета
         if (valid)
         {
-            if (actItm.id == "chest" && chestSprite)
-            {
-                chestSprite->setPosition({ htx * 32.f, hty * 32.f });
-                chestSprite->setColor(sf::Color(255, 255, 255, 150));
-                window.draw(*chestSprite);
-                chestSprite->setColor(sf::Color::White);
-            }
-            else if (actItm.id == "carpet" && carpetSprite)
-            {
-                carpetSprite->setPosition({ htx * 32.f, hty * 32.f });
-                carpetSprite->setColor(sf::Color(255, 255, 255, 150));
-                window.draw(*carpetSprite);
-                carpetSprite->setColor(sf::Color::White);
-            }
-            else if (actItm.id == "alchemist_table" && tableSprite)
+            sf::Vector2f previewPos = { htx * 32.f + spec.originOffsetX, hty * 32.f + spec.originOffsetY };
+            sf::Sprite* spr = nullptr;
+            if (actItm.id == ItemId::Chest && chestSprite) spr = chestSprite.get();
+            else if (actItm.id == ItemId::Carpet && carpetSprite) spr = carpetSprite.get();
+            else if (actItm.id == ItemId::AlchemistTable && tableSprite)
             {
                 tableSprite->setTextureRect(sf::IntRect({ 0, 0 }, { 48, 64 }));
-                tableSprite->setPosition({ htx * 32.f, hty * 32.f });
-                tableSprite->setColor(sf::Color(255, 255, 255, 150));
-                window.draw(*tableSprite);
-                tableSprite->setColor(sf::Color::White);
+                spr = tableSprite.get();
             }
-            else if (actItm.id == "cauldron" && cauldronAnimSprite)
+            else if (actItm.id == ItemId::Cauldron && cauldronAnimSprite)
             {
                 cauldronAnimSprite->setTextureRect(sf::IntRect({ 0, 0 }, { 36, 40 }));
-                cauldronAnimSprite->setPosition({ htx * 32.f, hty * 32.f });
-                cauldronAnimSprite->setColor(sf::Color(255, 255, 255, 150));
-                window.draw(*cauldronAnimSprite);
-                cauldronAnimSprite->setColor(sf::Color::White);
+                spr = cauldronAnimSprite.get();
             }
-            else if (actItm.id == "bed" && bedSprite)
+            else if (actItm.id == ItemId::Bed && bedSprite) spr = bedSprite.get();
+
+            if (spr)
             {
-                bedSprite->setPosition({ htx * 32.f + 24.f, hty * 32.f + 82.5f });
-                bedSprite->setColor(sf::Color(255, 255, 255, 150));
-                window.draw(*bedSprite);
-                bedSprite->setColor(sf::Color::White);
+                spr->setPosition(previewPos);
+                spr->setColor(sf::Color(255, 255, 255, 150));
+                window.draw(*spr);
+                spr->setColor(sf::Color::White);
             }
         }
     }

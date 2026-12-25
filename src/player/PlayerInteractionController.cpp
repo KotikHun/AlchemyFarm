@@ -1,6 +1,8 @@
 #include "player/PlayerInteractionController.hpp"
+#include "items/ItemIds.hpp"
 #include "world/DayNightCycle.hpp"
 #include <algorithm>
+#include <cmath>
 
 bool PlayerInteractionController::handleUseAction(Player& player,
                                                  Inventory& inv,
@@ -26,7 +28,7 @@ bool PlayerInteractionController::handleUseAction(Player& player,
 {
     sf::Vector2f ppos = player.shape.getPosition();
     const Item& activeItem = inv.getSlot(activeSlot);
-    bool hasTool = (activeItem.id == "axe" || activeItem.id == "pickaxe");
+    bool hasTool = (activeItem.id == ItemId::Axe || activeItem.id == ItemId::Pickaxe);
 
     // 1. Двери (вход и выход из дома по направлению взгляда)
     if (house.isInside && house.isNearExitDoor(ppos) && player.dirY > 0)
@@ -54,18 +56,18 @@ bool PlayerInteractionController::handleUseAction(Player& player,
     if (nearbyFurnitureIdx >= 0 && nearbyFurnitureIdx < static_cast<int>(furniture.size()))
     {
         auto& f = furniture[nearbyFurnitureIdx];
-        if (f.id == "bed")
+        if (f.id == ItemId::Bed)
         {
             DayNightCycle::sleepInBed(true, isTransitioningSleep, isTransitioningWake, fadeTarget, sleepReport, sound);
             return true;
         }
-        if (f.id == "cauldron")
+        if (f.id == ItemId::Cauldron)
         {
             alchemy.isCauldronOpen = !alchemy.isCauldronOpen;
             sound.playClick();
             return true;
         }
-        if (f.id == "alchemist_table")
+        if (f.id == ItemId::AlchemistTable)
         {
             alchemy.isTableOpen = !alchemy.isTableOpen;
             sound.playClick();
@@ -78,14 +80,13 @@ bool PlayerInteractionController::handleUseAction(Player& player,
     {
         if (placement.tryPickupFurniture(house, player, inv, chests, furniture, floatingTexts, itemDB, nearbyChest, nearbyFurnitureIdx, &droppedItems))
         {
-            player.playAction(activeItem.id == "axe" ? PlayerAction::Axe : PlayerAction::Pickaxe);
+            player.playAction(activeItem.id == ItemId::Axe ? PlayerAction::Axe : PlayerAction::Pickaxe);
             return true;
         }
     }
 
-    // 5. Установка мебели из рук перед собой (сундук, кровать, котел, стол, ковер)
-    if (activeItem.id == "chest" || activeItem.id == "bed" || activeItem.id == "alchemist_table" ||
-        activeItem.id == "cauldron" || activeItem.id == "carpet")
+    // 5. Установка мебели из рук перед собой
+    if (itemDB.isFurniture(activeItem.id))
     {
         if (placement.tryPlaceFurniture(activeItem.id, house, world, player, inv, chests, furniture, floatingTexts, itemDB))
         {
@@ -94,7 +95,7 @@ bool PlayerInteractionController::handleUseAction(Player& player,
     }
 
     // 6. Набор воды во флакон
-    if (activeItem.id == "empty_flask")
+    if (activeItem.id == ItemId::EmptyFlask)
     {
         sf::Vector2i tt = player.getTargetTileCoords();
         int pcx = tt.x;
@@ -103,8 +104,8 @@ bool PlayerInteractionController::handleUseAction(Player& player,
         {
             if (world.map[pcy][pcx].type == 2) // Вода
             {
-                inv.removeItem("empty_flask", 1);
-                inv.addItem("water_flask", 1, 99);
+                inv.removeItem(ItemId::EmptyFlask, 1);
+                inv.addItem(ItemId::WaterFlask, 1, itemDB.getMaxStack(ItemId::WaterFlask));
                 sound.playWater();
                 FloatingText ft;
                 ft.text = "+1 Флакон с чистой водой";
@@ -118,7 +119,7 @@ bool PlayerInteractionController::handleUseAction(Player& player,
     }
 
     // 6.5. Лейка: пополнение у пруда или проверка на пустую лейку
-    if (activeItem.id == "watering_can" && !house.isInside)
+    if (activeItem.id == ItemId::WateringCan && !house.isInside)
     {
         sf::Vector2i tt = player.getTargetTileCoords();
         if (tt.x >= 0 && tt.x < World::WIDTH && tt.y >= 0 && tt.y < World::HEIGHT)
@@ -168,25 +169,25 @@ bool PlayerInteractionController::handleUseAction(Player& player,
     float forSave  = skills ? skills->getForagingEnergySaveChance() : 0.f;
 
     bool acted = false;
-    if (activeItem.id == "hoe") {
+    if (activeItem.id == ItemId::Hoe) {
         player.playAction(PlayerAction::Hoe);
         if (!rollSaveEnergy(herbSave)) player.useEnergy(2.f);
         sound.playHoe();
         acted = true;
     }
-    else if (activeItem.id == "watering_can") {
+    else if (activeItem.id == ItemId::WateringCan) {
         player.playAction(PlayerAction::Water);
         if (!rollSaveEnergy(herbSave)) player.useEnergy(1.f);
         sound.playWater();
         acted = true;
     }
-    else if (activeItem.id == "axe") {
+    else if (activeItem.id == ItemId::Axe) {
         player.playAction(PlayerAction::Axe);
         if (!rollSaveEnergy(forSave)) player.useEnergy(2.f);
         sound.playAxe();
         acted = true;
     }
-    else if (activeItem.id == "pickaxe") {
+    else if (activeItem.id == ItemId::Pickaxe) {
         player.playAction(PlayerAction::Pickaxe);
         if (!rollSaveEnergy(forSave)) player.useEnergy(2.f);
         sound.playPickaxe();
@@ -238,122 +239,98 @@ bool PlayerInteractionController::handleConsumeOrUseItem(Player& player,
     const Item& itm = inv.getSlot(activeSlot);
     if (itm.isEmpty()) return false;
 
+    const ItemData* data = itemDB.find(itm.id);
+    if (!data) return false;
+
     sf::Vector2f ppos = player.shape.getPosition();
-    const float qMult = getPotionQualityMultiplier(itm.quality);
-    const std::string qTag = getQualityTag(itm.quality);
 
-    struct PotionSpec {
-        const char* id;
-        float energy;
-        bool protectSleep;
-        float regenTime;
-        float regenRate;
-        float speedTime;
-        const char* name;
-        sf::Color color;
-        float ftTime;
-    };
-
-    static const PotionSpec potions[] = {
-        { "chamomile_decoction",  20.f, true,   0.f, 0.f,  0.f, "Ромашковый отвар",    sf::Color(160, 255, 170), 2.0f },
-        { "chamomile_tea",        45.f, true,  30.f, 1.0f, 0.f, "Ромашковый чай",      sf::Color(160, 255, 170), 2.0f },
-        { "chamomile_tincture",   75.f, true,  30.f, 3.0f, 0.f, "Настойка ромашки",    sf::Color(140, 255, 180), 2.2f },
-        { "berry_juice",          35.f, false,  0.f, 0.f,  0.f, "Ягодный морс",        sf::Color(255, 150, 190), 1.6f },
-        { "berry_decoction",      70.f, false,  0.f, 0.f,  0.f, "Спелый взвар",        sf::Color(255, 130, 180), 1.8f },
-        { "berry_elixir",        110.f, false,  0.f, 0.f,  0.f, "Ягодный эликсир",     sf::Color(255, 100, 170), 2.0f },
-        { "forest_infusion",      40.f, true,   0.f, 0.f,  0.f, "Лесной сбор",         sf::Color(200, 160, 255), 1.8f },
-        { "tonic_infusion",       80.f, true,  30.f, 2.0f, 0.f, "Тонизирующий настой", sf::Color(210, 150, 255), 2.0f },
-        { "grand_nectar",        120.f, true,  30.f, 3.0f, 60.f,"Великий нектар",      sf::Color(225, 170, 255), 2.5f },
-        { "energy_potion",        50.f, false,  0.f, 0.f,  0.f, "Энергетик",           sf::Color(120, 255, 140), 1.5f },
-        { "speed_potion",          0.f, false,  0.f, 0.f, 30.f, "Зелье скорости",      sf::Color(255, 230,  90), 1.5f }
-    };
-
-    for (const auto& p : potions)
+    // 1. Расходники и зелья (данные из data/items.json -> consumable)
+    if (data->consumable.isConsumable)
     {
-        if (itm.id == p.id)
-        {
-            inv.removeFromSlot(activeSlot, 1);
-            inv.addItem("empty_flask", 1, 99);
-            if (skills) skills->stats.potionsUsed++;
+        const auto& c = data->consumable;
+        const float qMult = getPotionQualityMultiplier(itm.quality);
+        const std::string qTag = getQualityTag(itm.quality);
 
-            int healed = static_cast<int>(std::round(p.energy * qMult));
-            if (healed > 0) player.restoreEnergy(static_cast<float>(healed));
-            if (p.protectSleep) player.chamomileProtection = true;
-            if (p.regenTime > 0.f)
-            {
-                player.regenTimer = p.regenTime * qMult;
-                player.regenRate = p.regenRate;
-            }
-            if (p.speedTime > 0.f)
-            {
-                player.speedBuffTimer = p.speedTime * qMult;
-            }
-
-            std::string msg = std::string(p.name) + qTag + ":";
-            if (healed > 0) msg += " +" + std::to_string(healed) + " Энергии";
-            if (p.speedTime > 0.f) msg += " +40% Скорости (" + std::to_string(static_cast<int>(std::round(p.speedTime * qMult))) + "с)";
-            if (p.regenTime > 0.f) msg += ", Регенерация";
-            if (p.protectSleep) msg += ", Защита сна";
-
-            FloatingText ft;
-            ft.text = msg;
-            ft.position = ppos;
-            ft.color = p.color;
-            ft.timer = p.ftTime;
-            floatingTexts.push_back(ft);
-            return true;
-        }
-    }
-
-    if (itm.id == "growth_potion")
-    {
         inv.removeFromSlot(activeSlot, 1);
-        inv.addItem("empty_flask", 1, 99);
-        if (skills) skills->stats.potionsUsed++;
-
-        // Качественное зелье роста охватывает больший радиус грядок (2 -> 3 при золотом)
-        int radius = (itm.quality == ItemQuality::Gold) ? 3 : 2;
-        sf::Vector2i tc = player.getTileCoords();
-        for (int dy = -radius; dy <= radius; dy++)
+        if (c.returnsEmptyFlask)
         {
-            for (int dx = -radius; dx <= radius; dx++)
+            inv.addItem(ItemId::EmptyFlask, 1, itemDB.getMaxStack(ItemId::EmptyFlask));
+            if (skills) skills->stats.potionsUsed++;
+        }
+
+        int healed = static_cast<int>(std::round(c.energy * qMult));
+        if (healed > 0) player.restoreEnergy(static_cast<float>(healed));
+        if (c.protectSleep) player.chamomileProtection = true;
+        if (c.regenTime > 0.f)
+        {
+            player.regenTimer = c.regenTime * qMult;
+            player.regenRate = c.regenRate;
+        }
+        if (c.speedTime > 0.f)
+        {
+            player.speedBuffTimer = c.speedTime * qMult;
+            player.speedBuffMult = c.speedMult;
+        }
+
+        if (c.growthRadius > 0)
+        {
+            int radius = (itm.quality == ItemQuality::Gold) ? (c.growthRadius + 1) : c.growthRadius;
+            sf::Vector2i tc = player.getTileCoords();
+            for (int dy = -radius; dy <= radius; dy++)
             {
-                int tx = tc.x + dx;
-                int ty = tc.y + dy;
-                if (tx >= 0 && tx < World::WIDTH && ty >= 0 && ty < World::HEIGHT)
+                for (int dx = -radius; dx <= radius; dx++)
                 {
-                    if (world.map[ty][tx].plantStage > 0 && world.map[ty][tx].plantStage < 4)
+                    int tx = tc.x + dx;
+                    int ty = tc.y + dy;
+                    if (tx >= 0 && tx < World::WIDTH && ty >= 0 && ty < World::HEIGHT)
                     {
-                        world.map[ty][tx].plantStage = 4; // Мгновенный урожай
+                        if (world.map[ty][tx].plantStage > 0 && world.map[ty][tx].plantStage < 4)
+                        {
+                            world.map[ty][tx].plantStage = 4; // Мгновенный урожай
+                        }
                     }
                 }
             }
         }
 
-        FloatingText ft;
-        ft.text = "Эликсир роста" + qTag + ": Посевы созрели!";
-        ft.position = ppos;
-        ft.color = sf::Color(230, 160, 255);
-        ft.timer = 1.8f;
-        floatingTexts.push_back(ft);
-        return true;
-    }
-    else if (itm.id == "berry")
-    {
-        inv.removeFromSlot(activeSlot, 1);
-        int heal = static_cast<int>(std::round(15.f * qMult));
-        player.restoreEnergy(static_cast<float>(heal));
+        std::string msg;
+        if (!c.customMessage.empty())
+        {
+            msg = data->name + qTag + ": " + c.customMessage;
+        }
+        else if (!c.returnsEmptyFlask && healed > 0 && !c.protectSleep && c.regenTime <= 0.f && c.speedTime <= 0.f)
+        {
+            msg = "+" + std::to_string(healed) + " Энергии" + qTag;
+        }
+        else
+        {
+            msg = data->name + qTag + ":";
+            if (healed > 0) msg += " +" + std::to_string(healed) + " Энергии";
+            if (c.speedTime > 0.f)
+            {
+                int pct = static_cast<int>(std::round((c.speedMult - 1.f) * 100.f));
+                msg += " +" + std::to_string(pct) + "% Скорости (" +
+                       std::to_string(static_cast<int>(std::round(c.speedTime * qMult))) + "с)";
+            }
+            if (c.regenTime > 0.f) msg += ", Регенерация";
+            if (c.protectSleep) msg += ", Защита сна";
+        }
 
         FloatingText ft;
-        ft.text = "+" + std::to_string(heal) + " Энергии" + qTag;
+        ft.text = msg;
         ft.position = ppos;
-        ft.color = sf::Color(255, 180, 200);
-        ft.timer = 1.2f;
+        ft.color = sf::Color(
+            static_cast<std::uint8_t>(c.floatingColor[0]),
+            static_cast<std::uint8_t>(c.floatingColor[1]),
+            static_cast<std::uint8_t>(c.floatingColor[2])
+        );
+        ft.timer = c.floatingDuration;
         floatingTexts.push_back(ft);
         return true;
     }
-    else if (itm.id == "chest" || itm.id == "bed" || itm.id == "alchemist_table" ||
-             itm.id == "cauldron" || itm.id == "carpet")
+
+    // 2. Размещение мебели из рук по ПКМ
+    if (data->furniture.isFurniture)
     {
         return placement.tryPlaceFurniture(itm.id, house, world, player, inv, chests, furniture, floatingTexts, itemDB);
     }

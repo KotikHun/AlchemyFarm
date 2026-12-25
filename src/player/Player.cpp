@@ -150,7 +150,11 @@ void Player::update(float dt, float windowWidth, float windowHeight,
     if (speedBuffTimer > 0.f)
     {
         speedBuffTimer -= dt;
-        if (speedBuffTimer < 0.f) speedBuffTimer = 0.f;
+        if (speedBuffTimer <= 0.f)
+        {
+            speedBuffTimer = 0.f;
+            speedBuffMult = 1.4f;
+        }
     }
 
     // Регенерация энергии от ромашковых настоек
@@ -168,7 +172,7 @@ void Player::update(float dt, float windowWidth, float windowHeight,
     float currentSpeed = SPEED;
     if (speedBuffTimer > 0.f)
     {
-        currentSpeed *= 1.4f; // Бафф от зелья скорости
+        currentSpeed *= speedBuffMult; // Бафф от зелья скорости
     }
     else if (isExhausted)
     {

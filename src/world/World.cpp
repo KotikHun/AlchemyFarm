@@ -1,4 +1,5 @@
 #include "world/World.hpp"
+#include "items/ItemIds.hpp"
 #include "core/SoundManager.hpp"
 #include "player/SkillSystem.hpp"
 #include <iostream>
@@ -1147,10 +1148,10 @@ void World::interact(Player& player, const std::string& itemId, Inventory& inv, 
 
             if (tile.cropType == 1)
             {
-                droppedItems.push_back(DroppedItem{ Item{ "chamomile", 2, q }, { dropX, dropY }, 0.f });
+                droppedItems.push_back(DroppedItem{ Item{ ItemId::Chamomile, 2, q }, { dropX, dropY }, 0.f });
                 if (rand() % 100 < 40)
                 {
-                    droppedItems.push_back(DroppedItem{ Item{ "chamomile_seeds", 1 }, { dropX + 8.f, dropY - 8.f }, 0.f });
+                    droppedItems.push_back(DroppedItem{ Item{ ItemId::ChamomileSeeds, 1 }, { dropX + 8.f, dropY - 8.f }, 0.f });
                 }
                 if (skills)
                 {
@@ -1163,10 +1164,10 @@ void World::interact(Player& player, const std::string& itemId, Inventory& inv, 
             }
             else
             {
-                droppedItems.push_back(DroppedItem{ Item{ "berry", 2, q }, { dropX, dropY }, 0.f });
+                droppedItems.push_back(DroppedItem{ Item{ ItemId::Berry, 2, q }, { dropX, dropY }, 0.f });
                 if (rand() % 100 < 30)
                 {
-                    droppedItems.push_back(DroppedItem{ Item{ "seeds", 1 }, { dropX + 8.f, dropY - 8.f }, 0.f });
+                    droppedItems.push_back(DroppedItem{ Item{ ItemId::Seeds, 1 }, { dropX + 8.f, dropY - 8.f }, 0.f });
                 }
                 if (skills)
                 {
@@ -1304,13 +1305,13 @@ void World::interact(Player& player, const std::string& itemId, Inventory& inv, 
         }
         else if (obj->type == ObjectType::Weed)
         {
-            if (itemId == "hoe" || itemId == "axe" || itemId.empty())
+            if (itemId == ItemId::Hoe || itemId == ItemId::Axe || itemId.empty())
             {
                 obj->hp--;
                 if (obj->hp <= 0)
                 {
                     removeObjectAt(targetX, targetY);
-                    droppedItems.push_back(DroppedItem{ Item{ "fiber", 1 }, dropPos, 0.f });
+                    droppedItems.push_back(DroppedItem{ Item{ ItemId::Fiber, 1 }, dropPos, 0.f });
                     if (sound) sound->playRustle();
                     if (skills) skills->stats.weedsCleared++;
                     grantXp(SkillType::Foraging, 2);
@@ -1338,7 +1339,7 @@ void World::interact(Player& player, const std::string& itemId, Inventory& inv, 
         floatingTexts->push_back(ft);
     };
 
-    if (itemId == "hoe")
+    if (itemId == ItemId::Hoe)
     {
         if (t.type == 4)
         {
@@ -1375,7 +1376,7 @@ void World::interact(Player& player, const std::string& itemId, Inventory& inv, 
             showNotice("Тропинку нельзя разрушить!");
         }
     }
-    else if (itemId == "seeds" || itemId == "chamomile_seeds")
+    else if (itemId == ItemId::Seeds || itemId == ItemId::ChamomileSeeds)
     {
         if (t.type == 1 && !isPlotUnlocked(t.plotId))
         {
@@ -1395,7 +1396,7 @@ void World::interact(Player& player, const std::string& itemId, Inventory& inv, 
                 return;
             }
             t.plantStage = 1; // Посадка (Стадия 1: семена ягод или ромашки)
-            t.cropType = (itemId == "chamomile_seeds") ? 1 : 0;
+            t.cropType = (itemId == ItemId::ChamomileSeeds) ? 1 : 0;
             t.daysGrown = 0;
             t.emptyDays = 0;
             inv.removeItem(itemId, 1);
@@ -1406,7 +1407,7 @@ void World::interact(Player& player, const std::string& itemId, Inventory& inv, 
             grantXp(SkillType::Herbalism, 2);
         }
     }
-    else if (itemId == "acorn")
+    else if (itemId == ItemId::Acorn)
     {
         // Посадка дубового желудя (строго на свободную траву, не на грядку/забор и с отступом 3x3)
         if (inv.countItem("acorn") > 0)

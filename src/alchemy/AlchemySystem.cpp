@@ -1,206 +1,82 @@
 #include "alchemy/AlchemySystem.hpp"
+#include "items/ItemIds.hpp"
+#include <nlohmann/json.hpp>
+#include <fstream>
+#include <iostream>
 
 AlchemySystem::AlchemySystem()
 {
-    // =========================================================================
-    // 1. РОМАШКОВАЯ ЛИНЕЙКА (Защита от бессонницы + Регенерация)
-    // =========================================================================
-    // 1.1 Ромашковый отвар (Слабая насыщенность) — сырье
+    loadRecipesFromFile("data/recipes.json");
+}
+
+bool AlchemySystem::loadRecipesFromFile(const std::string& path)
+{
+    std::ifstream file(path);
+    if (!file.is_open())
     {
-        PotionRecipe r;
-        r.resultId = "chamomile_decoction";
-        r.name = "Ромашковый отвар";
-        r.baseId = "water_flask";
-        r.requiredIngredients = { {"chamomile", 2} };
-        r.description = "Легкий золотистый отвар из цветков ромашки в изящной колбочке. Защищает от бессонной ночи.";
-        r.effectText = "+20 сил сейчас + 100% энергии утром даже при обмороке";
-        r.formulaText = "2 Ромашки";
-        r.discovered = true;
-        recipes.push_back(r);
-    }
-    // 1.2 Ромашковый отвар (Слабая насыщенность) — из пыльцы
-    {
-        PotionRecipe r;
-        r.resultId = "chamomile_decoction";
-        r.name = "Ромашковый отвар (из пыльцы)";
-        r.baseId = "water_flask";
-        r.requiredIngredients = { {"chamomile_powder", 1} };
-        r.description = "Быстрый отвар из тонко перетертой ромашковой пыльцы.";
-        r.effectText = "+20 сил сейчас + 100% энергии утром даже при обмороке";
-        r.formulaText = "1 Ромашковая пыльца";
-        r.discovered = false;
-        recipes.push_back(r);
+        std::cerr << "AlchemySystem: cannot open " << path << std::endl;
+        return false;
     }
 
-    // 1.3 Густой ромашковый чай (Средняя насыщенность) — сырье
+    nlohmann::json j;
+    try
     {
-        PotionRecipe r;
-        r.resultId = "chamomile_tea";
-        r.name = "Густой ромашковый чай";
-        r.baseId = "water_flask";
-        r.requiredIngredients = { {"chamomile", 4} };
-        r.description = "Янтарно-медовый настой ромашки в трапециевидной колбе. Дарит глубокий отдых и восстанавливает дыхание.";
-        r.effectText = "+45 сил сейчас + регенерация (+1/сек на 30 сек) + 100% энергии утром";
-        r.formulaText = "4 Ромашки";
-        r.discovered = false;
-        recipes.push_back(r);
+        file >> j;
     }
-    // 1.4 Густой ромашковый чай (Средняя насыщенность) — из пыльцы
+    catch (const std::exception& e)
     {
-        PotionRecipe r;
-        r.resultId = "chamomile_tea";
-        r.name = "Густой ромашковый чай (из пыльцы)";
-        r.baseId = "water_flask";
-        r.requiredIngredients = { {"chamomile_powder", 2} };
-        r.description = "Концентрированный чай на ромашковой пыльце.";
-        r.effectText = "+45 сил сейчас + регенерация (+1/сек на 30 сек) + 100% энергии утром";
-        r.formulaText = "2 Ромашковой пыльцы";
-        r.discovered = false;
-        recipes.push_back(r);
+        std::cerr << "AlchemySystem: JSON parse error: " << e.what() << std::endl;
+        return false;
     }
 
-    // 1.5 Истинная настойка ромашки (Максимальная насыщенность) — только порошок
+    recipes.clear();
+    if (j.contains("cauldronRecipes") && j["cauldronRecipes"].is_array())
     {
-        PotionRecipe r;
-        r.resultId = "chamomile_tincture";
-        r.name = "Истинная настойка ромашки";
-        r.baseId = "water_flask";
-        r.requiredIngredients = { {"chamomile_powder", 3} };
-        r.description = "Изумрудный концентрат максимальной насыщенности из ромашковой пыльцы в массивном флаконе.";
-        r.effectText = "+75 сил сейчас + мощная регенерация (+3/сек на 30 сек) + 100% энергии утром";
-        r.formulaText = "3 Ромашковой пыльцы";
-        r.discovered = false;
-        recipes.push_back(r);
+        for (const auto& rj : j["cauldronRecipes"])
+        {
+            PotionRecipe r;
+            r.resultId = rj.value("resultId", "");
+            r.name = rj.value("name", "");
+            r.baseId = rj.value("baseId", std::string(ItemId::WaterFlask));
+            r.description = rj.value("description", "");
+            r.effectText = rj.value("effectText", "");
+            r.formulaText = rj.value("formulaText", "");
+            r.discovered = rj.value("discovered", false);
+
+            if (rj.contains("ingredients") && rj["ingredients"].is_object())
+            {
+                for (auto it = rj["ingredients"].begin(); it != rj["ingredients"].end(); ++it)
+                {
+                    int qty = it.value().get<int>();
+                    if (qty > 0)
+                    {
+                        r.requiredIngredients[it.key()] = qty;
+                    }
+                }
+            }
+
+            if (!r.resultId.empty() && !r.requiredIngredients.empty())
+            {
+                recipes.push_back(std::move(r));
+            }
+        }
     }
 
-    // =========================================================================
-    // 2. ЯГОДНАЯ ЛИНЕЙКА (Мгновенные всплески бодрости)
-    // =========================================================================
-    // 2.1 Ягодный морс (Слабая насыщенность) — сырье
+    grindingRecipes.clear();
+    if (j.contains("grindingRecipes") && j["grindingRecipes"].is_array())
     {
-        PotionRecipe r;
-        r.resultId = "berry_juice";
-        r.name = "Ягодный морс";
-        r.baseId = "water_flask";
-        r.requiredIngredients = { {"berry", 2} };
-        r.description = "Освежающий кисло-сладкий напиток из лесных ягод в маленькой колбе.";
-        r.effectText = "+35 энергии мгновенно";
-        r.formulaText = "2 Ягоды";
-        r.discovered = true;
-        recipes.push_back(r);
-    }
-    // 2.2 Ягодный морс (Слабая насыщенность) — из порошка
-    {
-        PotionRecipe r;
-        r.resultId = "berry_juice";
-        r.name = "Ягодный морс (из порошка)";
-        r.baseId = "water_flask";
-        r.requiredIngredients = { {"berry_powder", 1} };
-        r.description = "Быстрый ягодный морс из перетертых ягод.";
-        r.effectText = "+35 энергии мгновенно";
-        r.formulaText = "1 Ягодный порошок";
-        r.discovered = false;
-        recipes.push_back(r);
+        for (const auto& gj : j["grindingRecipes"])
+        {
+            std::string inputId = gj.value("inputId", "");
+            std::string outputId = gj.value("outputId", "");
+            if (!inputId.empty() && !outputId.empty())
+            {
+                grindingRecipes[inputId] = outputId;
+            }
+        }
     }
 
-    // 2.3 Спелый ягодный взвар (Средняя насыщенность) — сырье
-    {
-        PotionRecipe r;
-        r.resultId = "berry_decoction";
-        r.name = "Спелый ягодный взвар";
-        r.baseId = "water_flask";
-        r.requiredIngredients = { {"berry", 4} };
-        r.description = "Насыщенный рубиновый взвар из спелых ягод в конической колбе. Быстро возвращает силы.";
-        r.effectText = "+70 энергии мгновенно";
-        r.formulaText = "4 Ягоды";
-        r.discovered = false;
-        recipes.push_back(r);
-    }
-    // 2.4 Спелый ягодный взвар (Средняя насыщенность) — из порошка
-    {
-        PotionRecipe r;
-        r.resultId = "berry_decoction";
-        r.name = "Спелый ягодный взвар (из порошка)";
-        r.baseId = "water_flask";
-        r.requiredIngredients = { {"berry_powder", 2} };
-        r.description = "Густой ягодный взвар из двух мер ягодного порошка.";
-        r.effectText = "+70 энергии мгновенно";
-        r.formulaText = "2 Ягодных порошка";
-        r.discovered = false;
-        recipes.push_back(r);
-    }
-
-    // 2.5 Концентрированный ягодный эликсир (Максимальная насыщенность) — только порошок
-    {
-        PotionRecipe r;
-        r.resultId = "berry_elixir";
-        r.name = "Концентрированный ягодный эликсир";
-        r.baseId = "water_flask";
-        r.requiredIngredients = { {"berry_powder", 3} };
-        r.description = "Густой фиолетово-малиновый эликсир предельной насыщенности в тяжелом флаконе.";
-        r.effectText = "+110 энергии мгновенно";
-        r.formulaText = "3 Ягодных порошка";
-        r.discovered = false;
-        recipes.push_back(r);
-    }
-
-    // =========================================================================
-    // 3. КОМБИНИРОВАННАЯ ЛИНЕЙКА (Ягода + Ромашка)
-    // =========================================================================
-    // 3.1 Лесной сбор (Слабая насыщенность)
-    {
-        PotionRecipe r;
-        r.resultId = "forest_infusion";
-        r.name = "Лесной сбор";
-        r.baseId = "water_flask";
-        r.requiredIngredients = { {"berry", 1}, {"chamomile", 1} };
-        r.description = "Гармоничный настой из лесных ягод и ромашки в компактной колбе.";
-        r.effectText = "+40 энергии + 100% энергии на следующее утро";
-        r.formulaText = "1 Ягода + 1 Ромашка";
-        r.discovered = false;
-        recipes.push_back(r);
-    }
-
-    // 3.2 Тонизирующий настой (Средняя насыщенность) — сырье
-    {
-        PotionRecipe r;
-        r.resultId = "tonic_infusion";
-        r.name = "Тонизирующий настой";
-        r.baseId = "water_flask";
-        r.requiredIngredients = { {"berry", 2}, {"chamomile", 2} };
-        r.description = "Благородный сиреневый настой в колбе-трапеции. Бодрит тело и защищает от усталости.";
-        r.effectText = "+80 энергии + регенерация (+2/сек) + 100% энергии утром";
-        r.formulaText = "2 Ягоды + 2 Ромашки";
-        r.discovered = false;
-        recipes.push_back(r);
-    }
-    // 3.3 Тонизирующий настой (Средняя насыщенность) — порошки
-    {
-        PotionRecipe r;
-        r.resultId = "tonic_infusion";
-        r.name = "Тонизирующий настой (из порошков)";
-        r.baseId = "water_flask";
-        r.requiredIngredients = { {"berry_powder", 1}, {"chamomile_powder", 1} };
-        r.description = "Тонизирующий настой на тонких порошках ягод и ромашки.";
-        r.effectText = "+80 энергии + регенерация (+2/сек) + 100% энергии утром";
-        r.formulaText = "1 Ягодный порошок + 1 Ромашковая пыльца";
-        r.discovered = false;
-        recipes.push_back(r);
-    }
-
-    // 3.4 Великий алхимический нектар (Максимальная насыщенность) — порошки
-    {
-        PotionRecipe r;
-        r.resultId = "grand_nectar";
-        r.name = "Великий алхимический нектар";
-        r.baseId = "water_flask";
-        r.requiredIngredients = { {"berry_powder", 2}, {"chamomile_powder", 2} };
-        r.description = "Шедевр алхимии из двух порошков высшей очистки. Густой сияющий нектар в квадратном флаконе.";
-        r.effectText = "+120 энергии + регенерация (+3/сек) + скорость +40% + 100% утром";
-        r.formulaText = "2 Ягодных порошка + 2 Ромашковой пыльцы";
-        r.discovered = false;
-        recipes.push_back(r);
-    }
+    return true;
 }
 
 const PotionRecipe* AlchemySystem::findMatchingRecipe() const
@@ -235,7 +111,7 @@ bool AlchemySystem::tryStartBrewing(std::string& outError)
 {
     if (isBrewing) return false;
 
-    if (cauldronBase.id != "water_flask")
+    if (cauldronBase.id != ItemId::WaterFlask)
     {
         outError = "В центре котла должен быть флакон с чистой водой!";
         return false;
@@ -339,43 +215,47 @@ BrewResult AlchemySystem::finishBrewing(float doubleBrewChance, float upgradeQua
         res.success = false;
         res.resultId = "";
         res.message = "Варка не удалась! Неизвестный рецепт (смесь сгорела).";
-        cauldronBase = Item{ "empty_flask", 1 }; // Остался только пустой флакон
+        cauldronBase = Item{ ItemId::EmptyFlask, 1 }; // Остался только пустой флакон
     }
 
     return res;
 }
 
-bool AlchemySystem::canGrind() const
+bool AlchemySystem::canGrind(int maxOutputStack) const
 {
     if (mortarInput.isEmpty()) return false;
     std::string resId = getGrindResultId();
     if (resId.empty()) return false;
 
-    // Выходная ячейка должна быть свободна или содержать тот же порошок того же качества (не более 99)
     if (!mortarOutput.isEmpty())
     {
-        if (mortarOutput.id != resId || mortarOutput.quality != mortarInput.quality || mortarOutput.count >= 99)
+        if (mortarOutput.id != resId || mortarOutput.quality != mortarInput.quality || mortarOutput.count >= maxOutputStack)
             return false;
     }
     return true;
 }
 
-std::string AlchemySystem::getGrindResultId() const
+std::string AlchemySystem::getGrindResultFor(const std::string& inputId) const
 {
-    if (mortarInput.id == "berry") return "berry_powder";
-    if (mortarInput.id == "fiber") return "herbal_powder";
-    if (mortarInput.id == "chamomile") return "chamomile_powder";
+    auto it = grindingRecipes.find(inputId);
+    if (it != grindingRecipes.end())
+        return it->second;
     return "";
 }
 
-void AlchemySystem::startGrinding()
+std::string AlchemySystem::getGrindResultId() const
 {
-    if (!canGrind() || isGrinding) return;
+    return getGrindResultFor(mortarInput.id);
+}
+
+void AlchemySystem::startGrinding(int maxOutputStack)
+{
+    if (!canGrind(maxOutputStack) || isGrinding) return;
     isGrinding = true;
     grindTimer = 0.f;
 }
 
-bool AlchemySystem::finishGrinding()
+bool AlchemySystem::finishGrinding(int maxOutputStack)
 {
     if (!isGrinding) return false;
     isGrinding = false;
@@ -386,7 +266,7 @@ bool AlchemySystem::finishGrinding()
 
     // Защита: если выходная ячейка занята другим предметом / другим качеством или переполнена, не тратим сырьё
     if (!mortarOutput.isEmpty() &&
-        (mortarOutput.id != resId || mortarOutput.quality != mortarInput.quality || mortarOutput.count >= 99))
+        (mortarOutput.id != resId || mortarOutput.quality != mortarInput.quality || mortarOutput.count >= maxOutputStack))
     {
         return false;
     }

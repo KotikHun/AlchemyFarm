@@ -180,6 +180,9 @@
     <ClInclude Include="src\items\ItemDatabase.hpp">
       <Filter>src\items</Filter>
     </ClInclude>
+    <ClInclude Include="src\items\ItemIds.hpp">
+      <Filter>src\items</Filter>
+    </ClInclude>
     <ClInclude Include="src\items\PlacementSystem.hpp">
       <Filter>src\items</Filter>
     </ClInclude>

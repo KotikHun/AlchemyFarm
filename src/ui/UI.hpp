@@ -28,8 +28,10 @@ struct UI {
     // Шрифт
     sf::Font font;
 
-    // Текстуры иконок предметов
+    // Текстуры иконок предметов и фоллбэки из ItemDatabase
     std::map<std::string, sf::Texture> itemIcons;
+    std::map<std::string, sf::Color> fallbackColors;
+    std::map<std::string, std::string> fallbackLetters;
 
     // Элементы хотбара
     sf::RectangleShape hotbarBg;
@@ -72,8 +74,9 @@ struct UI {
     UI();
 
     void loadIcon(const std::string& id, const std::string& path);
-    static sf::Color getItemColor(const std::string& id);
-    static std::string getItemLetter(const std::string& id);
+    void loadIconsFromDatabase(const ItemDatabase& itemDB);
+    sf::Color getFallbackColor(const std::string& id) const;
+    std::string getFallbackLetter(const std::string& id) const;
 
     void drawItemIcon(sf::RenderWindow& window, float x, float y, const Item& item, float targetSlotSize = SLOT_SIZE) const;
     void drawDroppedItem(sf::RenderWindow& window, const DroppedItem& drop);

@@ -163,7 +163,7 @@ struct Game {
     void initDailyQuests(int day) { quests.initDailyQuests(day); }
     void initShopCatalog() { quests.initShopCatalog(); }
     void handleOrdersBoardEvents(const sf::Event& event) {
-        quests.handleEvents(event, getMouseVirtualCoords(), inv, player, sound, floatingTexts, &skills);
+        quests.handleEvents(event, getMouseVirtualCoords(), inv, itemDB, player, sound, floatingTexts, &skills);
     }
 
     sf::Clock clock;
@@ -191,7 +191,7 @@ private:
         return placement.tryPickupFurniture(house, player, inv, chests, furniture, floatingTexts, itemDB, nearbyChest, nearbyFurnitureIdx, &droppedItems);
     }
     void drawPlacementGrid(sf::RenderWindow& window) {
-        placement.drawPlacementGrid(window, inv, activeSlot, player, house, world, chests, furniture, getMouseWorldPixel());
+        placement.drawPlacementGrid(window, inv, activeSlot, player, house, world, chests, furniture, itemDB, getMouseWorldPixel());
     }
     void drawFurniturePiece(sf::RenderWindow& window, const Furniture& f) {
         placement.drawFurniturePiece(window, f);
