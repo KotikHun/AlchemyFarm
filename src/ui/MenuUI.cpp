@@ -1,4 +1,5 @@
 #include "ui/MenuUI.hpp"
+#include "core/GameConstants.hpp"
 #include "ui/UIUtils.hpp"
 #include "core/SaveManager.hpp"
 #include <cmath>
@@ -95,8 +96,8 @@ sf::FloatRect MenuUI::getSavesBackButtonRect()
 {
     float winW = 580.f;
     float winH = 540.f;
-    float winX = (960.f - winW) / 2.f;
-    float winY = (800.f - winH) / 2.f;
+    float winX = (GameConst::VIRTUAL_WIDTH - winW) / 2.f;
+    float winY = (GameConst::VIRTUAL_HEIGHT - winH) / 2.f;
     float backW = 180.f;
     float backH = 40.f;
     float backX = winX + (winW - backW) / 2.f;
@@ -108,8 +109,8 @@ sf::FloatRect MenuUI::getSavesActionBtnRect(int slotIndex)
 {
     float winW = 580.f;
     float winH = 540.f;
-    float winX = (960.f - winW) / 2.f;
-    float winY = (800.f - winH) / 2.f;
+    float winX = (GameConst::VIRTUAL_WIDTH - winW) / 2.f;
+    float winY = (GameConst::VIRTUAL_HEIGHT - winH) / 2.f;
     float slotY = winY + 82.f + slotIndex * 116.f;
     float slotW = winW - 40.f;
     float slotH = 98.f;
@@ -125,8 +126,8 @@ sf::FloatRect MenuUI::getSavesDeleteBtnRect(int slotIndex)
 {
     float winW = 580.f;
     float winH = 540.f;
-    float winX = (960.f - winW) / 2.f;
-    float winY = (800.f - winH) / 2.f;
+    float winX = (GameConst::VIRTUAL_WIDTH - winW) / 2.f;
+    float winY = (GameConst::VIRTUAL_HEIGHT - winH) / 2.f;
     float slotY = winY + 82.f + slotIndex * 116.f;
     float slotW = winW - 40.f;
     float slotH = 98.f;
@@ -142,8 +143,8 @@ sf::FloatRect MenuUI::getSavesEmptyBtnRect(int slotIndex)
 {
     float winW = 580.f;
     float winH = 540.f;
-    float winX = (960.f - winW) / 2.f;
-    float winY = (800.f - winH) / 2.f;
+    float winX = (GameConst::VIRTUAL_WIDTH - winW) / 2.f;
+    float winY = (GameConst::VIRTUAL_HEIGHT - winH) / 2.f;
     float slotY = winY + 82.f + slotIndex * 116.f;
     float slotW = winW - 40.f;
     float slotH = 98.f;

@@ -1,7 +1,8 @@
 #pragma once
 
 #include <SFML/Graphics.hpp>
-#include <vector>
+#include <cmath>
+#include "core/GameConstants.hpp"
 
 // ============================================
 // ДЕРЕВО (OAK TREE)
@@ -25,8 +26,17 @@ struct Tree {
         t.hp = hp;
         t.stage = stage;
         t.daysGrown = (stage == 2) ? 7 : 0;
-        t.position = sf::Vector2f(trunkTx * 32.f - 48.f, trunkTy * 32.f - 110.f);
+        t.position = sf::Vector2f(trunkTx * GameConst::TILE_SIZE - 48.f,
+                                  trunkTy * GameConst::TILE_SIZE - 110.f);
         return t;
+    }
+
+    // Координаты тайла основания ствола
+    sf::Vector2i getTileCoords(float tileSize = GameConst::TILE_SIZE) const {
+        return {
+            static_cast<int>(std::round((position.x + 48.f) / tileSize)),
+            static_cast<int>(std::round((position.y + 110.f) / tileSize))
+        };
     }
 
     // Коллизия ствола — ровно 1 тайл (32x32), откуда растёт ствол
@@ -39,7 +49,7 @@ struct Tree {
     sf::FloatRect getTrunkBounds() const {
         return sf::FloatRect(
             { position.x + 48.f, position.y + 110.f },
-            { 32.f, 32.f }
+            { GameConst::TILE_SIZE, GameConst::TILE_SIZE }
         );
     }
 

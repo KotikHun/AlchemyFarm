@@ -2,7 +2,7 @@
 
 #include <SFML/Graphics.hpp>
 #include <vector>
-#include <memory>
+#include "core/GameConstants.hpp"
 
 // ============================================
 // ДЕЙСТВИЯ ИГРОКА
@@ -16,46 +16,38 @@ enum class PlayerAction {
 };
 
 // ============================================
-// ИГРОК
+// ИГРОК (модель, физика и состояние анимации)
 // ============================================
-// Анимированный персонаж со спрайтами на 4 направления (покой / ходьба / действия)
+// Отделена от текстур/отрисовки (см. PlayerRenderer) и опроса клавиатуры.
 
 struct Player {
-    static constexpr float SIZE = 32.f;
+    static constexpr float SIZE = GameConst::TILE_SIZE;
     static constexpr float SPEED = 160.f;
     static constexpr float ACTION_DURATION = 0.28f;
 
-    // Коллайдер
     sf::RectangleShape shape;
 
-    // Хитбокс у ног персонажа (для плавного перемещения между препятствиями)
     sf::FloatRect getHitbox(const sf::Vector2f& pos) const {
         return sf::FloatRect({ pos.x + 7.f, pos.y + 18.f }, { 18.f, 12.f });
     }
 
-    // Центр основания/ног персонажа на земле
     sf::Vector2f getGroundPosition() const {
         sf::Vector2f pos = shape.getPosition();
         return { pos.x + SIZE / 2.f, pos.y + 22.f };
     }
 
-    // Координаты тайла, на котором стоит персонаж
     sf::Vector2i getTileCoords() const {
         sf::Vector2f gp = getGroundPosition();
-        return { static_cast<int>(gp.x / 32.f), static_cast<int>(gp.y / 32.f) };
+        return {
+            static_cast<int>(gp.x / GameConst::TILE_SIZE),
+            static_cast<int>(gp.y / GameConst::TILE_SIZE)
+        };
     }
 
-    // Координаты целевого тайла перед персонажем (по направлению взгляда)
     sf::Vector2i getTargetTileCoords() const {
         sf::Vector2i tc = getTileCoords();
         return { tc.x + dirX, tc.y + dirY };
     }
-
-    // Графика
-    sf::Texture texture;
-    sf::Texture actionsTexture;
-    std::unique_ptr<sf::Sprite> sprite;
-    std::unique_ptr<sf::Sprite> actionSprite;
 
     // Направление взгляда
     int dirX = 0;
@@ -93,9 +85,9 @@ struct Player {
     void useEnergy(float amount);
     void restoreEnergy(float amount);
 
-    void update(float dt, float windowWidth, float windowHeight,
-        const std::vector<sf::FloatRect>& obstacles);
-
-    void draw(sf::RenderWindow& window);
+    void update(float dt,
+                sf::Vector2f moveDir,
+                float boundsWidth,
+                float boundsHeight,
+                const std::vector<sf::FloatRect>& obstacles);
 };
-

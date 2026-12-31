@@ -5,12 +5,16 @@
 #include <cmath>
 
 CameraSystem::CameraSystem()
-    : currentCenter(480.f, 400.f), targetCenter(480.f, 400.f)
+    : currentCenter(GameConst::VIRTUAL_WIDTH / 2.f, GameConst::VIRTUAL_HEIGHT / 2.f),
+      targetCenter(GameConst::VIRTUAL_WIDTH / 2.f, GameConst::VIRTUAL_HEIGHT / 2.f)
 {
 }
 
-void CameraSystem::init(float virtualWidth, float virtualHeight)
+void CameraSystem::init(float vw, float vh)
 {
+    virtualWidth = vw;
+    virtualHeight = vh;
+
     worldView.setSize({ virtualWidth, virtualHeight });
     worldView.setCenter({ virtualWidth / 2.f, virtualHeight / 2.f });
 
@@ -21,8 +25,11 @@ void CameraSystem::init(float virtualWidth, float virtualHeight)
     targetCenter = currentCenter;
 }
 
-void CameraSystem::updateViewport(unsigned int windowWidth, unsigned int windowHeight, float virtualWidth, float virtualHeight)
+void CameraSystem::updateViewport(unsigned int windowWidth, unsigned int windowHeight, float vw, float vh)
 {
+    virtualWidth = vw;
+    virtualHeight = vh;
+
     float windowRatio = static_cast<float>(windowWidth) / static_cast<float>(windowHeight);
     float viewRatio = virtualWidth / virtualHeight;
 
@@ -53,107 +60,69 @@ void CameraSystem::updateViewport(unsigned int windowWidth, unsigned int windowH
     worldView.setSize({ virtualWidth * zoomLevel, virtualHeight * zoomLevel });
 }
 
+sf::Vector2f CameraSystem::computeTargetCenter(const sf::Vector2f& playerPos, bool isInside) const
+{
+    if (isInside)
+    {
+        return { House::ROOM_X + House::ROOM_W / 2.f, House::ROOM_Y + House::ROOM_H / 2.f };
+    }
+    return { playerPos.x + Player::SIZE / 2.f, playerPos.y + Player::SIZE / 2.f };
+}
+
+sf::Vector2f CameraSystem::clampCenter(const sf::Vector2f& center, bool isInside, float mapWidthTiles, float mapHeightTiles) const
+{
+    if (isInside) return center;
+
+    sf::Vector2f clamped = center;
+    float mapWidthPx = mapWidthTiles * GameConst::TILE_SIZE;
+    float mapHeightPx = mapHeightTiles * GameConst::TILE_SIZE;
+
+    float halfW = worldView.getSize().x / 2.f;
+    float halfH = worldView.getSize().y / 2.f;
+
+    if (halfW * 2.f >= mapWidthPx)
+    {
+        clamped.x = mapWidthPx / 2.f;
+    }
+    else
+    {
+        clamped.x = std::clamp(center.x, halfW, mapWidthPx - halfW);
+    }
+
+    if (halfH * 2.f >= mapHeightPx)
+    {
+        clamped.y = mapHeightPx / 2.f;
+    }
+    else
+    {
+        clamped.y = std::clamp(center.y, halfH, mapHeightPx - halfH);
+    }
+
+    return clamped;
+}
+
 void CameraSystem::update(float dt, const sf::Vector2f& playerPos, bool isInside, float mapWidthTiles, float mapHeightTiles)
 {
-    // Плавный переход к целевому зуму
     if (std::abs(zoomLevel - targetZoom) > 0.001f)
     {
         float lerpZoom = 1.f - std::exp(-10.f * dt);
         zoomLevel += (targetZoom - zoomLevel) * lerpZoom;
-        worldView.setSize({ 960.f * zoomLevel, 800.f * zoomLevel });
+        worldView.setSize({ virtualWidth * zoomLevel, virtualHeight * zoomLevel });
     }
 
-    if (isInside)
-    {
-        // Внутри дома: центрируемся на комнате (House::ROOM_X = 240, ROOM_Y = 240, ROOM_W = 480, ROOM_H = 320)
-        targetCenter = { House::ROOM_X + House::ROOM_W / 2.f, House::ROOM_Y + House::ROOM_H / 2.f };
-    }
-    else
-    {
-        // На улице: фокус на центре персонажа
-        targetCenter = { playerPos.x + Player::SIZE / 2.f, playerPos.y + Player::SIZE / 2.f };
-    }
+    targetCenter = computeTargetCenter(playerPos, isInside);
 
-    // Плавное скольжение камеры (lerp)
     float lerpFactor = 1.f - std::exp(-8.f * dt);
     currentCenter += (targetCenter - currentCenter) * lerpFactor;
 
-    sf::Vector2f clampedCenter = currentCenter;
-
-    if (!isInside)
-    {
-        float mapWidthPx = mapWidthTiles * 32.f;
-        float mapHeightPx = mapHeightTiles * 32.f;
-
-        float halfW = worldView.getSize().x / 2.f;
-        float halfH = worldView.getSize().y / 2.f;
-
-        // Если область видимости шире карты — центрируем по карте
-        if (halfW * 2.f >= mapWidthPx)
-        {
-            clampedCenter.x = mapWidthPx / 2.f;
-        }
-        else
-        {
-            clampedCenter.x = std::clamp(currentCenter.x, halfW, mapWidthPx - halfW);
-        }
-
-        // Если область видимости выше карты — центрируем по карте
-        if (halfH * 2.f >= mapHeightPx)
-        {
-            clampedCenter.y = mapHeightPx / 2.f;
-        }
-        else
-        {
-            clampedCenter.y = std::clamp(currentCenter.y, halfH, mapHeightPx - halfH);
-        }
-    }
-
-    worldView.setCenter(clampedCenter);
+    worldView.setCenter(clampCenter(currentCenter, isInside, mapWidthTiles, mapHeightTiles));
 }
 
 void CameraSystem::snapTo(const sf::Vector2f& playerPos, bool isInside, float mapWidthTiles, float mapHeightTiles)
 {
-    if (isInside)
-    {
-        targetCenter = { House::ROOM_X + House::ROOM_W / 2.f, House::ROOM_Y + House::ROOM_H / 2.f };
-    }
-    else
-    {
-        targetCenter = { playerPos.x + Player::SIZE / 2.f, playerPos.y + Player::SIZE / 2.f };
-    }
-
+    targetCenter = computeTargetCenter(playerPos, isInside);
     currentCenter = targetCenter;
-    sf::Vector2f clampedCenter = currentCenter;
-
-    if (!isInside)
-    {
-        float mapWidthPx = mapWidthTiles * 32.f;
-        float mapHeightPx = mapHeightTiles * 32.f;
-
-        float halfW = worldView.getSize().x / 2.f;
-        float halfH = worldView.getSize().y / 2.f;
-
-        if (halfW * 2.f >= mapWidthPx)
-        {
-            clampedCenter.x = mapWidthPx / 2.f;
-        }
-        else
-        {
-            clampedCenter.x = std::clamp(currentCenter.x, halfW, mapWidthPx - halfW);
-        }
-
-        if (halfH * 2.f >= mapHeightPx)
-        {
-            clampedCenter.y = mapHeightPx / 2.f;
-        }
-        else
-        {
-            clampedCenter.y = std::clamp(currentCenter.y, halfH, mapHeightPx - halfH);
-        }
-    }
-
-    worldView.setCenter(clampedCenter);
+    worldView.setCenter(clampCenter(currentCenter, isInside, mapWidthTiles, mapHeightTiles));
 }
 
 void CameraSystem::handleZoom(float delta)

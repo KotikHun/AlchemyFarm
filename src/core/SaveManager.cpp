@@ -237,9 +237,9 @@ bool SaveManager::saveGame(int slot,
                 tilesArr.push_back({
                     { "x", x },
                     { "y", y },
-                    { "t", t.type },
+                    { "t", static_cast<int>(t.type) },
                     { "s", t.plantStage },
-                    { "c", t.cropType },
+                    { "c", static_cast<int>(t.cropType) },
                     { "w", t.watered },
                     { "d", t.daysGrown },
                     { "v", t.variant },
@@ -444,10 +444,6 @@ bool SaveManager::loadGame(int slot,
             float px = pj.value("posX", 140.f);
             float py = pj.value("posY", 140.f);
             player.shape.setPosition({ px, py });
-            if (player.sprite)
-            {
-                player.sprite->setPosition({ px + Player::SIZE / 2.f, py + Player::SIZE / 2.f });
-            }
             player.energy = pj.value("energy", 100.f);
             player.maxEnergy = pj.value("maxEnergy", 100.f);
             player.isExhausted = pj.value("isExhausted", false);
@@ -501,9 +497,9 @@ bool SaveManager::loadGame(int slot,
                 if (x >= 0 && x < World::WIDTH && y >= 0 && y < World::HEIGHT)
                 {
                     Tile& t = world.map[y][x];
-                    t.type = tj.value("t", 0);
+                    t.type = static_cast<TileType>(std::clamp(tj.value("t", 0), 0, 4));
                     t.plantStage = tj.value("s", 0);
-                    t.cropType = tj.value("c", 0);
+                    t.cropType = static_cast<CropType>(std::clamp(tj.value("c", 0), 0, 1));
                     t.watered = tj.value("w", false);
                     t.daysGrown = tj.value("d", 0);
                     t.variant = tj.value("v", 0);

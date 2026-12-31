@@ -2,9 +2,7 @@
 #include "items/Inventory.hpp"
 #include "items/Chest.hpp"
 #include "items/ItemDatabase.hpp"
-#include "ui/FloatingText.hpp"
-#include <SFML/Graphics.hpp>
-#include <vector>
+#include <string>
 
 class StorageSystem
 {
@@ -13,8 +11,7 @@ public:
                                 int srcSlot,
                                 Chest& chest,
                                 const ItemDatabase& itemDB,
-                                std::vector<FloatingText>& floatingTexts,
-                                sf::Vector2f playerPos);
+                                std::string* outMessage = nullptr);
 
     static bool transferToPlayer(Chest& chest,
                                  int chestSlot,

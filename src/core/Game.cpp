@@ -16,8 +16,7 @@ Game::Game()
       shopCatalog(quests.shopCatalog),
       isOrdersBoardOpen(quests.isOpen),
       ordersBoardTab(quests.activeTab),
-      nearOrdersBoard(quests.nearBoard),
-      chestSprite(placement.chestSprite)
+      nearOrdersBoard(quests.nearBoard)
 {
     window.setFramerateLimit(60);
     window.setKeyRepeatEnabled(false);
@@ -1227,7 +1226,17 @@ void Game::handleEvents()
                             bool moved = false;
                             if (chestOpen && nearbyChest != nullptr)
                             {
-                                moved = StorageSystem::transferToChest(inv, slot, *nearbyChest, itemDB, floatingTexts, player.shape.getPosition());
+                                std::string errMsg;
+                                moved = StorageSystem::transferToChest(inv, slot, *nearbyChest, itemDB, &errMsg);
+                                if (!moved && !errMsg.empty())
+                                {
+                                    FloatingText ft;
+                                    ft.text = errMsg;
+                                    ft.position = player.shape.getPosition();
+                                    ft.color = sf::Color(255, 120, 120);
+                                    ft.timer = 1.8f;
+                                    floatingTexts.push_back(ft);
+                                }
                             }
                             else
                             {
@@ -1661,7 +1670,7 @@ void Game::update(float dt)
         {
             for (int x = 0; x < World::WIDTH; ++x)
             {
-                if (world.map[y][x].type == 1 && !world.map[y][x].overgrown && !world.map[y][x].watered)
+                if (world.map[y][x].type == TileType::Farmland && !world.map[y][x].overgrown && !world.map[y][x].watered)
                 {
                     world.map[y][x].watered = true;
                 }
@@ -1849,7 +1858,12 @@ void Game::update(float dt)
         }
         float boundsW = house.isInside ? (House::ROOM_X + House::ROOM_W + 50.f) : (World::WIDTH * World::TILE_SIZE);
         float boundsH = house.isInside ? (House::ROOM_Y + House::ROOM_H + 50.f) : (World::HEIGHT * World::TILE_SIZE);
-        player.update(dt, boundsW, boundsH, obstacles);
+        sf::Vector2f moveDir(0.f, 0.f);
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::W)) moveDir.y -= 1.f;
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::S)) moveDir.y += 1.f;
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::A)) moveDir.x -= 1.f;
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::D)) moveDir.x += 1.f;
+        player.update(dt, moveDir, boundsW, boundsH, obstacles);
 
         // Звуки шагов под ногами (трава / грядка / деревянный пол дома)
         if (player.isMoving && !player.isActing)
@@ -1863,7 +1877,7 @@ void Game::update(float dt)
                     sf::Vector2i tc = player.getTileCoords();
                     int tx = std::clamp(tc.x, 0, World::WIDTH - 1);
                     int ty = std::clamp(tc.y, 0, World::HEIGHT - 1);
-                    tileType = world.map[ty][tx].type;
+                    tileType = static_cast<int>(world.map[ty][tx].type);
                 }
                 sound.playFootstep(house.isInside, tileType);
                 footstepTimer = (player.speedBuffTimer > 0.f) ? 0.22f : 0.34f;
@@ -2060,7 +2074,7 @@ void Game::update(float dt)
         {
             sf::Vector2i wt = player.getTargetTileCoords();
             if (wt.x >= 0 && wt.x < World::WIDTH && wt.y >= 0 && wt.y < World::HEIGHT &&
-                world.map[wt.y][wt.x].type == 2)
+                world.map[wt.y][wt.x].type == TileType::Water)
             {
                 if (activeItem.id == ItemId::EmptyFlask)
                 {
@@ -2082,11 +2096,11 @@ void Game::update(float dt)
             if (tt.x >= 0 && tt.x < World::WIDTH && tt.y >= 0 && tt.y < World::HEIGHT)
             {
                 const Tile& targetT = world.map[tt.y][tt.x];
-                if (targetT.type == 4 && targetT.plotId >= 0 && !World::isPlotUnlocked(targetT.plotId))
+                if (targetT.type == TileType::Fence && targetT.plotId >= 0 && !World::isPlotUnlocked(targetT.plotId))
                 {
                     playerPrompt = "Закрытый участок (откроется позже)";
                 }
-                else if (targetT.type == 1 && targetT.overgrown && World::isPlotUnlocked(targetT.plotId) && activeItem.id == ItemId::Hoe)
+                else if (targetT.type == TileType::Farmland && targetT.overgrown && World::isPlotUnlocked(targetT.plotId) && activeItem.id == ItemId::Hoe)
                 {
                     playerPrompt = "[E / ЛКМ] Взрыхлить заросшую грядку";
                 }
@@ -2168,12 +2182,12 @@ void Game::render()
     if (house.isInside)
     {
         // ЛОКАЦИЯ 2: ИНТЕРЬЕР ДОМА (ОТДЕЛЬНАЯ СЦЕНА)
-        house.drawInterior(window);
+        houseRenderer.drawInterior(window, house);
 
         // Ковры на полу (под ногами игрока и под мебелью)
         for (const auto& f : furniture)
         {
-            if (f.isInside && f.id == "carpet")
+            if (f.isInside && f.isPassable(itemDB))
             {
                 drawFurniturePiece(window, f);
             }
@@ -2184,8 +2198,7 @@ void Game::render()
         {
             if (c.isInside && c.position.y + 16.f <= ppos.y + 18.f)
             {
-                chestSprite->setPosition(c.position);
-                window.draw(*chestSprite);
+                placementRenderer.drawChest(window, c.position);
             }
         }
         for (const auto& f : furniture)
@@ -2198,7 +2211,7 @@ void Game::render()
 
         // Игрок и предмет в руках (при взгляде вверх предмет рисуется за персонажем)
         if (player.dirY < 0) ui.drawHeldItem(window, player, inv.getSlot(activeSlot));
-        player.draw(window);
+        playerRenderer.draw(window, player);
         if (player.dirY >= 0) ui.drawHeldItem(window, player, inv.getSlot(activeSlot));
 
         // Сундуки и мебель спереди игрока (ниже по Y)
@@ -2206,8 +2219,7 @@ void Game::render()
         {
             if (c.isInside && c.position.y + 16.f > ppos.y + 18.f)
             {
-                chestSprite->setPosition(c.position);
-                window.draw(*chestSprite);
+                placementRenderer.drawChest(window, c.position);
             }
         }
         for (const auto& f : furniture)
@@ -2221,7 +2233,7 @@ void Game::render()
     else
     {
         // ЛОКАЦИЯ 1: ВНЕШНИЙ МИР / УЛИЦА
-        world.draw(window);
+        worldRenderer.drawWorld(window, world);
 
         auto drawNoticeBoard = [&](sf::RenderWindow& w) {
             float bx = 480.f;
@@ -2288,8 +2300,8 @@ void Game::render()
         };
 
         // Деревья и заборы сзади игрока (выше по Y)
-        world.drawFencesBehind(window, player);
-        world.drawTreesBehind(window, player);
+        worldRenderer.drawFences(window, world, player, true);
+        worldRenderer.drawTrees(window, world, player, true);
 
         // 1. Сундуки, доска и мебель сзади игрока (выше по Y)
         if (320.f + 16.f <= ppos.y + 18.f)
@@ -2349,10 +2361,9 @@ void Game::render()
                     gTxt.setPosition({ chest.position.x + 13.5f, chest.position.y - 14.f });
                     window.draw(gTxt);
                 }
-                else if (chestSprite)
+                else
                 {
-                    chestSprite->setPosition(chest.position);
-                    window.draw(*chestSprite);
+                    placementRenderer.drawChest(window, chest.position);
                 }
             }
         }
@@ -2368,15 +2379,15 @@ void Game::render()
         if (player.shape.getPosition().y + Player::SIZE < house.exteriorPos.y - 40.f)
         {
             if (player.dirY < 0) ui.drawHeldItem(window, player, inv.getSlot(activeSlot));
-            player.draw(window);
+            playerRenderer.draw(window, player);
             if (player.dirY >= 0) ui.drawHeldItem(window, player, inv.getSlot(activeSlot));
-            house.drawExterior(window);
+            houseRenderer.drawExterior(window, house);
         }
         else
         {
-            house.drawExterior(window);
+            houseRenderer.drawExterior(window, house);
             if (player.dirY < 0) ui.drawHeldItem(window, player, inv.getSlot(activeSlot));
-            player.draw(window);
+            playerRenderer.draw(window, player);
             if (player.dirY >= 0) ui.drawHeldItem(window, player, inv.getSlot(activeSlot));
         }
 
@@ -2434,10 +2445,9 @@ void Game::render()
                     gTxt.setPosition({ chest.position.x + 13.5f, chest.position.y - 14.f });
                     window.draw(gTxt);
                 }
-                else if (chestSprite)
+                else
                 {
-                    chestSprite->setPosition(chest.position);
-                    window.draw(*chestSprite);
+                    placementRenderer.drawChest(window, chest.position);
                 }
             }
         }
@@ -2454,8 +2464,8 @@ void Game::render()
         }
 
         // Деревья и заборы спереди игрока (ниже по Y)
-        world.drawFencesInFront(window, player);
-        world.drawTreesInFront(window, player);
+        worldRenderer.drawFences(window, world, player, false);
+        worldRenderer.drawTrees(window, world, player, false);
 
         // Предметы на земле
         for (const auto& drop : droppedItems)
@@ -2487,7 +2497,7 @@ void Game::render()
     std::vector<std::pair<sf::Vector2f, float>> lights;
     lights.push_back({ { ppos.x + Player::SIZE / 2.f, ppos.y + Player::SIZE / 2.f }, 215.f });
     sf::Vector2f viewTopLeft = camera.worldView.getCenter() - camera.worldView.getSize() / 2.f;
-    timeSystem.drawNightOverlay(window, lights, viewTopLeft, camera.worldView.getSize());
+    envRenderer.drawNightOverlay(window, timeSystem, lights, viewTopLeft, camera.worldView.getSize());
 
     // Всплывающий текст в игровом мире
     ui.drawFloatingTexts(window, floatingTexts);
@@ -2498,10 +2508,10 @@ void Game::render()
     window.setView(camera.uiView);
 
     // Погода (дождь на открытом воздухе поверх экрана)
-    weather.draw(window, timeSystem.isRaining, house.isInside, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
+    envRenderer.drawRain(window, weather, timeSystem.isRaining, house.isInside, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
 
     // 4. Экран затемнения (сон / переход)
-    timeSystem.drawFade(window);
+    envRenderer.drawFade(window, timeSystem);
 
     // 5. HUD: день, часы (красные в полночь), золото
     ui.drawHUD(window, timeSystem.currentDay, timeSystem.getTimeString(), timeSystem.isCurfew(), timeSystem.getHour(), player.gold);

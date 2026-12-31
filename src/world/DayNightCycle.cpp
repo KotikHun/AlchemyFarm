@@ -1,4 +1,5 @@
 #include "world/DayNightCycle.hpp"
+#include "items/ItemIds.hpp"
 #include <map>
 #include <string>
 
@@ -37,7 +38,7 @@ void DayNightCycle::triggerSleep(bool fullRest,
     Chest* shippingBin = nullptr;
     for (auto& c : chests)
     {
-        if (c.type == "shipping_bin")
+        if (c.type == ChestType::ShippingBin)
         {
             shippingBin = &c;
             break;
@@ -122,7 +123,7 @@ void DayNightCycle::wakeUpFromSleep(SleepReport& sleepReport,
         {
             for (int x = 0; x < World::WIDTH; x++)
             {
-                if (world.map[y][x].type == 1 && !world.map[y][x].overgrown) // Очищенная грядка
+                if (world.map[y][x].type == TileType::Farmland && !world.map[y][x].overgrown) // Очищенная грядка
                 {
                     world.map[y][x].watered = true;
                 }

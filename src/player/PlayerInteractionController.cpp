@@ -102,7 +102,7 @@ bool PlayerInteractionController::handleUseAction(Player& player,
         int pcy = tt.y;
         if (pcx >= 0 && pcx < World::WIDTH && pcy >= 0 && pcy < World::HEIGHT)
         {
-            if (world.map[pcy][pcx].type == 2) // Вода
+            if (world.map[pcy][pcx].type == TileType::Water)
             {
                 inv.removeItem(ItemId::EmptyFlask, 1);
                 inv.addItem(ItemId::WaterFlask, 1, itemDB.getMaxStack(ItemId::WaterFlask));
@@ -125,7 +125,7 @@ bool PlayerInteractionController::handleUseAction(Player& player,
         if (tt.x >= 0 && tt.x < World::WIDTH && tt.y >= 0 && tt.y < World::HEIGHT)
         {
             const Tile& targetTile = world.map[tt.y][tt.x];
-            if (targetTile.type == 2) // Пруд с водой
+            if (targetTile.type == TileType::Water) // Пруд с водой
             {
                 player.playAction(PlayerAction::Water);
                 sound.playWater();
@@ -146,7 +146,7 @@ bool PlayerInteractionController::handleUseAction(Player& player,
                 floatingTexts.push_back(ft);
                 return true;
             }
-            if (targetTile.type == 1 && !targetTile.watered && player.waterLevel <= 0)
+            if (targetTile.type == TileType::Farmland && !targetTile.watered && player.waterLevel <= 0)
             {
                 sound.playPop();
                 FloatingText ft;
@@ -197,7 +197,24 @@ bool PlayerInteractionController::handleUseAction(Player& player,
     // Взаимодействие с миром (грядки, сорняки, деревья)
     if (!house.isInside)
     {
-        world.interact(player, activeItem.id, inv, droppedItems, isRaining, &sound, skills, &floatingTexts);
+        InteractionFeedback feedback;
+        world.interact(player, activeItem.id, inv, droppedItems, isRaining, skills, &feedback);
+        for (auto s : feedback.sounds)
+        {
+            if (s == GameSoundEvent::Rustle) sound.playRustle();
+            else if (s == GameSoundEvent::LevelUp) sound.playLevelUp();
+            else if (s == GameSoundEvent::Pop) sound.playPop();
+        }
+        for (const auto& t : feedback.texts)
+        {
+            FloatingText ft;
+            ft.text = t.text;
+            ft.position = t.position;
+            ft.timer = t.duration;
+            ft.maxTime = t.duration;
+            ft.color = t.color;
+            floatingTexts.push_back(ft);
+        }
         acted = true;
     }
     return acted;

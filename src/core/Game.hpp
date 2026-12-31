@@ -1,8 +1,11 @@
 #pragma once
 
 #include <SFML/Graphics.hpp>
+#include "core/GameConstants.hpp"
 #include "world/World.hpp"
+#include "world/WorldRenderer.hpp"
 #include "player/Player.hpp"
+#include "player/PlayerRenderer.hpp"
 #include "items/Inventory.hpp"
 #include "ui/UI.hpp"
 #include "items/ItemDatabase.hpp"
@@ -11,6 +14,8 @@
 #include "items/Chest.hpp"
 #include "world/TimeSystem.hpp"
 #include "world/House.hpp"
+#include "world/HouseRenderer.hpp"
+#include "world/EnvironmentRenderer.hpp"
 #include "alchemy/AlchemySystem.hpp"
 #include "core/SoundManager.hpp"
 #include "world/Furniture.hpp"
@@ -18,6 +23,7 @@
 #include "world/WeatherSystem.hpp"
 #include "quests/QuestManager.hpp"
 #include "items/PlacementSystem.hpp"
+#include "items/PlacementRenderer.hpp"
 #include "world/DayNightCycle.hpp"
 #include "alchemy/AlchemyController.hpp"
 #include "items/StorageSystem.hpp"
@@ -78,18 +84,23 @@ struct Game {
     std::string loadingStageText;
 
     World world;
+    WorldRenderer worldRenderer;
     Player player;
+    PlayerRenderer playerRenderer;
     Inventory inv;
     UI ui;
 
     // Новые модульные системы
     TimeSystem timeSystem;
     House house;
+    HouseRenderer houseRenderer;
+    EnvironmentRenderer envRenderer;
     AlchemySystem alchemy;
     SoundManager sound;
     WeatherSystem weather;
     QuestManager quests;
     PlacementSystem placement;
+    PlacementRenderer placementRenderer;
     MapUI mapUI;
     SkillSystem skills;
 
@@ -123,8 +134,6 @@ struct Game {
     std::vector<Chest> chests;
     std::vector<Furniture> furniture;
 
-    std::unique_ptr<sf::Sprite>& chestSprite;
-
     Chest* nearbyChest = nullptr;
     int nearbyFurnitureIdx = -1;
 
@@ -142,8 +151,8 @@ struct Game {
     std::vector<FloatingText> floatingTexts;
 
     // Виртуальный экран и Letterbox (сохранение пропорций 960x800)
-    static constexpr float VIRTUAL_WIDTH = 960.f;
-    static constexpr float VIRTUAL_HEIGHT = 800.f;
+    static constexpr float VIRTUAL_WIDTH = GameConst::VIRTUAL_WIDTH;
+    static constexpr float VIRTUAL_HEIGHT = GameConst::VIRTUAL_HEIGHT;
     CameraSystem camera;
     bool lastIsInside = false;
     void updateLetterboxView(unsigned int windowWidth, unsigned int windowHeight);
@@ -191,10 +200,10 @@ private:
         return placement.tryPickupFurniture(house, player, inv, chests, furniture, floatingTexts, itemDB, nearbyChest, nearbyFurnitureIdx, &droppedItems);
     }
     void drawPlacementGrid(sf::RenderWindow& window) {
-        placement.drawPlacementGrid(window, inv, activeSlot, player, house, world, chests, furniture, itemDB, getMouseWorldPixel());
+        placementRenderer.drawPlacementGrid(window, placement, inv, activeSlot, player, house, world, chests, furniture, itemDB, getMouseWorldPixel());
     }
     void drawFurniturePiece(sf::RenderWindow& window, const Furniture& f) {
-        placement.drawFurniturePiece(window, f);
+        placementRenderer.drawFurniturePiece(window, f);
     }
 
     // Новые методы главного меню, загрузки и паузы

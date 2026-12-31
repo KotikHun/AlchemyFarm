@@ -1,4 +1,6 @@
 #include "ui/MapUI.hpp"
+#include "core/GameConstants.hpp"
+#include "items/ItemIds.hpp"
 #include "world/World.hpp"
 #include "player/Player.hpp"
 #include "world/House.hpp"
@@ -19,8 +21,8 @@ namespace {
 
     constexpr float FULL_WIN_W = 860.f;
     constexpr float FULL_WIN_H = 640.f;
-    constexpr float FULL_WIN_X = (960.f - FULL_WIN_W) / 2.f; // 50
-    constexpr float FULL_WIN_Y = (800.f - FULL_WIN_H) / 2.f; // 80
+    constexpr float FULL_WIN_X = (GameConst::VIRTUAL_WIDTH - FULL_WIN_W) / 2.f; // 50
+    constexpr float FULL_WIN_Y = (GameConst::VIRTUAL_HEIGHT - FULL_WIN_H) / 2.f; // 80
     constexpr float FULL_CANVAS_X = FULL_WIN_X + 24.f;       // 74
     constexpr float FULL_CANVAS_Y = FULL_WIN_Y + 56.f;       // 136
     constexpr float FULL_CANVAS_SIZE = 540.f;                // Область под карту
@@ -107,7 +109,7 @@ void MapUI::forceRefresh(const World& world,
             const Tile& t = world.map[y][x];
             sf::Color col(48, 114, 52);
 
-            if (t.type == 0)
+            if (t.type == TileType::Grass)
             {
                 // Насыщенный сочный оттенок новой луговой травы
                 int shade = ((x + y) % 2 == 0) ? 0 : -5;
@@ -118,7 +120,7 @@ void MapUI::forceRefresh(const World& world,
                     static_cast<std::uint8_t>(std::clamp(44 + shade, 0, 255))
                 );
             }
-            else if (t.type == 1)
+            else if (t.type == TileType::Farmland)
             {
                 // Грядка (заросшая / очищенная / политая, и стадии посевов)
                 if (t.overgrown)
@@ -140,25 +142,25 @@ void MapUI::forceRefresh(const World& world,
                     else if (t.plantStage == 4)
                     {
                         // Спелый урожай: ромашка ярко-кремовая, ягоды рубиновые
-                        col = (t.cropType == 1) ? sf::Color(255, 245, 165) : sf::Color(235, 65, 85);
+                        col = (t.cropType == CropType::Chamomile) ? sf::Color(255, 245, 165) : sf::Color(235, 65, 85);
                     }
                 }
             }
-            else if (t.type == 2)
+            else if (t.type == TileType::Water)
             {
                 // Вода (светлый берег по краю, глубокая синева в центре)
-                bool shore = (y == 0 || world.map[y - 1][x].type != 2 ||
-                              y == World::HEIGHT - 1 || world.map[y + 1][x].type != 2 ||
-                              x == 0 || world.map[y][x - 1].type != 2 ||
-                              x == World::WIDTH - 1 || world.map[y][x + 1].type != 2);
+                bool shore = (y == 0 || world.map[y - 1][x].type != TileType::Water ||
+                              y == World::HEIGHT - 1 || world.map[y + 1][x].type != TileType::Water ||
+                              x == 0 || world.map[y][x - 1].type != TileType::Water ||
+                              x == World::WIDTH - 1 || world.map[y][x + 1].type != TileType::Water);
                 col = shore ? sf::Color(68, 160, 230) : sf::Color(34, 118, 206);
             }
-            else if (t.type == 3)
+            else if (t.type == TileType::Path)
             {
                 // Грунтовая тропинка
                 col = sf::Color(178, 134, 84);
             }
-            else if (t.type == 4)
+            else if (t.type == TileType::Fence)
             {
                 // Деревянный забор загона
                 col = sf::Color(156, 98, 52);
@@ -188,9 +190,9 @@ void MapUI::forceRefresh(const World& world,
     // 3. Деревья (взрослые кроны, молодые, саженцы)
     for (const auto& tr : world.trees)
     {
-        sf::FloatRect tb = tr.getTrunkBounds();
-        int tx = static_cast<int>(std::round(tb.position.x / World::TILE_SIZE));
-        int ty = static_cast<int>(std::round(tb.position.y / World::TILE_SIZE));
+        sf::Vector2i tt = tr.getTileCoords(World::TILE_SIZE);
+        int tx = tt.x;
+        int ty = tt.y;
 
         if (tr.stage == 2)
         {
@@ -201,7 +203,7 @@ void MapUI::forceRefresh(const World& world,
             {
                 int nx = tx + dx[k];
                 int ny = ty + dy[k];
-                if (nx >= 0 && nx < World::WIDTH && ny >= 0 && ny < World::HEIGHT && world.map[ny][nx].type != 2)
+                if (nx >= 0 && nx < World::WIDTH && ny >= 0 && ny < World::HEIGHT && world.map[ny][nx].type != TileType::Water)
                 {
                     setSafePixel(nx, ny, sf::Color(30, 96, 40));
                 }
@@ -273,7 +275,7 @@ void MapUI::forceRefresh(const World& world,
         if (c.isInside) continue;
         int cx = static_cast<int>(std::round(c.position.x / World::TILE_SIZE));
         int cy = static_cast<int>(std::round(c.position.y / World::TILE_SIZE));
-        if (c.type == "shipping_bin")
+        if (c.type == ChestType::ShippingBin)
             setSafePixel(cx, cy, sf::Color(255, 212, 42));
         else
             setSafePixel(cx, cy, sf::Color(222, 148, 56));
@@ -456,7 +458,7 @@ void MapUI::drawFullMap(sf::RenderWindow& window,
     if (!isFullMapOpen) return;
 
     // 1. Полупрозрачный фон на весь виртуальный экран
-    sf::RectangleShape backdrop({ 960.f, 800.f });
+    sf::RectangleShape backdrop({ GameConst::VIRTUAL_WIDTH, GameConst::VIRTUAL_HEIGHT });
     backdrop.setFillColor(sf::Color(12, 9, 7, 185));
     window.draw(backdrop);
 
@@ -602,26 +604,26 @@ void MapUI::drawFullMap(sf::RenderWindow& window,
 
         hoverInfo = getZoneName(hoverTx, hoverTy, false);
         const Tile& ht = world.map[hoverTy][hoverTx];
-        if (ht.type == 1)
+        if (ht.type == TileType::Farmland)
         {
             if (ht.overgrown)
                 hoverInfo = World::isPlotUnlocked(ht.plotId) ? "Заросшая грядка (нужна мотыга)" : "Закрытый огородный участок";
             else if (ht.plantStage == 4)
-                hoverInfo = (ht.cropType == 1) ? "Спелая ромашка!" : "Спелые ягоды!";
+                hoverInfo = (ht.cropType == CropType::Chamomile) ? "Спелая ромашка!" : "Спелые ягоды!";
             else if (ht.plantStage > 0)
-                hoverInfo = (ht.cropType == 1) ? "Посевы ромашки" : "Посевы ягод";
+                hoverInfo = (ht.cropType == CropType::Chamomile) ? "Посевы ромашки" : "Посевы ягод";
             else
                 hoverInfo = ht.watered ? "Политая грядка" : "Вспаханная грядка";
         }
-        else if (ht.type == 2)
+        else if (ht.type == TileType::Water)
         {
             hoverInfo = "Водоем (источник воды)";
         }
-        else if (ht.type == 3)
+        else if (ht.type == TileType::Path)
         {
             hoverInfo = "Тропинка к локации";
         }
-        else if (ht.type == 4)
+        else if (ht.type == TileType::Fence)
         {
             hoverInfo = World::isPlotUnlocked(ht.plotId) ? "Забор огорода" : "Закрытый огородный участок";
         }
@@ -740,7 +742,7 @@ void MapUI::drawFullMap(sf::RenderWindow& window,
     {
         for (int x = 0; x < World::WIDTH; ++x)
         {
-            if (world.map[y][x].type == 1)
+            if (world.map[y][x].type == TileType::Farmland)
             {
                 totalFarmland++;
                 if (world.map[y][x].plantStage == 4) ripeCrops++;

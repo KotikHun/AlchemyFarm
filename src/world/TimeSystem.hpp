@@ -1,14 +1,12 @@
 #pragma once
 
-#include <SFML/Graphics.hpp>
-#include <vector>
 #include <string>
 
 // ============================================
-// СИСТЕМА ВРЕМЕНИ И ОСВЕЩЕНИЯ (Stardew-style)
+// СИСТЕМА ВРЕМЕНИ (Stardew-style)
 // ============================================
-// Отвечает за ход часов, смену дня/ночи, ночное освещение
-// и комендантский час (00:00 - 02:00).
+// Отвечает только за ход часов, смену дня/ночи, погоду нового дня
+// и параметры затемнения/комендантского часа (00:00 - 02:00).
 
 class TimeSystem {
 public:
@@ -19,10 +17,6 @@ public:
     // Темп времени: 10 игровых минут каждые 3.5 сек (~21 сек на 1 час, ~7 минут на день)
     static constexpr float MINUTES_PER_SECOND = 10.f / 3.5f;
     static constexpr float MAX_DAY_MINUTES = 20.f * 60.f; // 1200 минут (до 02:00)
-
-    // Затемнение и освещение
-    sf::RenderTexture lightTexture;
-    bool isLightingInitialized = false;
 
     // Плавное затемнение при засыпании / потере сознания
     float fadeAlpha = 0.f;
@@ -40,11 +34,8 @@ public:
     std::string getTimeString() const;
 
     bool isCurfew() const;      // 00:00 - 02:00
-    bool hasPassedOut() const;   // 02:00 наступило
+    bool hasPassedOut() const;  // 02:00 наступило
 
     void triggerFadeOut();
     void triggerFadeIn();
-
-    void drawNightOverlay(sf::RenderWindow& window, const std::vector<std::pair<sf::Vector2f, float>>& lightSources, sf::Vector2f viewTopLeft = { 0.f, 0.f }, sf::Vector2f viewSize = { 960.f, 800.f });
-    void drawFade(sf::RenderWindow& window);
 };

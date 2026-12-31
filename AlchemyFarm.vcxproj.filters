@@ -49,7 +49,13 @@
     <ClCompile Include="src\world\DayNightCycle.cpp">
       <Filter>src\world</Filter>
     </ClCompile>
+    <ClCompile Include="src\world\EnvironmentRenderer.cpp">
+      <Filter>src\world</Filter>
+    </ClCompile>
     <ClCompile Include="src\world\House.cpp">
+      <Filter>src\world</Filter>
+    </ClCompile>
+    <ClCompile Include="src\world\HouseRenderer.cpp">
       <Filter>src\world</Filter>
     </ClCompile>
     <ClCompile Include="src\world\TimeSystem.cpp">
@@ -61,10 +67,19 @@
     <ClCompile Include="src\world\World.cpp">
       <Filter>src\world</Filter>
     </ClCompile>
+    <ClCompile Include="src\world\WorldGenerator.cpp">
+      <Filter>src\world</Filter>
+    </ClCompile>
+    <ClCompile Include="src\world\WorldRenderer.cpp">
+      <Filter>src\world</Filter>
+    </ClCompile>
     <ClCompile Include="src\player\Player.cpp">
       <Filter>src\player</Filter>
     </ClCompile>
     <ClCompile Include="src\player\PlayerInteractionController.cpp">
+      <Filter>src\player</Filter>
+    </ClCompile>
+    <ClCompile Include="src\player\PlayerRenderer.cpp">
       <Filter>src\player</Filter>
     </ClCompile>
     <ClCompile Include="src\player\SkillSystem.cpp">
@@ -77,6 +92,9 @@
       <Filter>src\items</Filter>
     </ClCompile>
     <ClCompile Include="src\items\ItemDatabase.cpp">
+      <Filter>src\items</Filter>
+    </ClCompile>
+    <ClCompile Include="src\items\PlacementRenderer.cpp">
       <Filter>src\items</Filter>
     </ClCompile>
     <ClCompile Include="src\items\PlacementSystem.cpp">
@@ -120,6 +138,12 @@
     <ClInclude Include="src\core\Game.hpp">
       <Filter>src\core</Filter>
     </ClInclude>
+    <ClInclude Include="src\core\GameConstants.hpp">
+      <Filter>src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="src\core\InteractionFeedback.hpp">
+      <Filter>src\core</Filter>
+    </ClInclude>
     <ClInclude Include="src\core\SaveManager.hpp">
       <Filter>src\core</Filter>
     </ClInclude>
@@ -132,10 +156,16 @@
     <ClInclude Include="src\world\DroppedItem.hpp">
       <Filter>src\world</Filter>
     </ClInclude>
+    <ClInclude Include="src\world\EnvironmentRenderer.hpp">
+      <Filter>src\world</Filter>
+    </ClInclude>
     <ClInclude Include="src\world\Furniture.hpp">
       <Filter>src\world</Filter>
     </ClInclude>
     <ClInclude Include="src\world\House.hpp">
+      <Filter>src\world</Filter>
+    </ClInclude>
+    <ClInclude Include="src\world\HouseRenderer.hpp">
       <Filter>src\world</Filter>
     </ClInclude>
     <ClInclude Include="src\world\Tile.hpp">
@@ -153,13 +183,22 @@
     <ClInclude Include="src\world\World.hpp">
       <Filter>src\world</Filter>
     </ClInclude>
+    <ClInclude Include="src\world\WorldGenerator.hpp">
+      <Filter>src\world</Filter>
+    </ClInclude>
     <ClInclude Include="src\world\WorldObject.hpp">
+      <Filter>src\world</Filter>
+    </ClInclude>
+    <ClInclude Include="src\world\WorldRenderer.hpp">
       <Filter>src\world</Filter>
     </ClInclude>
     <ClInclude Include="src\player\Player.hpp">
       <Filter>src\player</Filter>
     </ClInclude>
     <ClInclude Include="src\player\PlayerInteractionController.hpp">
+      <Filter>src\player</Filter>
+    </ClInclude>
+    <ClInclude Include="src\player\PlayerRenderer.hpp">
       <Filter>src\player</Filter>
     </ClInclude>
     <ClInclude Include="src\player\SkillSystem.hpp">
@@ -181,6 +220,9 @@
       <Filter>src\items</Filter>
     </ClInclude>
     <ClInclude Include="src\items\ItemIds.hpp">
+      <Filter>src\items</Filter>
+    </ClInclude>
+    <ClInclude Include="src\items\PlacementRenderer.hpp">
       <Filter>src\items</Filter>
     </ClInclude>
     <ClInclude Include="src\items\PlacementSystem.hpp">

@@ -232,7 +232,17 @@ bool InventoryController::handleDragStart(float mx, float my,
         {
             if (chestOpen && nearbyChest != nullptr)
             {
-                StorageSystem::transferToChest(inv, slot, *nearbyChest, itemDB, floatingTexts, playerPos);
+                std::string errMsg;
+                bool ok = StorageSystem::transferToChest(inv, slot, *nearbyChest, itemDB, &errMsg);
+                if (!ok && !errMsg.empty())
+                {
+                    FloatingText ft;
+                    ft.text = errMsg;
+                    ft.position = playerPos;
+                    ft.color = sf::Color(255, 120, 120);
+                    ft.timer = 1.8f;
+                    floatingTexts.push_back(ft);
+                }
             }
             else
             {

@@ -1,13 +1,11 @@
 #pragma once
 
-#include <SFML/Graphics.hpp>
+#include <SFML/System/Clock.hpp>
 #include <string>
 #include <vector>
-#include <memory>
 #include "world/Furniture.hpp"
 #include "items/Chest.hpp"
 
-// Forward declarations
 struct World;
 class House;
 struct Player;
@@ -17,32 +15,12 @@ struct FloatingText;
 struct DroppedItem;
 
 // ============================================
-// СИСТЕМА РАЗМЕЩЕНИЯ И ДЕМОНТАЖА МЕБЕЛИ
+// СИСТЕМА РАЗМЕЩЕНИЯ И ДЕМОНТАЖА МЕБЕЛИ (логика)
 // ============================================
+// Отрисовка выделена в PlacementRenderer.
 
 class PlacementSystem {
 public:
-    sf::Texture chestTexture;
-    std::unique_ptr<sf::Sprite> chestSprite;
-
-    sf::Texture bedTexture;
-    std::unique_ptr<sf::Sprite> bedSprite;
-
-    sf::Texture tableTexture;
-    std::unique_ptr<sf::Sprite> tableSprite;
-
-    sf::Texture cauldronAnimTexture;
-    std::unique_ptr<sf::Sprite> cauldronAnimSprite;
-
-    sf::Texture carpetTexture;
-    std::unique_ptr<sf::Sprite> carpetSprite;
-
-    PlacementSystem();
-
-    void loadTextures();
-
-    void drawFurniturePiece(sf::RenderWindow& window, const Furniture& f);
-
     bool isPlacementValid(const std::string& itemId,
                           int tx,
                           int ty,
@@ -92,15 +70,4 @@ public:
                             Chest*& nearbyChest,
                             int& nearbyFurnitureIdx,
                             std::vector<DroppedItem>* droppedItems = nullptr);
-
-    void drawPlacementGrid(sf::RenderWindow& window,
-                           const Inventory& inv,
-                           int activeSlot,
-                           const Player& player,
-                           const House& house,
-                           const World& world,
-                           const std::vector<Chest>& chests,
-                           const std::vector<Furniture>& furniture,
-                           const ItemDatabase& itemDB,
-                           sf::Vector2i mousePix);
 };

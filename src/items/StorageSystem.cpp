@@ -44,8 +44,7 @@ bool StorageSystem::transferToChest(Inventory& srcInv,
                                     int srcSlot,
                                     Chest& chest,
                                     const ItemDatabase& itemDB,
-                                    std::vector<FloatingText>& floatingTexts,
-                                    sf::Vector2f playerPos)
+                                    std::string* outMessage)
 {
     Item src = srcInv.getSlot(srcSlot);
     if (src.isEmpty()) return false;
@@ -57,12 +56,8 @@ bool StorageSystem::transferToChest(Inventory& srcInv,
             src.id == ItemId::Axe || src.id == ItemId::Pickaxe ||
             (itmData && (itmData->isTool || itmData->sellPrice <= 0)))
         {
-            FloatingText ft;
-            ft.text = "Инструменты нельзя продавать! Они нужны для работы.";
-            ft.position = playerPos;
-            ft.color = sf::Color(255, 120, 120);
-            ft.timer = 1.8f;
-            floatingTexts.push_back(ft);
+            if (outMessage)
+                *outMessage = "Инструменты нельзя продавать! Они нужны для работы.";
             return false;
         }
     }

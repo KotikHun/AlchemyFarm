@@ -1,10 +1,10 @@
 #pragma once
 
-#include <SFML/Graphics.hpp>
+#include <SFML/System/Vector2.hpp>
 #include <vector>
 
 // ============================================
-// СИСТЕМА ПОГОДЫ И ДОЖДЯ
+// СИСТЕМА ПОГОДЫ И ДОЖДЯ (логика частиц)
 // ============================================
 
 struct RainDrop {
@@ -21,5 +21,4 @@ public:
 
     void init();
     void update(float dt, bool isRaining);
-    void draw(sf::RenderWindow& window, bool isRaining, bool isInside, float virtualWidth, float virtualHeight);
 };

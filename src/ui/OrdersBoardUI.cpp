@@ -1,4 +1,5 @@
 #include "ui/OrdersBoardUI.hpp"
+#include "core/GameConstants.hpp"
 #include "ui/UI.hpp"
 #include "ui/UIUtils.hpp"
 #include "items/Inventory.hpp"
@@ -8,8 +9,8 @@ sf::FloatRect OrdersBoardUI::getTabRect(int tabIndex)
 {
     float winW = 740.f;
     float winH = 590.f;
-    float winX = (960.f - winW) / 2.f; // 110
-    float winY = (800.f - winH) / 2.f; // 105
+    float winX = (GameConst::VIRTUAL_WIDTH - winW) / 2.f; // 110
+    float winY = (GameConst::VIRTUAL_HEIGHT - winH) / 2.f; // 105
     return sf::FloatRect({ winX + 30.f + tabIndex * 246.f, winY + 66.f }, { 232.f, 40.f });
 }
 
@@ -17,8 +18,8 @@ sf::FloatRect OrdersBoardUI::getCloseButtonRect()
 {
     float winW = 740.f;
     float winH = 590.f;
-    float winX = (960.f - winW) / 2.f;
-    float winY = (800.f - winH) / 2.f;
+    float winX = (GameConst::VIRTUAL_WIDTH - winW) / 2.f;
+    float winY = (GameConst::VIRTUAL_HEIGHT - winH) / 2.f;
     return sf::FloatRect({ winX + winW - 46.f, winY + 16.f }, { 30.f, 30.f });
 }
 
@@ -26,8 +27,8 @@ sf::FloatRect OrdersBoardUI::getQuestButtonRect(int questIndex)
 {
     float winW = 740.f;
     float winH = 590.f;
-    float winX = (960.f - winW) / 2.f;
-    float winY = (800.f - winH) / 2.f;
+    float winX = (GameConst::VIRTUAL_WIDTH - winW) / 2.f;
+    float winY = (GameConst::VIRTUAL_HEIGHT - winH) / 2.f;
     float startY = winY + 124.f + questIndex * 144.f;
     return sf::FloatRect({ winX + winW - 205.f, startY + 56.f }, { 160.f, 42.f });
 }
@@ -36,8 +37,8 @@ sf::FloatRect OrdersBoardUI::getShopBuyButtonRect(int itemIndex)
 {
     float winW = 740.f;
     float winH = 590.f;
-    float winX = (960.f - winW) / 2.f;
-    float winY = (800.f - winH) / 2.f;
+    float winX = (GameConst::VIRTUAL_WIDTH - winW) / 2.f;
+    float winY = (GameConst::VIRTUAL_HEIGHT - winH) / 2.f;
     float startY = winY + 124.f + itemIndex * 88.f;
     return sf::FloatRect({ winX + winW - 170.f, startY + 20.f }, { 126.f, 38.f });
 }
@@ -55,11 +56,11 @@ void OrdersBoardUI::draw(sf::RenderWindow& window,
 {
     float winW = 740.f;
     float winH = 590.f;
-    float winX = (960.f - winW) / 2.f;
-    float winY = (800.f - winH) / 2.f;
+    float winX = (GameConst::VIRTUAL_WIDTH - winW) / 2.f;
+    float winY = (GameConst::VIRTUAL_HEIGHT - winH) / 2.f;
 
     // Затемняющая подложка
-    sf::RectangleShape dimRect({ 960.f, 800.f });
+    sf::RectangleShape dimRect({ GameConst::VIRTUAL_WIDTH, GameConst::VIRTUAL_HEIGHT });
     dimRect.setFillColor(sf::Color(10, 8, 6, 165));
     window.draw(dimRect);
 
